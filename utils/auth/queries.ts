@@ -5,7 +5,7 @@
 import { cookies } from 'next/headers';
 import { UserResponse } from '@/lib/apiClient';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
 
 /**
  * Get authentication token from cookies

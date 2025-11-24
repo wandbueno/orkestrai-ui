@@ -5,7 +5,7 @@ export default async function Dashboard() {
   const user = await getUser();
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin/password_signin');
   } else {
     redirect('/dashboard/main');
   }

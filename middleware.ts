@@ -22,9 +22,13 @@ export async function middleware(request: NextRequest) {
   }
   
   // If accessing auth route with valid token, redirect to dashboard
-  // Skip redirect for update_password page
+  // Skip redirect for update_password page and status/error redirects
   if (isAuthRoute && authToken && !pathname.includes('update_password')) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const url = new URL(request.url);
+    // Don't redirect if there are status/error messages in URL (let them display first)
+    if (!url.searchParams.has('status') && !url.searchParams.has('error')) {
+      return NextResponse.redirect(new URL('/dashboard/main', request.url));
+    }
   }
   
   return NextResponse.next();

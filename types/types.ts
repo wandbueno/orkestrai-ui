@@ -96,6 +96,7 @@ export interface Subscription {
 }
 
 export interface IRoute {
+  isSessionsMenu?: boolean;
   path: string;
   name: string;
   layout?: string;

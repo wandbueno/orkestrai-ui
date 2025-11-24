@@ -15,7 +15,13 @@ export default async function SignIn({
   searchParams
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ disable_button?: boolean }>;
+  searchParams: Promise<{ 
+    disable_button?: boolean;
+    error?: string;
+    error_description?: string;
+    status?: string;
+    status_description?: string;
+  }>;
 }) {
   const { allowOauth, allowEmail, allowPassword } = getAuthTypes();
   const viewTypes = getViewTypes();
@@ -51,15 +57,19 @@ export default async function SignIn({
   return (
     <DefaultAuth viewProp={viewProp}>
       <div>
-        <AuthUI
-          viewProp={viewProp}
-          user={user}
-          allowPassword={allowPassword}
-          allowEmail={allowEmail}
-          redirectMethod={redirectMethod}
-          disableButton={resolvedSearchParams.disable_button}
-          allowOauth={allowOauth}
-        />
+      <AuthUI
+        viewProp={viewProp}
+        user={user}
+        allowPassword={allowPassword}
+        allowEmail={allowEmail}
+        redirectMethod={redirectMethod}
+        disableButton={resolvedSearchParams.disable_button}
+        allowOauth={allowOauth}
+        error={resolvedSearchParams.error}
+        errorDescription={resolvedSearchParams.error_description}
+        status={resolvedSearchParams.status}
+        statusDescription={resolvedSearchParams.status_description}
+      />
       </div>
     </DefaultAuth>
   );

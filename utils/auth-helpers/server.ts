@@ -95,6 +95,16 @@ export async function signInWithPassword(formData: FormData) {
   const password = String(formData.get('password')).trim();
   let redirectPath: string;
 
+  // Validate email and password
+  if (!email || !password) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/password_signin',
+      'Sign in failed.',
+      'Email and password are required.'
+    );
+    return redirectPath;
+  }
+
   try {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
@@ -103,11 +113,18 @@ export async function signInWithPassword(formData: FormData) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ email, password }),
+      cache: 'no-store', // Don't cache login requests
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      const errorMessage = error.detail?.[0]?.msg || error.message || 'Sign in failed.';
+      let errorMessage = 'Sign in failed.';
+      try {
+        const error = await response.json();
+        errorMessage = error.detail?.[0]?.msg || error.message || error.detail || 'Sign in failed.';
+      } catch (parseError) {
+        // If response is not JSON, use status text
+        errorMessage = response.statusText || 'Sign in failed.';
+      }
       redirectPath = getErrorRedirect(
         '/dashboard/signin/password_signin',
         'Sign in failed.',
@@ -115,6 +132,17 @@ export async function signInWithPassword(formData: FormData) {
       );
     } else {
       const data = await response.json();
+      
+      // Validate that we received an access_token
+      if (!data.access_token) {
+        redirectPath = getErrorRedirect(
+          '/dashboard/signin/password_signin',
+          'Sign in failed.',
+          'Invalid response from server. Please try again.'
+        );
+        return redirectPath;
+      }
+      
       // Store token in cookie (HttpOnly for security)
       cookieStore.set('auth_token', data.access_token, {
         path: '/',
@@ -124,7 +152,7 @@ export async function signInWithPassword(formData: FormData) {
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
       cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
-      redirectPath = getStatusRedirect('/', 'Success!', 'You are now signed in.');
+      redirectPath = getStatusRedirect('/dashboard/main', 'Success!', 'You are now signed in.');
     }
   } catch (error: any) {
     redirectPath = getErrorRedirect(
