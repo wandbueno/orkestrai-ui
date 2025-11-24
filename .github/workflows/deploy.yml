@@ -25,7 +25,14 @@ jobs:
           node-version: '20'
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f "package-lock.json" ]; then
+            echo "package-lock.json encontrado, usando npm ci"
+            npm ci
+          else
+            echo "package-lock.json não encontrado, usando npm install"
+            npm install
+          fi
 
       - name: Build application
         run: npm run build
@@ -110,7 +117,13 @@ jobs:
             
             # Instalar dependências
             echo "Instalando dependências..."
-            npm ci --production=false
+            if [ -f "package-lock.json" ]; then
+              echo "package-lock.json encontrado, usando npm ci"
+              npm ci --production=false
+            else
+              echo "package-lock.json não encontrado, usando npm install"
+              npm install --production=false
+            fi
             
             # Build da aplicação
             echo "Fazendo build da aplicação..."
