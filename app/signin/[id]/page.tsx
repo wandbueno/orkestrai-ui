@@ -1,0 +1,66 @@
+import DefaultAuth from '@/components/auth';
+import AuthUI from '@/components/auth/AuthUI';
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getUser } from '@/utils/auth/queries';
+import {
+  getAuthTypes,
+  getViewTypes,
+  getDefaultSignInView,
+  getRedirectMethod
+} from '@/utils/auth-helpers/settings';
+
+export default async function SignIn({
+  params,
+  searchParams
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ disable_button?: boolean }>;
+}) {
+  const { allowOauth, allowEmail, allowPassword } = getAuthTypes();
+  const viewTypes = getViewTypes();
+  const redirectMethod = getRedirectMethod();
+
+  // Await params and searchParams in Next.js 15
+  const resolvedParams = await params;
+  const resolvedSearchParams = await searchParams;
+
+  // Declare 'viewProp' and initialize with the default value
+  let viewProp: string;
+
+  // Assign url id to 'viewProp' if it's a valid string and ViewTypes includes it
+  if (typeof resolvedParams.id === 'string' && viewTypes.includes(resolvedParams.id)) {
+    viewProp = resolvedParams.id;
+  } else {
+    const cookieStore = await cookies();
+    const preferredSignInView =
+      cookieStore.get('preferredSignInView')?.value || null;
+    viewProp = getDefaultSignInView(preferredSignInView);
+    return redirect(`/dashboard/signin/${viewProp}`);
+  }
+
+  // Check if the user is already logged in and redirect to the account page if so
+  const user = await getUser();
+
+  if (user && viewProp !== 'update_password') {
+    return redirect('/dashboard/main');
+  } else if (!user && viewProp === 'update_password') {
+    return redirect('/dashboard/signin/password_signin');
+  }
+
+  return (
+    <DefaultAuth viewProp={viewProp}>
+      <div>
+        <AuthUI
+          viewProp={viewProp}
+          user={user}
+          allowPassword={allowPassword}
+          allowEmail={allowEmail}
+          redirectMethod={redirectMethod}
+          disableButton={resolvedSearchParams.disable_button}
+          allowOauth={allowOauth}
+        />
+      </div>
+    </DefaultAuth>
+  );
+}

@@ -1,0 +1,310 @@
+'use server';
+
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getURL, getErrorRedirect, getStatusRedirect } from '@/utils/helpers';
+import { getAuthTypes } from '@/utils/auth-helpers/settings';
+
+function isValidEmail(email: string) {
+  var regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+  return regex.test(email);
+}
+
+export async function redirectToPath(path: string) {
+  return redirect(path);
+}
+
+export async function SignOut(formData: FormData) {
+  const pathName = String(formData.get('pathName')).trim();
+  const cookieStore = await cookies();
+  
+  // Remove auth token cookie
+  cookieStore.delete('auth_token');
+  
+  return '/dashboard/signin';
+}
+
+export async function signInWithEmail(formData: FormData) {
+  // Magic link sign-in is not currently supported by the backend
+  // Redirect to password sign-in instead
+  const cookieStore = await cookies();
+  cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
+  
+  return getErrorRedirect(
+    '/dashboard/signin/password_signin',
+    'Magic link sign-in not available',
+    'Please use password sign-in instead.'
+  );
+}
+
+export async function requestPasswordUpdate(formData: FormData) {
+  // Get form data
+  const email = String(formData.get('email')).trim();
+  let redirectPath: string;
+
+  if (!isValidEmail(email)) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/forgot_password',
+      'Invalid email address.',
+      'Please try again.'
+    );
+    return redirectPath;
+  }
+
+  try {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    });
+
+    // Backend always returns success for security reasons
+    if (response.ok) {
+      redirectPath = getStatusRedirect(
+        '/dashboard/signin/forgot_password',
+        'Success!',
+        'Please check your email for a password reset link. You may now close this tab.',
+        true
+      );
+    } else {
+      const error = await response.json();
+      const errorMessage = error.detail?.[0]?.msg || error.message || 'Password reset email could not be sent.';
+      redirectPath = getErrorRedirect(
+        '/dashboard/signin/forgot_password',
+        'Hmm... Something went wrong.',
+        errorMessage
+      );
+    }
+  } catch (error: any) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/forgot_password',
+      'Hmm... Something went wrong.',
+      error.message || 'Password reset email could not be sent.'
+    );
+  }
+
+  return redirectPath;
+}
+
+export async function signInWithPassword(formData: FormData) {
+  const cookieStore = await cookies();
+  const email = String(formData.get('email')).trim();
+  const password = String(formData.get('password')).trim();
+  let redirectPath: string;
+
+  try {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      const errorMessage = error.detail?.[0]?.msg || error.message || 'Sign in failed.';
+      redirectPath = getErrorRedirect(
+        '/dashboard/signin/password_signin',
+        'Sign in failed.',
+        errorMessage
+      );
+    } else {
+      const data = await response.json();
+      // Store token in cookie (HttpOnly for security)
+      cookieStore.set('auth_token', data.access_token, {
+        path: '/',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+      });
+      cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
+      redirectPath = getStatusRedirect('/', 'Success!', 'You are now signed in.');
+    }
+  } catch (error: any) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/password_signin',
+      'Hmm... Something went wrong.',
+      error.message || 'You could not be signed in.'
+    );
+  }
+
+  return redirectPath;
+}
+
+export async function signUp(formData: FormData) {
+  const cookieStore = await cookies();
+  const email = String(formData.get('email')).trim();
+  const password = String(formData.get('password')).trim();
+  const passwordConfirm = String(formData.get('passwordConfirm') || formData.get('password')).trim();
+  const name = String(formData.get('name') || email.split('@')[0]).trim(); // Use name from form or email prefix as default
+  let redirectPath: string;
+
+  if (!isValidEmail(email)) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/signup',
+      'Invalid email address.',
+      'Please try again.'
+    );
+    return redirectPath;
+  }
+
+  try {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    
+    // Register user
+    const registerResponse = await fetch(`${API_BASE_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name,
+        email,
+        password,
+        password_confirm: passwordConfirm,
+      }),
+    });
+
+    if (!registerResponse.ok) {
+      const error = await registerResponse.json();
+      const errorMessage = error.detail?.[0]?.msg || error.message || 'Sign up failed.';
+      redirectPath = getErrorRedirect(
+        '/dashboard/signin/signup',
+        'Sign up failed.',
+        errorMessage
+      );
+      return redirectPath;
+    }
+
+    // Auto-login after registration
+    const loginResponse = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!loginResponse.ok) {
+      redirectPath = getErrorRedirect(
+        '/dashboard/signin/signup',
+        'Account created but login failed.',
+        'Please try signing in manually.'
+      );
+      return redirectPath;
+    }
+
+    const loginData = await loginResponse.json();
+    // Store token in cookie
+    cookieStore.set('auth_token', loginData.access_token, {
+      path: '/',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+    });
+    
+    redirectPath = getStatusRedirect('/', 'Success!', 'You are now signed in.');
+  } catch (error: any) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/signup',
+      'Hmm... Something went wrong.',
+      error.message || 'You could not be signed up.'
+    );
+  }
+
+  return redirectPath;
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get('password')).trim();
+  const passwordConfirm = String(formData.get('passwordConfirm')).trim();
+  const token = String(formData.get('token') || '').trim();
+  const email = String(formData.get('email') || '').trim();
+  let redirectPath: string;
+
+  // Check that the password and confirmation match
+  if (password !== passwordConfirm) {
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/update_password',
+      'Your password could not be updated.',
+      'Passwords do not match.'
+    );
+    return redirectPath;
+  }
+
+  // For password reset, we need token and email
+  if (token && email) {
+    try {
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+      const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          token,
+          email,
+          new_password: password,
+          password_confirm: passwordConfirm,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        const errorMessage = error.detail?.[0]?.msg || error.message || 'Your password could not be updated.';
+        redirectPath = getErrorRedirect(
+          '/dashboard/signin/update_password',
+          'Your password could not be updated.',
+          errorMessage
+        );
+      } else {
+        redirectPath = getStatusRedirect(
+          '/dashboard/signin/password_signin',
+          'Success!',
+          'Your password has been updated. Please sign in with your new password.'
+        );
+      }
+    } catch (error: any) {
+      redirectPath = getErrorRedirect(
+        '/dashboard/signin/update_password',
+        'Hmm... Something went wrong.',
+        error.message || 'Your password could not be updated.'
+      );
+    }
+  } else {
+    // If no token/email, this is a regular password update (not implemented in backend yet)
+    redirectPath = getErrorRedirect(
+      '/dashboard/signin/update_password',
+      'Password update not available.',
+      'Please use the password reset link from your email.'
+    );
+  }
+
+  return redirectPath;
+}
+
+export async function updateEmail(formData: FormData) {
+  // Email update not yet implemented in backend
+  return getErrorRedirect(
+    '/dashboard/settings',
+    'Email update not available',
+    'This feature is not yet available. Please contact support if you need to change your email.'
+  );
+}
+
+export async function updateName(formData: FormData) {
+  // Name update not yet implemented in backend
+  // This would require a PUT /api/user/profile endpoint
+  return getErrorRedirect(
+    '/dashboard/settings',
+    'Name update not available',
+    'This feature is not yet available. Please contact support if you need to change your name.'
+  );
+}
