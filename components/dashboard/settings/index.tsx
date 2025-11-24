@@ -9,9 +9,10 @@ import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Notifications from './components/notification-settings';
 import { Input } from '@/components/ui/input';
+import { UserResponse } from '@/lib/apiClient';
 
 interface Props {
-  user: User | null | undefined;
+  user: UserResponse | null | undefined;
   userDetails: { [x: string]: any } | null;
 }
 
