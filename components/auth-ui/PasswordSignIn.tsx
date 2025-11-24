@@ -5,6 +5,7 @@ import { signInWithPassword } from '@/utils/auth-helpers/server';
 import { handleRequest } from '@/utils/auth-helpers/client';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Input } from '../ui/input';
 
 // Define prop type with allowEmail boolean
@@ -17,7 +18,8 @@ export default function PasswordSignIn({
   allowEmail,
   redirectMethod
 }: PasswordSignInProps) {
-  const router = redirectMethod === 'client' ? useRouter() : null;
+  const routerHook = useRouter();
+  const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -92,20 +94,20 @@ export default function PasswordSignIn({
         </div>
       </form>
       <p>
-        <a
+        <Link
           href="/signin/forgot_password"
           className="font-medium text-zinc-950 dark:text-white text-sm"
         >
           Forgot your password?
-        </a>
+        </Link>
       </p>
       <p>
-        <a
+        <Link
           href="/signin/signup"
           className="font-medium text-zinc-950 dark:text-white text-sm"
         >
-          Don't have an account? Sign up
-        </a>
+          Don&apos;t have an account? Sign up
+        </Link>
       </p>
     </div>
   );

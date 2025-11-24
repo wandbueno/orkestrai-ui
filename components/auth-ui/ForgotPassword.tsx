@@ -19,7 +19,8 @@ export default function ForgotPassword({
   allowEmail,
   redirectMethod
 }: ForgotPasswordProps) {
-  const router = redirectMethod === 'client' ? useRouter() : null;
+  const routerHook = useRouter();
+  const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -92,7 +93,7 @@ export default function ForgotPassword({
           href="/signin/signup"
           className="font-medium text-sm dark:text-white"
         >
-          Don't have an account? Sign up
+          Don&apos;t have an account? Sign up
         </Link>
       </p>
     </div>

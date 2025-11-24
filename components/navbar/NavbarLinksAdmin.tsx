@@ -41,7 +41,8 @@ export default function HeaderLinks(props: { [x: string]: any }) {
   const userDetails = useContext(UserDetailsContext);
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
-  const router = getRedirectMethod() === 'client' ? useRouter() : null;
+  const routerHook = useRouter();
+  const router = getRedirectMethod() === 'client' ? routerHook : null;
   const onOpen = () => {
     setOpen(false);
   };
