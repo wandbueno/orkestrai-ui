@@ -145,10 +145,8 @@ jobs:
             
             if [ ! -f ".env.production" ]; then
               echo "Criando arquivo .env.production..."
-              cat > .env.production << EOF
-              NODE_ENV=production
-              NEXT_PUBLIC_API_BASE_URL=$API_URL
-              EOF
+              echo "NODE_ENV=production" > .env.production
+              echo "NEXT_PUBLIC_API_BASE_URL=$API_URL" >> .env.production
             else
               echo "Atualizando arquivo .env.production..."
               # Atualizar ou adicionar NEXT_PUBLIC_API_BASE_URL
