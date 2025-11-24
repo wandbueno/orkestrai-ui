@@ -24,7 +24,6 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -34,6 +33,46 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Setup server dependencies
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USERNAME }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: ${{ secrets.GCP_SSH_PORT || 22 }}
+          script: |
+            # Verificar e instalar Node.js 20 se necessário
+            if ! command -v node &> /dev/null || [ "$(node -v | cut -d'v' -f2 | cut -d'.' -f1)" != "20" ]; then
+              echo "Instalando Node.js 20..."
+              curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+              sudo apt-get install -y nodejs
+            fi
+            
+            # Verificar npm
+            if ! command -v npm &> /dev/null; then
+              echo "npm não encontrado, instalando..."
+              sudo apt-get install -y npm
+            fi
+            
+            # Verificar e instalar PM2 globalmente se necessário
+            if ! command -v pm2 &> /dev/null; then
+              echo "Instalando PM2..."
+              sudo npm install -g pm2
+            fi
+            
+            # Verificar Git
+            if ! command -v git &> /dev/null; then
+              echo "Instalando Git..."
+              sudo apt-get update
+              sudo apt-get install -y git
+            fi
+            
+            # Mostrar versões instaladas
+            echo "Node.js: $(node -v)"
+            echo "npm: $(npm -v)"
+            echo "PM2: $(pm2 -v)"
+            echo "Git: $(git --version)"
+
       - name: Deploy to GCP server
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -42,9 +81,53 @@ jobs:
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           script: |
-            cd ${{ secrets.GCP_DEPLOY_PATH || '/var/www/orkestrai-ui' }}
+            DEPLOY_PATH="${{ secrets.GCP_DEPLOY_PATH || '/var/www/orkestrai-ui' }}"
+            
+            # Criar diretório se não existir
+            if [ ! -d "$DEPLOY_PATH" ]; then
+              echo "Criando diretório de deploy: $DEPLOY_PATH"
+              sudo mkdir -p "$DEPLOY_PATH"
+              sudo chown -R $USER:$USER "$DEPLOY_PATH"
+            fi
+            
+            cd "$DEPLOY_PATH"
+            
+            # Clonar repositório se não existir
+            if [ ! -d ".git" ]; then
+              echo "Clonando repositório..."
+              REPO_URL="${{ secrets.GCP_REPO_URL }}"
+              if [ -z "$REPO_URL" ]; then
+                REPO_URL="https://github.com/${{ github.repository }}.git"
+              fi
+              git clone "$REPO_URL" .
+              git checkout main
+            fi
+            
+            # Atualizar código
+            echo "Atualizando código..."
+            git fetch origin
+            git reset --hard origin/main
             git pull origin main
+            
+            # Instalar dependências
+            echo "Instalando dependências..."
             npm ci --production=false
-            npm run build
-            pm2 restart orkestrai-ui || pm2 start npm --name "orkestrai-ui" -- start
+            
+            # Build da aplicação
+            echo "Fazendo build da aplicação..."
+            NODE_ENV=production npm run build
+            
+            # Reiniciar ou iniciar aplicação com PM2
+            echo "Gerenciando aplicação com PM2..."
+            if pm2 list | grep -q "orkestrai-ui"; then
+              echo "Reiniciando aplicação..."
+              pm2 restart orkestrai-ui
+            else
+              echo "Iniciando aplicação..."
+              pm2 start npm --name "orkestrai-ui" -- start
+              pm2 save
+            fi
+            
+            # Mostrar status
+            pm2 status
 
