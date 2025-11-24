@@ -9,30 +9,27 @@ import axios, { AxiosInstance, AxiosError, AxiosRequestConfig } from 'axios';
  * When accessing from a mobile device via IP, use the same host for the API
  */
 function getApiBaseUrl(): string {
+  // Always prioritize NEXT_PUBLIC_API_BASE_URL if it's set (both client and server side)
+  if (process.env.NEXT_PUBLIC_API_BASE_URL) {
+    return process.env.NEXT_PUBLIC_API_BASE_URL;
+  }
+
   // Client-side: detect if we're accessing via IP and use same host for API
-  // This takes priority over env variable to handle mobile/remote access
+  // This is a fallback when NEXT_PUBLIC_API_BASE_URL is not set
   if (typeof window !== 'undefined') {
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    const port = window.location.port;
-    
     
     // If accessing via IP (not localhost), use same IP for API
-    // This is critical for mobile/remote access - ignore env variable in this case
     if (hostname !== 'localhost' && hostname !== '127.0.0.1' && /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
       // Always use http:// for IP addresses (not https://)
       const apiUrl = `http://${hostname}:8001`;
       return apiUrl;
     }
     
-    // If accessing via localhost, check if env variable is set
+    // If accessing via localhost, use localhost API
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      // If env variable is set and points to localhost, use it
-      if (process.env.NEXT_PUBLIC_API_BASE_URL && process.env.NEXT_PUBLIC_API_BASE_URL.includes('localhost')) {
-        return process.env.NEXT_PUBLIC_API_BASE_URL;
-      }
-      const apiUrl = 'http://localhost:8001';
-      return apiUrl;
+      return 'http://localhost:8001';
     }
     
     // For other hostnames (e.g., domain names), try to use same host with API port
@@ -43,12 +40,7 @@ function getApiBaseUrl(): string {
     return apiUrl;
   }
 
-  // Server-side: use env variable if set, otherwise localhost
-  if (process.env.NEXT_PUBLIC_API_BASE_URL) {
-    return process.env.NEXT_PUBLIC_API_BASE_URL;
-  }
-
-  // Fallback: use localhost
+  // Server-side fallback: use localhost
   return 'http://localhost:8001';
 }
 
