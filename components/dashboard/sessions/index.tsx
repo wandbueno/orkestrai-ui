@@ -4,7 +4,7 @@ import DashboardLayout from '@/components/layout';
 import { apiClient, SessionInfo, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   HiOutlineChatBubbleLeftRight,
   HiOutlineTrash,
