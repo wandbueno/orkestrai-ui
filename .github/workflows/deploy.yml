@@ -50,6 +50,7 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
+          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL || '' }}
 
       - name: Setup server dependencies
         uses: appleboy/ssh-action@v1.0.3
@@ -137,18 +138,46 @@ jobs:
               npm install --production=false
             fi
             
-            # Build da aplicação
+            # Criar/atualizar arquivo .env.production ANTES do build
+            # (Next.js precisa das variáveis NEXT_PUBLIC_* no momento do build)
+            API_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001' }}"
+            echo "Configurando NEXT_PUBLIC_API_BASE_URL=$API_URL"
+            
+            if [ ! -f ".env.production" ]; then
+              echo "Criando arquivo .env.production..."
+              cat > .env.production << EOF
+              NODE_ENV=production
+              NEXT_PUBLIC_API_BASE_URL=$API_URL
+              EOF
+            else
+              echo "Atualizando arquivo .env.production..."
+              # Atualizar ou adicionar NEXT_PUBLIC_API_BASE_URL
+              if grep -q "^NEXT_PUBLIC_API_BASE_URL=" .env.production; then
+                sed -i "s|^NEXT_PUBLIC_API_BASE_URL=.*|NEXT_PUBLIC_API_BASE_URL=$API_URL|" .env.production
+              else
+                echo "NEXT_PUBLIC_API_BASE_URL=$API_URL" >> .env.production
+              fi
+            fi
+            
+            # Mostrar conteúdo do arquivo para debug
+            echo "Conteúdo do .env.production:"
+            cat .env.production
+            
+            # Build da aplicação (Next.js lerá o .env.production automaticamente)
             echo "Fazendo build da aplicação..."
             NODE_ENV=production npm run build
             
             # Reiniciar ou iniciar aplicação com PM2
             echo "Gerenciando aplicação com PM2..."
+            API_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001' }}"
+            
             if pm2 list | grep -q "orkestrai-ui"; then
               echo "Reiniciando aplicação..."
-              pm2 restart orkestrai-ui
+              pm2 restart orkestrai-ui --update-env
             else
               echo "Iniciando aplicação..."
-              pm2 start npm --name "orkestrai-ui" -- start
+              # Iniciar com variáveis de ambiente
+              NEXT_PUBLIC_API_BASE_URL="$API_URL" pm2 start npm --name "orkestrai-ui" -- start
               pm2 save
             fi
             
