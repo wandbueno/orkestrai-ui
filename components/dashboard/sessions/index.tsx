@@ -86,7 +86,6 @@ export default function SessionsList(props: Props) {
               title: title.length > 50 ? title + '...' : title,
             };
           } catch (err) {
-            console.error(`Error loading session ${sessionId}:`, err);
             return {
               session_id: sessionId,
               message_count: 0,
@@ -106,7 +105,6 @@ export default function SessionsList(props: Props) {
 
       setSessions(sessionsWithInfo);
     } catch (err: any) {
-      console.error('Error loading sessions:', err);
       setError(err.message || 'Erro ao carregar sessões. Tente novamente.');
     } finally {
       setLoading(false);
@@ -130,7 +128,6 @@ export default function SessionsList(props: Props) {
       // Reload sessions
       loadSessions();
     } catch (err: any) {
-      console.error('Error deleting session:', err);
       alert(err.message || 'Erro ao excluir sessão.');
     }
   };

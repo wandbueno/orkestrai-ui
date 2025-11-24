@@ -99,7 +99,6 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
         }
       }
     } catch (error) {
-      console.warn(`[IconPicker] Failed to load icon "${iconName}":`, error);
     }
     return LucideIcons.Sparkles;
   };

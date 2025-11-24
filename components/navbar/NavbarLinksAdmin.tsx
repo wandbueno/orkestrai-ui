@@ -55,11 +55,9 @@ export default function HeaderLinks(props: { [x: string]: any }) {
         credentials: 'same-origin',
       }).catch((fetchError) => {
         // Handle network errors (common on Safari)
-        console.warn('Logout fetch error (non-critical):', fetchError);
         return null;
       });
     } catch (error) {
-      console.error('Logout error:', error);
     }
     // Remove token from localStorage
     if (typeof window !== 'undefined') {

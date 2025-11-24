@@ -130,25 +130,21 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const loadSessions = async (reset: boolean = false) => {
       // Prevent concurrent requests using global ref
       if (isLoadingRef.current) {
-        console.log('[Sidebar] Load already in progress, skipping...');
         return;
       }
       
       // Prevent loading if we just loaded recently (cooldown) - but allow initial load
       const timeSinceLastLoad = Date.now() - lastLoadTimeRef.current;
       if (timeSinceLastLoad < LOAD_COOLDOWN && !reset && hasInitialLoadAttemptedRef.current) {
-        console.log('[Sidebar] Cooldown active, skipping...', { timeSinceLastLoad });
         return;
       }
       
       if (!getToken() || (loading && !reset) || (loadingMore && !reset)) {
-        console.log('[Sidebar] Early return - no token or already loading');
         return;
       }
       
       // Prevent duplicate initial loads using global ref
       if (reset && hasLoaded && !loading && hasInitialLoadAttemptedRef.current) {
-        console.log('[Sidebar] Already loaded, skipping duplicate load');
         return;
       }
 
@@ -227,15 +223,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
         // If we got fewer sessions than requested, there are no more
         setHasMore(rankedSessions.length >= limit);
         setCurrentOffset(offset + rankedSessions.length);
-      } catch (error: any) {
-        console.error('Error loading sessions:', error);
-        console.error('Error details:', {
-          message: error?.message,
-          code: error?.code,
-          name: error?.name,
-          stack: error?.stack,
-        });
-        if (reset) {
+          } catch (error: any) {
+          if (reset) {
           setSessions([]);
           setHasLoaded(true);
         }
@@ -298,7 +287,6 @@ export function SidebarLinks(props: SidebarLinksProps) {
               credentials: 'same-origin',
             }).catch((fetchError) => {
               // Handle network errors (common on Safari)
-              console.warn('[Sidebar] Failed to fetch token from API:', fetchError);
               return null;
             });
             
@@ -314,12 +302,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
                   }
                 }
               } catch (parseError) {
-                console.warn('[Sidebar] Failed to parse token response:', parseError);
               }
             }
           } catch (error) {
             // Ignore errors, just continue with check
-            console.warn('[Sidebar] Error syncing token:', error);
           }
         }
         
@@ -419,7 +405,6 @@ export function SidebarLinks(props: SidebarLinksProps) {
           router.push(`/ai-chat?session=${sessionId}`);
         }
       } catch (error) {
-        console.error('Error fetching session info:', error);
         // Fallback to general chat page on error
         router.push(`/ai-chat?session=${sessionId}`);
       }

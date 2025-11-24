@@ -1,5 +1,4 @@
 import { createContext } from 'react';
-import { User } from '@supabase/supabase-js';
 
 interface OpenContextType {
   open: boolean;
@@ -10,6 +9,13 @@ interface SidebarCollapsedContextType {
   isCollapsed: boolean;
   setIsCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
 }
+
+type User = {
+  id: string;
+  email?: string;
+  name?: string;
+  [key: string]: any;
+} | null;
 
 type UserDetails = { [x: string]: any } | null;
 

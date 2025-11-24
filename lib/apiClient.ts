@@ -16,25 +16,12 @@ function getApiBaseUrl(): string {
     const protocol = window.location.protocol;
     const port = window.location.port;
     
-    // Log detection for debugging
-    if (process.env.NODE_ENV === 'development') {
-      console.log('[API Client] Detecting API base URL:', {
-        hostname,
-        protocol,
-        port,
-        href: window.location.href,
-        envUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
-      });
-    }
     
     // If accessing via IP (not localhost), use same IP for API
     // This is critical for mobile/remote access - ignore env variable in this case
     if (hostname !== 'localhost' && hostname !== '127.0.0.1' && /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
       // Always use http:// for IP addresses (not https://)
       const apiUrl = `http://${hostname}:8001`;
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[API Client] Detected IP access, using:', apiUrl, '(ignoring env variable)');
-      }
       return apiUrl;
     }
     
@@ -42,15 +29,9 @@ function getApiBaseUrl(): string {
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
       // If env variable is set and points to localhost, use it
       if (process.env.NEXT_PUBLIC_API_BASE_URL && process.env.NEXT_PUBLIC_API_BASE_URL.includes('localhost')) {
-        if (process.env.NODE_ENV === 'development') {
-          console.log('[API Client] Using env variable for localhost:', process.env.NEXT_PUBLIC_API_BASE_URL);
-        }
         return process.env.NEXT_PUBLIC_API_BASE_URL;
       }
       const apiUrl = 'http://localhost:8001';
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[API Client] Detected localhost, using:', apiUrl);
-      }
       return apiUrl;
     }
     
@@ -59,9 +40,6 @@ function getApiBaseUrl(): string {
     // Use http:// for development, or same protocol as current page
     const apiProtocol = protocol === 'https:' ? 'https:' : 'http:';
     const apiUrl = `${apiProtocol}//${hostname}:8001`;
-    if (process.env.NODE_ENV === 'development') {
-      console.log('[API Client] Detected domain name, using:', apiUrl);
-    }
     return apiUrl;
   }
 
@@ -84,17 +62,6 @@ class ApiClient {
 
   constructor() {
     const baseURL = getApiBaseUrl();
-    
-    // Log API base URL in development for debugging
-    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-      console.log('[API Client] Initialized with baseURL:', baseURL);
-      console.log('[API Client] Current location:', {
-        hostname: window.location.hostname,
-        protocol: window.location.protocol,
-        port: window.location.port,
-        href: window.location.href,
-      });
-    }
     
     this.axiosInstance = axios.create({
       baseURL,
@@ -151,50 +118,6 @@ class ApiClient {
           // Request was made but no response received (network error)
           const baseURL = getApiBaseUrl();
           
-          // Log detailed error info for debugging (capture all available properties)
-          if (process.env.NODE_ENV === 'development') {
-            const errorDetails: any = {
-              message: error.message,
-              code: error.code,
-              name: error.name,
-              baseURL,
-            };
-            
-            // Safely extract config properties
-            if (error.config) {
-              errorDetails.url = error.config.url;
-              errorDetails.method = error.config.method;
-              errorDetails.timeout = error.config.timeout;
-              errorDetails.baseURL = error.config.baseURL;
-              errorDetails.headers = error.config.headers;
-            }
-            
-            // Extract request properties if available
-            if (error.request) {
-              errorDetails.request = {
-                readyState: (error.request as any).readyState,
-                status: (error.request as any).status,
-                statusText: (error.request as any).statusText,
-              };
-            }
-            
-            // Log all error properties for debugging
-            console.error('[API Client] Network error details:', errorDetails);
-            console.error('[API Client] Full error object:', {
-              ...error,
-              stack: error.stack,
-            });
-            
-            // Log current location info
-            if (typeof window !== 'undefined') {
-              console.error('[API Client] Current location:', {
-                hostname: window.location.hostname,
-                protocol: window.location.protocol,
-                port: window.location.port,
-                href: window.location.href,
-              });
-            }
-          }
           
           // Provide more helpful error message based on error code
           let errorMessage = 'Network error: Unable to reach the server. Please check your connection.';
@@ -325,8 +248,6 @@ class ApiClient {
     if (files && files.length > 0) {
       // Use multipart/form-data endpoint for file uploads
       finalEndpoint = endpoint.replace('/chat/stream', '/chat/stream/multipart');
-      console.log('[API Client] Using multipart endpoint:', finalEndpoint);
-      console.log('[API Client] Files to upload:', files.length);
       
       const formData = new FormData();
       formData.append('message', data.message || '');
@@ -337,19 +258,8 @@ class ApiClient {
       // Add files (limit to 5)
       const filesToUpload = files.slice(0, 5);
       filesToUpload.forEach((file, idx) => {
-        console.log(`[API Client] Adding file ${idx + 1}: ${file.name} (${file.type}, ${file.size} bytes)`);
         formData.append('files', file);
       });
-      
-      // Log FormData contents (for debugging)
-      console.log('[API Client] FormData entries:');
-      for (const [key, value] of formData.entries()) {
-        if (value instanceof File) {
-          console.log(`  ${key}: File(${value.name}, ${value.size} bytes, ${value.type})`);
-        } else {
-          console.log(`  ${key}: ${value}`);
-        }
-      }
       
       body = formData;
       // Don't set Content-Type header - browser will set it with boundary

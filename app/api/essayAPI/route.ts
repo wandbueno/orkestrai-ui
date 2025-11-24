@@ -30,7 +30,6 @@ export async function GET(req: Request): Promise<Response> {
 
     return new Response(stream);
   } catch (error) {
-    console.error(error);
     return new Response('Error', { status: 500 });
   }
 }
@@ -61,7 +60,6 @@ export async function POST(req: Request): Promise<Response> {
 
     return new Response(stream);
   } catch (error) {
-    console.error(error);
     return new Response('Error', { status: 500 });
   }
 }

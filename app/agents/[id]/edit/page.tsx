@@ -47,14 +47,12 @@ async function getAgent(agentId: string): Promise<Agent | null> {
     });
 
     if (!response.ok) {
-      console.error(`Failed to fetch agent: ${response.status}`);
       return null;
     }
 
     const agent: Agent = await response.json();
     return agent;
   } catch (error) {
-    console.error('Error fetching agent:', error);
     return null;
   }
 }

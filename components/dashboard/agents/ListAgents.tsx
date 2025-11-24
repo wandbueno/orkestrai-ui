@@ -157,7 +157,6 @@ export default function ListAgents(props: Props) {
       setHasMore(agentsData.length >= AGENTS_PER_PAGE);
       setOffset(currentOffset + (agentsData?.length || 0));
     } catch (error) {
-      console.error('Failed to load agents:', error);
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -192,7 +191,6 @@ export default function ListAgents(props: Props) {
       // Reload to reorder (favorites first)
       loadAgents(true);
     } catch (error) {
-      console.error('Failed to toggle favorite:', error);
     }
   };
 
@@ -222,7 +220,6 @@ export default function ListAgents(props: Props) {
       setDeleteDialogOpen(false);
       setAgentToDelete(null);
     } catch (error: any) {
-      console.error('Failed to delete agent:', error);
       toast.error(error.message || 'Falha ao deletar agente. Tente novamente.');
     } finally {
       setDeleting(false);

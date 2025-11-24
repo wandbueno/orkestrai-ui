@@ -1,10 +1,16 @@
 import SessionsList from '@/components/dashboard/sessions';
-import { getServerSession } from '@/lib/auth';
+import { getUserDetails, getUser } from '@/utils/auth/queries';
+import { redirect } from 'next/navigation';
 
 export default async function SessionsPage() {
-  const session = await getServerSession();
-  const user = session?.user || null;
-  const userDetails = session?.userDetails || null;
+  const [user, userDetails] = await Promise.all([
+    getUser(),
+    getUserDetails()
+  ]);
+
+  if (!user) {
+    return redirect('/dashboard/signin/password_signin');
+  }
 
   return <SessionsList user={user} userDetails={userDetails} />;
 }

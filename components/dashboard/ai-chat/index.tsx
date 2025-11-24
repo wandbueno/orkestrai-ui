@@ -257,7 +257,6 @@ export default function Chat(props: Props) {
         }
       }
     } catch (error) {
-      console.warn(`[getAgentIcon] Failed to load icon "${iconName}":`, error);
     }
     return HiSparkles;
   };
@@ -278,7 +277,6 @@ export default function Chat(props: Props) {
       const favoriteAgents = (agentsData || []).filter(agent => agent.is_favorite).slice(0, 3);
       setAgents(favoriteAgents);
     } catch (error) {
-      console.error('Failed to load agents:', error);
       setAgents([]);
     } finally {
       setLoadingAgents(false);
@@ -326,7 +324,6 @@ export default function Chat(props: Props) {
 
       setMessages(loadedMessages);
     } catch (error) {
-      console.error('Failed to load session history:', error);
       // If session doesn't exist or error, start fresh
       setSessionId(null);
       setMessages([]);
@@ -382,13 +379,6 @@ export default function Chat(props: Props) {
           }
         }
       } catch (error: any) {
-        console.error('Failed to sync token or load models:', error);
-        console.error('Error details:', {
-          message: error?.message,
-          code: error?.code,
-          name: error?.name,
-          stack: error?.stack,
-        });
         // Fallback to default models if API fails
         const defaultModels: ModelOption[] = [
           { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI' },
@@ -413,18 +403,12 @@ export default function Chat(props: Props) {
   const handleSendMessageWithText = useCallback(async (textToSend?: string) => {
     const messageText = textToSend || inputMessage;
     
-    console.log('[Voice] handleSendMessageWithText called with text:', messageText);
-    console.log('[Voice] Current inputMessage:', inputMessage);
-    console.log('[Voice] Current sessionId:', sessionId);
-    console.log('[Voice] Current model:', model);
     
     if (!messageText || !messageText.trim()) {
-      console.warn('[Voice] Empty message text, aborting send');
       return;
     }
 
     if (!getToken()) {
-      console.error('[Voice] No token found');
       alert('Please sign in to use the chat.');
       return;
     }
@@ -435,7 +419,6 @@ export default function Chat(props: Props) {
       timestamp: new Date(),
     };
 
-    console.log('[Voice] Adding user message to history:', userMessage);
     // Add user message to history
     setMessages(prev => [...prev, userMessage]);
     const currentInput = messageText;
@@ -468,8 +451,6 @@ export default function Chat(props: Props) {
         model: model || undefined,
       };
 
-      console.log('[Voice] Sending streaming request to API:', requestBody);
-      console.log('[Stream] Starting streaming request...');
       
       // Accumulated response content from API
       let fullResponseFromAPI = '';
@@ -493,7 +474,6 @@ export default function Chat(props: Props) {
           if (nextWord !== undefined) {
             displayedContent += nextWord;
             
-            console.log(`[Stream] Displaying word, total length: ${displayedContent.length}`);
             
             // Update UI with current displayed content
             setMessages(prev => {
@@ -514,7 +494,6 @@ export default function Chat(props: Props) {
         
         // If no more words and streaming is complete, clear interval
         if (wordBuffer.length === 0 && !isDisplaying) {
-          console.log('[Stream] All words displayed, clearing interval');
           if (displayInterval) {
             clearInterval(displayInterval);
             displayInterval = null;
@@ -528,22 +507,11 @@ export default function Chat(props: Props) {
       let chunkCount = 0;
       
       // Use streaming API
-      // Log file information before sending
-      if (selectedFiles.length > 0) {
-        console.log('[File Upload] Sending message with files:');
-        selectedFiles.forEach((file, idx) => {
-          console.log(`  File ${idx + 1}: ${file.name} (${file.type}, ${file.size} bytes)`);
-        });
-      } else {
-        console.log('[File Upload] Sending message without files');
-      }
-      
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          console.log(`[Stream] Received chunk #${chunkCount}:`, chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''));
           
           // Accumulate the full response from API
           fullResponseFromAPI += chunk;
@@ -553,7 +521,6 @@ export default function Chat(props: Props) {
           const words = chunk.match(/\S+\s*/g) || [];
           wordBuffer.push(...words);
           
-          console.log(`[Stream] Buffer size: ${wordBuffer.length} words, Full API response: ${fullResponseFromAPI.length} chars`);
         },
         true,
         selectedFiles.length > 0 ? selectedFiles : undefined
@@ -562,19 +529,15 @@ export default function Chat(props: Props) {
       // Clear selected files after sending
       setSelectedFiles([]);
       
-      console.log(`[Stream] Streaming completed! Total chunks: ${chunkCount}, Total length: ${fullResponseFromAPI.length} chars`);
       
       // Mark streaming as complete
       isDisplaying = false;
       
-      console.log(`[Stream] Waiting for ${wordBuffer.length} remaining words to be displayed...`);
       
       // Wait for all words to be displayed
       const waitForDisplay = setInterval(() => {
-        console.log(`[Stream] Check - Buffer: ${wordBuffer.length}, IsDisplaying: ${isDisplaying}`);
         
         if (wordBuffer.length === 0) {
-          console.log('[Stream] All words from buffer displayed, setting final content');
           clearInterval(waitForDisplay);
           if (displayInterval) {
             clearInterval(displayInterval);
@@ -585,7 +548,6 @@ export default function Chat(props: Props) {
             const newMessages = [...prev];
             for (let i = newMessages.length - 1; i >= 0; i--) {
               if (newMessages[i].role === 'assistant') {
-                console.log('[Stream] Setting final message content:', fullResponseFromAPI.substring(0, 100) + '...');
                 newMessages[i] = {
                   ...newMessages[i],
                   content: fullResponseFromAPI,
@@ -596,7 +558,6 @@ export default function Chat(props: Props) {
             return newMessages;
           });
           
-          console.log('[Stream] Final content set successfully!');
         }
       }, 100);
 
@@ -604,16 +565,13 @@ export default function Chat(props: Props) {
       // Note: Session ID is created on backend during first message
       // We can fetch it from the conversation history if needed
       if (!sessionId) {
-        console.log('[Stream] No session ID yet, fetching latest session...');
         // Generate a new session ID for URL tracking
         // The backend has already created and stored this session
         // We just need to sync it to the frontend
         try {
           const sessionsResponse = await apiClient.get<{ sessions: string[] }>('/api/conversations/sessions');
-          console.log('[Stream] Fetched sessions:', sessionsResponse);
           if (sessionsResponse.sessions && sessionsResponse.sessions.length > 0) {
             const latestSession = sessionsResponse.sessions[0];
-            console.log('[Stream] Setting session ID:', latestSession);
             setSessionId(latestSession);
             
             // Update URL to include session parameter
@@ -627,18 +585,10 @@ export default function Chat(props: Props) {
             }
           }
         } catch (err) {
-          console.error('[Stream] Failed to fetch session ID:', err);
         }
       }
 
-      console.log('[Voice] Streaming completed successfully');
     } catch (error: any) {
-      console.error('[Voice] Chat error:', error);
-      console.error('[Voice] Error details:', {
-        message: error.message,
-        stack: error.stack,
-        response: error.response
-      });
       alert(error.message || 'Something went wrong. Please try again.');
       // Remove both user and placeholder assistant messages on error
       setMessages(prev => prev.slice(0, -2));
@@ -661,20 +611,17 @@ export default function Chat(props: Props) {
 
   // Initialize Speech Recognition
   useEffect(() => {
-    console.log('[Voice] Initializing Speech Recognition...');
     // Check if browser supports Speech Recognition
     if (typeof window !== 'undefined') {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       
       if (SpeechRecognition) {
-        console.log('[Voice] Speech Recognition API found');
         const recognition = new SpeechRecognition();
         recognition.continuous = true; // Keep recording continuously
         recognition.interimResults = true; // Show interim results while speaking
         recognition.lang = 'pt-BR'; // Portuguese (Brazil)
         
         recognition.onstart = () => {
-          console.log('[Voice] Recognition started');
           transcriptRef.current = ''; // Reset transcript
           isCanceledRef.current = false; // Reset canceled flag
           recordingStartTimeRef.current = Date.now();
@@ -688,14 +635,12 @@ export default function Chat(props: Props) {
               
               // Warn at 1:50 (110 seconds)
               if (elapsed === 110) {
-                console.warn('[Voice] 10 seconds remaining before 2 minute limit');
               }
             }
           }, 1000);
           
           // Set 2 minute timeout
           recordingTimerRef.current = setTimeout(() => {
-            console.log('[Voice] 2 minute limit reached, stopping recording');
             if (recognitionRef.current) {
               recognitionRef.current.stop();
             }
@@ -719,39 +664,30 @@ export default function Chat(props: Props) {
           // Update accumulated transcript
           if (finalTranscript) {
             transcriptRef.current += finalTranscript;
-            console.log('[Voice] Final transcript added:', finalTranscript);
           }
           
           // Show interim results in input field
           const currentTranscript = transcriptRef.current + interimTranscript;
           setInputMessage(currentTranscript.trim());
           
-          console.log('[Voice] Current transcript:', currentTranscript);
         };
         
         recognition.onerror = (event: any) => {
-          console.error('[Voice] Speech recognition error:', event.error);
-          console.error('[Voice] Error details:', event);
           setIsRecording(false);
           
           // Show user-friendly error messages
           if (event.error === 'no-speech') {
-            console.warn('[Voice] No speech detected');
             alert('Nenhuma fala detectada. Tente novamente.');
           } else if (event.error === 'not-allowed') {
-            console.error('[Voice] Microphone permission denied');
             alert('Permissão de microfone negada. Por favor, permita o acesso ao microfone nas configurações do navegador.');
           } else if (event.error === 'aborted') {
-            console.log('[Voice] Recognition aborted (user stopped)');
             // Don't show alert for user-initiated stops
           } else {
-            console.error('[Voice] Unknown error:', event.error);
             alert(`Erro ao reconhecer voz: ${event.error}. Tente novamente.`);
           }
         };
         
         recognition.onend = () => {
-          console.log('[Voice] Recognition ended');
           setIsRecording(false);
           
           // Clear 2 minute timer
@@ -771,7 +707,6 @@ export default function Chat(props: Props) {
           
           // If recording was canceled, don't set the transcript
           if (isCanceledRef.current) {
-            console.log('[Voice] Recording was canceled, not setting transcript');
             transcriptRef.current = '';
             setInputMessage('');
             isCanceledRef.current = false;
@@ -782,11 +717,9 @@ export default function Chat(props: Props) {
           const finalTranscript = transcriptRef.current.trim();
           
           if (finalTranscript) {
-            console.log('[Voice] Final transcript ready:', finalTranscript);
             // Set the final transcript in the input for user to review
             setInputMessage(finalTranscript);
           } else {
-            console.warn('[Voice] No transcript captured');
             setInputMessage('');
           }
           
@@ -794,14 +727,11 @@ export default function Chat(props: Props) {
         };
         
         recognitionRef.current = recognition;
-        console.log('[Voice] Speech Recognition initialized successfully');
       } else {
-        console.warn('[Voice] Speech Recognition API not available in this browser');
       }
     }
     
     return () => {
-      console.log('[Voice] Cleaning up Speech Recognition');
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
@@ -867,7 +797,6 @@ export default function Chat(props: Props) {
 
   // Stop recording and clean up
   const stopRecording = () => {
-    console.log('[Voice] Stopping recording...');
     try {
       // Clear 2 minute timer
       if (recordingTimerRef.current) {
@@ -887,9 +816,7 @@ export default function Chat(props: Props) {
       setIsRecording(false);
       setRecordingDuration(0);
       recordingStartTimeRef.current = null;
-      console.log('[Voice] Recording stopped');
     } catch (error) {
-      console.error('[Voice] Error stopping recognition:', error);
       setIsRecording(false);
       setRecordingDuration(0);
       recordingStartTimeRef.current = null;
@@ -908,7 +835,6 @@ export default function Chat(props: Props) {
 
   // Cancel recording
   const handleCancelRecording = () => {
-    console.log('[Voice] Canceling recording...');
     isCanceledRef.current = true; // Mark as canceled
     stopRecording();
     transcriptRef.current = '';
@@ -922,7 +848,6 @@ export default function Chat(props: Props) {
 
   // Confirm and send recording
   const handleConfirmRecording = () => {
-    console.log('[Voice] Confirming recording...');
     // Use transcript from ref or input message (whichever has content)
     const finalTranscript = (transcriptRef.current.trim() || inputMessage.trim());
     
@@ -933,19 +858,15 @@ export default function Chat(props: Props) {
       
       // Send the message
       setTimeout(() => {
-        console.log('[Voice] Sending confirmed transcript:', finalTranscript);
         if (sendMessageRef.current) {
           sendMessageRef.current(finalTranscript).catch((error: any) => {
-            console.error('[Voice] Error sending confirmed transcript:', error);
           });
         } else {
           handleSendMessageWithText(finalTranscript).catch((error: any) => {
-            console.error('[Voice] Error in direct handleSendMessageWithText:', error);
           });
         }
       }, 300);
     } else {
-      console.warn('[Voice] No transcript to confirm');
       stopRecording();
       setInputMessage('');
     }
@@ -953,31 +874,21 @@ export default function Chat(props: Props) {
 
   // Voice recording handler
   const handleVoiceRecord = () => {
-    console.log('[Voice] handleVoiceRecord called, isRecording:', isRecording);
     
     if (!recognitionRef.current) {
-      console.error('[Voice] Recognition not available');
       alert('Reconhecimento de voz não está disponível no seu navegador. Use Chrome ou Edge para esta funcionalidade.');
       return;
     }
 
     if (!isRecording) {
       // Start recording
-      console.log('[Voice] Starting recording...');
       try {
         transcriptRef.current = ''; // Reset transcript
         isCanceledRef.current = false; // Reset canceled flag
         setInputMessage(''); // Clear input when starting new recording
         recognitionRef.current.start();
         setIsRecording(true);
-        console.log('[Voice] Recording started successfully');
       } catch (error: any) {
-        console.error('[Voice] Error starting speech recognition:', error);
-        console.error('[Voice] Error details:', {
-          name: error.name,
-          message: error.message,
-          stack: error.stack
-        });
         setIsRecording(false);
         setRecordingDuration(0);
         recordingStartTimeRef.current = null;

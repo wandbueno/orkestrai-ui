@@ -27,7 +27,6 @@ async function getUser() {
 
     return response.json();
   } catch (error) {
-    console.error('Failed to fetch user:', error);
     return null;
   }
 }

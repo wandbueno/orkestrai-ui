@@ -258,7 +258,6 @@ export default function CreateAgent(props: Props) {
           setAgentTypes(response.types);
         }
       } catch (error) {
-        console.error('Failed to load agent types:', error);
         toast.error('Falha ao carregar tipos de agentes. Tente novamente.');
       } finally {
         setLoadingAgentTypes(false);
@@ -297,7 +296,6 @@ export default function CreateAgent(props: Props) {
           setModel(allModels[0].id);
         }
       } catch (error) {
-        console.error('Failed to load models:', error);
         toast.error('Falha ao carregar modelos. Tente novamente.');
       } finally {
         setLoadingModels(false);
@@ -321,7 +319,6 @@ export default function CreateAgent(props: Props) {
           setUserAgents(response);
         }
       } catch (error) {
-        console.error('Failed to load user agents:', error);
         toast.error('Falha ao carregar agentes. Tente novamente.');
       } finally {
         setLoadingUserAgents(false);
@@ -480,7 +477,6 @@ export default function CreateAgent(props: Props) {
       toast.success('Agente criado com sucesso!');
       router.push('/agents');
     } catch (error: any) {
-      console.error('Failed to create agent:', error);
       toast.error(error.message || 'Falha ao criar agente. Tente novamente.');
     } finally {
       setLoading(false);

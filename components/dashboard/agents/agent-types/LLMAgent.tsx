@@ -167,7 +167,6 @@ function getAgentIcon(iconName: string | null | undefined) {
       }
     }
   } catch (error) {
-    console.warn(`[getAgentIcon] Failed to load icon "${iconName}":`, error);
   }
   return HiSparkles;
 }
@@ -317,7 +316,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           setModels(modelList);
         }
       } catch (error) {
-        console.error('Failed to load models:', error);
         const defaultModels: ModelOption[] = [
           { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI' },
           { id: 'gpt-4o', name: 'GPT-4o', provider: 'OpenAI' },
@@ -366,7 +364,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       setMessages(loadedMessages);
     } catch (error) {
-      console.error('Failed to load session history:', error);
       // If session doesn't exist or error, start fresh
       setSessionId(null);
       setMessages([]);
@@ -377,19 +374,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
   // Initialize Speech Recognition
   useEffect(() => {
-    console.log('[Voice] Initializing Speech Recognition...');
     if (typeof window !== 'undefined') {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       
       if (SpeechRecognition) {
-        console.log('[Voice] Speech Recognition API found');
         const recognition = new SpeechRecognition();
         recognition.continuous = true;
         recognition.interimResults = true;
         recognition.lang = 'pt-BR';
         
         recognition.onstart = () => {
-          console.log('[Voice] Recognition started');
           transcriptRef.current = '';
           isCanceledRef.current = false;
           recordingStartTimeRef.current = Date.now();
@@ -401,13 +395,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               setRecordingDuration(elapsed);
               
               if (elapsed === 110) {
-                console.warn('[Voice] 10 seconds remaining before 2 minute limit');
               }
             }
           }, 1000);
           
           recordingTimerRef.current = setTimeout(() => {
-            console.log('[Voice] 2 minute limit reached, stopping recording');
             if (recognitionRef.current) {
               recognitionRef.current.stop();
             }
@@ -429,35 +421,27 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           
           if (finalTranscript) {
             transcriptRef.current += finalTranscript;
-            console.log('[Voice] Final transcript added:', finalTranscript);
           }
           
           const currentTranscript = transcriptRef.current + interimTranscript;
           setInputMessage(currentTranscript.trim());
           
-          console.log('[Voice] Current transcript:', currentTranscript);
         };
         
         recognition.onerror = (event: any) => {
-          console.error('[Voice] Speech recognition error:', event.error);
           setIsRecording(false);
           
           if (event.error === 'no-speech') {
-            console.warn('[Voice] No speech detected');
             alert('Nenhuma fala detectada. Tente novamente.');
           } else if (event.error === 'not-allowed') {
-            console.error('[Voice] Microphone permission denied');
             alert('Permissão de microfone negada. Por favor, permita o acesso ao microfone nas configurações do navegador.');
           } else if (event.error === 'aborted') {
-            console.log('[Voice] Recognition aborted (user stopped)');
           } else {
-            console.error('[Voice] Unknown error:', event.error);
             alert(`Erro ao reconhecer voz: ${event.error}. Tente novamente.`);
           }
         };
         
         recognition.onend = () => {
-          console.log('[Voice] Recognition ended');
           setIsRecording(false);
           
           if (recordingTimerRef.current) {
@@ -474,7 +458,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           recordingStartTimeRef.current = null;
           
           if (isCanceledRef.current) {
-            console.log('[Voice] Recording was canceled, not setting transcript');
             transcriptRef.current = '';
             setInputMessage('');
             isCanceledRef.current = false;
@@ -484,23 +467,18 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           const finalTranscript = transcriptRef.current.trim();
           
           if (finalTranscript) {
-            console.log('[Voice] Final transcript ready:', finalTranscript);
             setInputMessage(finalTranscript);
           } else {
-            console.warn('[Voice] No transcript captured');
             setInputMessage('');
           }
         };
         
         recognitionRef.current = recognition;
-        console.log('[Voice] Speech Recognition initialized successfully');
       } else {
-        console.warn('[Voice] Speech Recognition API not available in this browser');
       }
     }
     
     return () => {
-      console.log('[Voice] Cleaning up Speech Recognition');
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
@@ -586,7 +564,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         model: model || undefined,
       };
 
-      console.log('[Stream] Starting streaming request...');
       
       let fullResponseFromAPI = '';
       let displayedContent = '';
@@ -617,7 +594,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         }
         
         if (wordBuffer.length === 0 && !isDisplaying) {
-          console.log('[Stream] All words displayed, clearing interval');
           if (displayInterval) {
             clearInterval(displayInterval);
             displayInterval = null;
@@ -631,12 +607,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       
       // Log file information before sending
       if (selectedFiles.length > 0) {
-        console.log('[File Upload] Sending message with files:');
         selectedFiles.forEach((file, idx) => {
-          console.log(`  File ${idx + 1}: ${file.name} (${file.type}, ${file.size} bytes)`);
         });
       } else {
-        console.log('[File Upload] Sending message without files');
       }
       
       await apiClient.postStream(
@@ -644,13 +617,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          console.log(`[Stream] Received chunk #${chunkCount}:`, chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''));
           
           fullResponseFromAPI += chunk;
           const words = chunk.match(/\S+\s*/g) || [];
           wordBuffer.push(...words);
           
-          console.log(`[Stream] Buffer size: ${wordBuffer.length} words, Full API response: ${fullResponseFromAPI.length} chars`);
         },
         true,
         selectedFiles.length > 0 ? selectedFiles : undefined
@@ -659,17 +630,13 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       // Clear selected files after sending
       setSelectedFiles([]);
       
-      console.log(`[Stream] Streaming completed! Total chunks: ${chunkCount}, Total length: ${fullResponseFromAPI.length} chars`);
       
       isDisplaying = false;
       
-      console.log(`[Stream] Waiting for ${wordBuffer.length} remaining words to be displayed...`);
       
       const waitForDisplay = setInterval(() => {
-        console.log(`[Stream] Check - Buffer: ${wordBuffer.length}, IsDisplaying: ${isDisplaying}`);
         
         if (wordBuffer.length === 0) {
-          console.log('[Stream] All words from buffer displayed, setting final content');
           clearInterval(waitForDisplay);
           if (displayInterval) {
             clearInterval(displayInterval);
@@ -679,7 +646,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             const newMessages = [...prev];
             for (let i = newMessages.length - 1; i >= 0; i--) {
               if (newMessages[i].role === 'assistant') {
-                console.log('[Stream] Setting final message content:', fullResponseFromAPI.substring(0, 100) + '...');
                 newMessages[i] = {
                   ...newMessages[i],
                   content: fullResponseFromAPI,
@@ -690,19 +656,15 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             return newMessages;
           });
           
-          console.log('[Stream] Final content set successfully!');
         }
       }, 100);
 
       if (!sessionId) {
-        console.log('[Stream] No session ID yet, generating new one...');
         const newSessionId = `session_${agent.id}_${Date.now()}`;
         setSessionId(newSessionId);
       }
 
-      console.log('[Stream] Chat completed successfully');
     } catch (error: any) {
-      console.error('[Stream] Chat error:', error);
       alert(error.message || 'Algo deu errado. Tente novamente.');
       setMessages(prev => prev.slice(0, -2));
     } finally {
@@ -728,25 +690,20 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
   // Voice recording handler
   const handleVoiceRecord = () => {
-    console.log('[Voice] handleVoiceRecord called, isRecording:', isRecording);
     
     if (!recognitionRef.current) {
-      console.error('[Voice] Recognition not available');
       alert('Reconhecimento de voz não está disponível no seu navegador. Use Chrome ou Edge para esta funcionalidade.');
       return;
     }
 
     if (!isRecording) {
-      console.log('[Voice] Starting recording...');
       try {
         transcriptRef.current = '';
         isCanceledRef.current = false;
         setInputMessage('');
         recognitionRef.current.start();
         setIsRecording(true);
-        console.log('[Voice] Recording started successfully');
       } catch (error: any) {
-        console.error('[Voice] Error starting speech recognition:', error);
         setIsRecording(false);
         setRecordingDuration(0);
         recordingStartTimeRef.current = null;
@@ -762,7 +719,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
   // Stop recording and clean up
   const stopRecording = () => {
-    console.log('[Voice] Stopping recording...');
     try {
       if (recordingTimerRef.current) {
         clearTimeout(recordingTimerRef.current);
@@ -780,9 +736,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       setIsRecording(false);
       setRecordingDuration(0);
       recordingStartTimeRef.current = null;
-      console.log('[Voice] Recording stopped');
     } catch (error) {
-      console.error('[Voice] Error stopping recognition:', error);
       setIsRecording(false);
       setRecordingDuration(0);
       recordingStartTimeRef.current = null;
@@ -800,7 +754,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
   // Cancel recording
   const handleCancelRecording = () => {
-    console.log('[Voice] Canceling recording...');
     isCanceledRef.current = true;
     stopRecording();
     transcriptRef.current = '';
@@ -819,7 +772,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       toast.success('Agente deletado com sucesso!');
       router.push('/agents');
     } catch (error: any) {
-      console.error('Failed to delete agent:', error);
       toast.error(error.message || 'Falha ao deletar agente. Tente novamente.');
     } finally {
       setDeleting(false);
@@ -829,7 +781,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
   // Confirm and send recording
   const handleConfirmRecording = () => {
-    console.log('[Voice] Confirming recording...');
     const finalTranscript = (transcriptRef.current.trim() || inputMessage.trim());
     
     if (finalTranscript) {
@@ -837,15 +788,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       setInputMessage(finalTranscript);
       
       setTimeout(() => {
-        console.log('[Voice] Sending confirmed transcript:', finalTranscript);
         if (sendMessageRef.current) {
           sendMessageRef.current().catch((error: any) => {
-            console.error('[Voice] Error sending confirmed transcript:', error);
           });
         }
       }, 300);
     } else {
-      console.warn('[Voice] No transcript to confirm');
       stopRecording();
       setInputMessage('');
     }

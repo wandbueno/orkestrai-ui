@@ -105,7 +105,6 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
       toast.success('Dados salvos com sucesso!');
     } catch (error) {
-      console.error('Failed to save:', error);
       toast.error('Erro ao salvar dados. Tente novamente.');
     } finally {
       setSaving(false);
@@ -169,7 +168,6 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
       toast.success('Foto de perfil atualizada com sucesso!');
     } catch (error: any) {
-      console.error('Failed to upload avatar:', error);
       toast.error(error.message || 'Erro ao fazer upload da foto. Tente novamente.');
     } finally {
       setUploadingAvatar(false);
@@ -197,7 +195,6 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
         theme: newTheme,
       });
     } catch (error) {
-      console.error('Failed to save theme preference:', error);
       // Don't show error to user, theme change still works locally
     }
   };
