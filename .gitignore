@@ -46,8 +46,6 @@ next-env.d.ts
 .env.local.new
 .env.local.non-docker
 
-components/ui
-
 yarn.lock
 
 # editors
