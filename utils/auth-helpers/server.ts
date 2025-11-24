@@ -144,10 +144,12 @@ export async function signInWithPassword(formData: FormData) {
       }
       
       // Store token in cookie (HttpOnly for security)
+      // Note: secure should only be true for HTTPS, not HTTP
+      // In production with HTTP, we need secure: false
       cookieStore.set('auth_token', data.access_token, {
         path: '/',
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: false, // Set to false for HTTP, true only for HTTPS
         sameSite: 'lax',
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
@@ -230,10 +232,11 @@ export async function signUp(formData: FormData) {
 
     const loginData = await loginResponse.json();
     // Store token in cookie
+    // Note: secure should only be true for HTTPS, not HTTP
     cookieStore.set('auth_token', loginData.access_token, {
       path: '/',
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // Set to false for HTTP, true only for HTTPS
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
