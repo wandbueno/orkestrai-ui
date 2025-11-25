@@ -229,6 +229,7 @@ export default function CreateAgent(props: Props) {
   const [model, setModel] = useState('');
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [useFileSearch, setUseFileSearch] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   
   // Workflow config
@@ -440,6 +441,7 @@ export default function CreateAgent(props: Props) {
         description: description.trim() || undefined,
         agent_type: agentType,
         is_favorite: false,
+        is_public: isPublic,
         icon: selectedIcon || undefined,
       };
 
@@ -857,6 +859,37 @@ export default function CreateAgent(props: Props) {
                                 setUseFileSearch(checked);
                               }}
                               disabled={!canUseFileSearch}
+                            />
+                          </div>
+                        </motion.div>
+
+                        {/* Public Agent Section */}
+                        <motion.div
+                          className={cn(
+                            "p-6 rounded-xl border-2 transition-all",
+                            isPublic
+                              ? "border-blue-500/50 bg-blue-50 dark:bg-blue-950/20"
+                              : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="space-y-2 flex-1">
+                              <div className="flex items-center gap-2">
+                                <Label htmlFor="public-switch" className="text-base font-semibold text-zinc-900 dark:text-white">
+                                  Agente Público
+                                </Label>
+                                {isPublic && (
+                                  <Badge className="bg-blue-600 hover:bg-blue-600 text-white">Público</Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-lg">
+                                Tornar este agente visível para todos os usuários. Outros usuários poderão ver e usar este agente.
+                              </p>
+                            </div>
+                            <Switch
+                              id="public-switch"
+                              checked={isPublic}
+                              onCheckedChange={setIsPublic}
                             />
                           </div>
                         </motion.div>

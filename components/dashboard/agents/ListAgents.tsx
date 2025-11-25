@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { HiPlus, HiStar, HiSparkles, HiArrowLeft, HiSparkles as HiSparklesSolid, HiCog6Tooth } from 'react-icons/hi2';
+import { HiPlus, HiStar, HiSparkles, HiArrowLeft, HiSparkles as HiSparklesSolid, HiCog6Tooth, HiGlobeAlt } from 'react-icons/hi2';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -44,6 +44,8 @@ interface Agent {
   id: number;
   name: string;
   description?: string;
+  is_public?: boolean;
+  user_id?: number;
   instruction?: string;
   is_favorite: boolean;
   model: string;
@@ -483,6 +485,12 @@ export default function ListAgents(props: Props) {
                             <div className="flex items-center gap-1 text-yellow-600 dark:text-yellow-500">
                               <HiStar className="h-3 w-3 fill-yellow-600 dark:fill-yellow-500" />
                               <span className="font-semibold">Favorito</span>
+                            </div>
+                          )}
+                          {agent.is_public && (
+                            <div className="flex items-center gap-1 text-blue-600 dark:text-blue-500">
+                              <HiGlobeAlt className="h-3 w-3" />
+                              <span className="font-semibold">Público</span>
                             </div>
                           )}
                         </div>
