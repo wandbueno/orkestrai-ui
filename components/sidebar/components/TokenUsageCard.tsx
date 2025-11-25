@@ -45,7 +45,7 @@ export function TokenUsageCard() {
   const fetchStats = async () => {
     try {
       setLoading(true);
-      const response = await apiClient.get('/tokens/usage');
+      const response = await apiClient.get('/api/tokens/usage');
       setStats(response.data);
       setError(null);
     } catch (err: any) {
