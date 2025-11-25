@@ -50,50 +50,29 @@ export function TokenUsageCard() {
 
   const fetchStats = async () => {
     try {
-      console.log('[TokenUsageCard] Starting fetch...');
-      console.log('[TokenUsageCard] apiClient:', apiClient);
-      console.log('[TokenUsageCard] apiClient.get:', typeof apiClient.get);
-      
       setLoading(true);
-      console.log('[TokenUsageCard] Calling apiClient.get("/api/tokens/usage")...');
-      
       const data = await apiClient.get<TokenUsageStats>('/api/tokens/usage');
-      
-      console.log('[TokenUsageCard] Response received:', data);
-      console.log('[TokenUsageCard] Response type:', typeof data);
-      
       setStats(data);
       setError(null);
-      console.log('[TokenUsageCard] ✓ Stats set successfully');
     } catch (err: any) {
-      console.error('[TokenUsageCard] ❌ Error fetching token usage:', err);
-      console.error('[TokenUsageCard] Error type:', typeof err);
-      console.error('[TokenUsageCard] Error message:', err?.message);
-      console.error('[TokenUsageCard] Error stack:', err?.stack);
       // Don't show error, just hide the component silently
       setError(null);
       setStats(null);
     } finally {
       setLoading(false);
-      console.log('[TokenUsageCard] Fetch completed. Loading:', false);
     }
   };
 
   useEffect(() => {
     // Only fetch on client-side (not during SSR)
     if (typeof window === 'undefined') {
-      console.log('[TokenUsageCard] Skipping fetch (SSR)');
       return;
     }
     
-    console.log('[TokenUsageCard] Component mounted (client-side)');
     fetchStats();
     // Refresh stats every minute
     const interval = setInterval(fetchStats, 60000);
-    return () => {
-      console.log('[TokenUsageCard] Component unmounting');
-      clearInterval(interval);
-    };
+    return () => clearInterval(interval);
   }, []);
 
   // Don't render anything during SSR
@@ -103,17 +82,13 @@ export function TokenUsageCard() {
 
   // Don't render anything if still loading or if there's no data
   if (loading && !stats) {
-    console.log('[TokenUsageCard] Rendering: Loading state (no stats yet)');
     return null;
   }
 
   // Don't render anything if there's an error or no stats
   if (error || !stats) {
-    console.log('[TokenUsageCard] Rendering: Hidden (error or no stats)', { error, hasStats: !!stats });
     return null;
   }
-
-  console.log('[TokenUsageCard] Rendering: Full component with stats:', stats);
 
   const { plan, tokens, overage, period, cost } = stats;
   const isOverLimit = tokens.used > tokens.limit;
