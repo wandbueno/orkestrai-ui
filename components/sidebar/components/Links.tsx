@@ -8,12 +8,19 @@ import { PropsWithChildren, useCallback, useState, useEffect, useRef, useMemo } 
 import { apiClient, SessionInfo, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import { HiChevronDown, HiChevronRight } from 'react-icons/hi2';
+import { MoreHorizontal, Pencil, Trash2, Check, X } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 interface SidebarLinksProps extends PropsWithChildren {
@@ -82,6 +89,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const [loadingMore, setLoadingMore] = useState(false);
     const [currentOffset, setCurrentOffset] = useState(0);
     const limit = 12;
+    const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+    const [editingTitle, setEditingTitle] = useState<string>('');
     
     // Use global refs to track loading state that persists across component recreations
     const isLoadingRef = globalIsLoadingRef;
@@ -387,7 +396,13 @@ export function SidebarLinks(props: SidebarLinksProps) {
     }, []);
 
     // Handle session click - redirect to agent page if it's an agent session
-    const handleSessionClick = async (sessionId: string) => {
+    const handleSessionClick = async (sessionId: string, e?: React.MouseEvent) => {
+      // Don't navigate if clicking on the dropdown button or its menu
+      if (e && (e.target as HTMLElement).closest('[data-dropdown-trigger]') || 
+          (e.target as HTMLElement).closest('[role="menu"]')) {
+        return;
+      }
+      
       try {
         // First, fetch session info to check if it has an agent_id
         const sessionInfo = await apiClient.get<{
@@ -407,6 +422,88 @@ export function SidebarLinks(props: SidebarLinksProps) {
       } catch (error) {
         // Fallback to general chat page on error
         router.push(`/ai-chat?session=${sessionId}`);
+      }
+    };
+
+    // Handle delete session
+    const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      
+      try {
+        await apiClient.delete(`/api/conversations/sessions/${sessionId}`);
+        // Remove from local state
+        setSessions(prev => prev.filter(s => s.id !== sessionId));
+        // If deleted session was active, redirect to new chat
+        if (currentSessionId === sessionId) {
+          router.push('/ai-chat');
+        }
+      } catch (error: any) {
+        console.error('Erro ao deletar sessão:', error);
+        // Silently fail or show a toast notification if available
+      }
+    };
+
+    // Handle rename session
+    const handleRenameSession = async (sessionId: string, newTitle: string) => {
+      if (!newTitle.trim()) {
+        // If empty, restore original title
+        const originalSession = sessions.find(s => s.id === sessionId);
+        if (originalSession) {
+          setEditingTitle(originalSession.title.replace(/\.\.\.$/, ''));
+        } else {
+          setEditingSessionId(null);
+          setEditingTitle('');
+        }
+        return;
+      }
+      
+      try {
+        // Try /api/sessions/{session_id} first (consistent with /api/sessions/rank)
+        // Fallback to /api/conversations/sessions/{session_id} if needed
+        try {
+          await apiClient.put(`/api/sessions/${sessionId}`, {
+            title: newTitle.trim()
+          });
+        } catch (error: any) {
+          // Fallback to conversations endpoint
+          await apiClient.put(`/api/conversations/sessions/${sessionId}`, {
+            title: newTitle.trim()
+          });
+        }
+        // Update local state
+        const trimmedTitle = newTitle.trim();
+        const displayTitle = trimmedTitle.length > 40 ? trimmedTitle.substring(0, 40) + '...' : trimmedTitle;
+        setSessions(prev => prev.map(s => 
+          s.id === sessionId 
+            ? { ...s, title: displayTitle }
+            : s
+        ));
+        setEditingSessionId(null);
+        setEditingTitle('');
+      } catch (error: any) {
+        console.error('Erro ao renomear sessão:', error);
+        // Keep editing mode on error so user can try again
+      }
+    };
+
+    // Start editing session title
+    const startEditing = (sessionId: string, currentTitle: string) => {
+      setEditingSessionId(sessionId);
+      // Remove ellipsis if present
+      const cleanTitle = currentTitle.replace(/\.\.\.$/, '');
+      setEditingTitle(cleanTitle);
+    };
+
+    // Cancel editing and restore original title
+    const cancelEditing = (sessionId: string) => {
+      const originalSession = sessions.find(s => s.id === sessionId);
+      if (originalSession) {
+        // Restore original title (already in state, just exit editing mode)
+        setEditingSessionId(null);
+        setEditingTitle('');
+      } else {
+        setEditingSessionId(null);
+        setEditingTitle('');
       }
     };
 
@@ -524,23 +621,105 @@ export function SidebarLinks(props: SidebarLinksProps) {
                       )}
                       {labelSessions.map((session) => {
                         const isActive = currentSessionId === session.id;
+                        const isEditing = editingSessionId === session.id;
+                        
                         return (
                           <div
                             key={session.id}
-                            onClick={() => handleSessionClick(session.id)}
-                            className={`group cursor-pointer rounded-lg py-1.5 pl-2 pr-4 text-xs mb-0.5 ml-2 ${
+                            onClick={(e) => !isEditing && handleSessionClick(session.id, e)}
+                            className={`group relative cursor-pointer rounded-lg py-1.5 pl-2 ${isEditing ? 'pr-2' : 'pr-4'} text-xs mb-0.5 ml-2 flex items-center ${isEditing ? '' : 'justify-between'} ${
                               isActive
                                 ? 'bg-zinc-100 dark:bg-zinc-800 font-medium'
                                 : ''
                             }`}
                           >
-                            <div className={`truncate font-medium ${
-                              isActive
-                                ? 'text-zinc-950 dark:text-white'
-                                : 'text-zinc-600 dark:text-zinc-400'
-                            }`}>
-                              {session.title}
-                            </div>
+                            {isEditing ? (
+                              <div className="flex items-center gap-1.5 flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="text"
+                                  value={editingTitle}
+                                  onChange={(e) => setEditingTitle(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleRenameSession(session.id, editingTitle);
+                                  } else if (e.key === 'Escape') {
+                                    cancelEditing(session.id);
+                                  }
+                                  }}
+                                  autoFocus
+                                  className="flex-1 min-w-0 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 rounded px-2 py-1 text-xs font-medium text-zinc-950 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
+                                />
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleRenameSession(session.id, editingTitle);
+                                  }}
+                                  className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors flex-shrink-0 flex items-center justify-center"
+                                  title="Confirmar"
+                                  type="button"
+                                >
+                                  <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    cancelEditing(session.id);
+                                  }}
+                                  className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors flex-shrink-0 flex items-center justify-center"
+                                  title="Cancelar"
+                                  type="button"
+                                >
+                                  <X className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <div className={`truncate font-medium flex-1 ${
+                                  isActive
+                                    ? 'text-zinc-950 dark:text-white'
+                                    : 'text-zinc-600 dark:text-zinc-400'
+                                }`}>
+                                  {session.title}
+                                </div>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger
+                                    data-dropdown-trigger
+                                    asChild
+                                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 flex-shrink-0 ml-2"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <MoreHorizontal className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
+                                    </button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent 
+                                    align="end" 
+                                    className="w-40 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
+                                  >
+                                    <DropdownMenuItem
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        startEditing(session.id, session.title);
+                                      }}
+                                      className="cursor-pointer text-zinc-900 dark:text-zinc-100 focus:bg-zinc-100 dark:focus:bg-zinc-800 focus:text-zinc-900 dark:focus:text-zinc-100"
+                                    >
+                                      <Pencil className="h-4 w-4 mr-2 text-zinc-600 dark:text-zinc-400" />
+                                      Renomear
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={(e) => handleDeleteSession(session.id, e)}
+                                      className="cursor-pointer text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-600 dark:focus:text-red-400"
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2 text-red-600 dark:text-red-400" />
+                                      Deletar
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </>
+                            )}
                           </div>
                         );
                       })}
@@ -614,7 +793,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
               isCollapsed ? "justify-center pt-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" : "w-full px-4 py-3",
               // Only show background when expanded and active
               !isCollapsed && activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                ? 'bg-zinc-950 dark:bg-white font-semibold text-white dark:text-zinc-950'
+                ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white'
                 : !isCollapsed ? 'font-medium text-zinc-600 dark:text-zinc-400' : ''
             )}
           >
@@ -635,7 +814,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                     isCollapsed 
                       ? 'text-zinc-600 dark:text-zinc-400'
                       : activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                        ? 'font-semibold text-white dark:text-zinc-950'
+                        ? 'font-semibold text-white dark:text-white'
                         : 'text-zinc-600 dark:text-zinc-400'
                   )}
                 >
@@ -646,7 +825,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                     className={cn(
                       "text-sm",
                       activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                        ? 'font-semibold text-white dark:text-zinc-950'
+                        ? 'font-semibold text-white dark:text-white'
                         : 'font-medium text-zinc-600 dark:text-zinc-400'
                     )}
                   >

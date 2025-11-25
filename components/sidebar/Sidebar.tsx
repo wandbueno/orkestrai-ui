@@ -7,7 +7,7 @@ import {
   renderView
 } from '@/components/scrollbar/Scrollbar';
 import Links from '@/components/sidebar/components/Links';
-import SidebarCard from '@/components/sidebar/components/SidebarCard';
+import { TokenUsageCard } from '@/components/sidebar/components/TokenUsageCard';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { IRoute } from '@/types/types';
@@ -217,11 +217,9 @@ function Sidebar(props: SidebarProps) {
             <div className={cn(
               isCollapsed ? "mb-0 mt-0" : "mb-2 mt-7"
             )}>
-              {/* 
-              <div className="flex justify-center">
-                <SidebarCard />
+              <div className="px-3 mb-4">
+                <TokenUsageCard />
               </div>
-              */}
 
 
               {/* Sidebar profile info */}
