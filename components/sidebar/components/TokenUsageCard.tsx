@@ -45,12 +45,14 @@ export function TokenUsageCard() {
   const fetchStats = async () => {
     try {
       setLoading(true);
-      const response = await apiClient.get('/api/tokens/usage');
-      setStats(response.data);
+      const data = await apiClient.get<TokenUsageStats>('/api/tokens/usage');
+      setStats(data);
       setError(null);
     } catch (err: any) {
       console.error('Error fetching token usage:', err);
-      setError('Falha ao carregar estatísticas');
+      // Don't show error, just hide the component silently
+      setError(null);
+      setStats(null);
     } finally {
       setLoading(false);
     }
@@ -63,30 +65,14 @@ export function TokenUsageCard() {
     return () => clearInterval(interval);
   }, []);
 
+  // Don't render anything if still loading or if there's no data
   if (loading && !stats) {
-    return (
-      <Card className="w-full bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-        <CardContent className="p-4">
-          <div className="animate-pulse space-y-3">
-            <div className="h-4 bg-zinc-200 dark:bg-zinc-800 rounded w-3/4"></div>
-            <div className="h-2 bg-zinc-200 dark:bg-zinc-800 rounded w-full"></div>
-            <div className="h-3 bg-zinc-200 dark:bg-zinc-800 rounded w-1/2"></div>
-          </div>
-        </CardContent>
-      </Card>
-    );
+    return null;
   }
 
+  // Don't render anything if there's an error or no stats
   if (error || !stats) {
-    return (
-      <Card className="w-full bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-        <CardContent className="p-4">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {error || 'Dados não disponíveis'}
-          </p>
-        </CardContent>
-      </Card>
-    );
+    return null;
   }
 
   const { plan, tokens, overage, period, cost } = stats;
