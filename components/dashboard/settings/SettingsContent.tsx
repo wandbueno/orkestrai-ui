@@ -264,7 +264,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   };
 
   const getUsagePercentage = () => {
-    if (!tokenStats || !tokenStats.tokens) return 0;
+    if (!tokenStats?.tokens?.used || !tokenStats?.tokens?.limit) return 0;
     return (tokenStats.tokens.used / tokenStats.tokens.limit) * 100;
   };
 
@@ -274,6 +274,11 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
     if (percentage < 75) return 'bg-yellow-500';
     if (percentage < 90) return 'bg-orange-500';
     return 'bg-red-500';
+  };
+
+  // Helper to safely get token values
+  const getTokenValue = (value: any): number => {
+    return typeof value === 'number' ? value : 0;
   };
 
   return (
@@ -649,7 +654,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               Plano Atual
                             </h3>
                             <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                              {tokenStats.plan.name}
+                              {tokenStats?.plan?.name || 'Free'}
                             </p>
                           </div>
                           <Button 
@@ -667,7 +672,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               Usado este mês
                             </span>
                             <span className="font-medium text-zinc-950 dark:text-white">
-                              {tokenStats.tokens.used.toLocaleString()} / {tokenStats.tokens.limit.toLocaleString()} tokens
+                              {getTokenValue(tokenStats?.tokens?.used).toLocaleString()} / {getTokenValue(tokenStats?.tokens?.limit).toLocaleString()} tokens
                             </span>
                           </div>
                           
@@ -684,7 +689,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               Tokens restantes
                             </span>
                             <span className="font-medium text-zinc-950 dark:text-white">
-                              {tokenStats.tokens.remaining.toLocaleString()} tokens
+                              {getTokenValue(tokenStats?.tokens?.remaining).toLocaleString()} tokens
                             </span>
                           </div>
 
@@ -726,19 +731,19 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                                 {tokenHistory.map((item: any, index: number) => (
                                   <tr key={index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                                     <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white whitespace-nowrap">
-                                      {new Date(item.created_at).toLocaleString('pt-BR', {
+                                      {item?.created_at ? new Date(item.created_at).toLocaleString('pt-BR', {
                                         day: '2-digit',
                                         month: '2-digit',
                                         year: 'numeric',
                                         hour: '2-digit',
                                         minute: '2-digit'
-                                      })}
+                                      }) : '-'}
                                     </td>
                                     <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
-                                      {item.model_name}
+                                      {item?.model_name || item?.model || '-'}
                                     </td>
                                     <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium">
-                                      {item.total_tokens.toLocaleString()}
+                                      {getTokenValue(item?.total_tokens).toLocaleString()}
                                     </td>
                                   </tr>
                                 ))}
