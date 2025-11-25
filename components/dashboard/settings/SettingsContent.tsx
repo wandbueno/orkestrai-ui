@@ -250,8 +250,8 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
       }
 
       const [stats, history] = await Promise.all([
-        apiClient.get('/api/tokens/usage'),
-        apiClient.get('/api/tokens/history?limit=10'),
+        apiClient.get<any>('/api/tokens/usage'),
+        apiClient.get<any[]>('/api/tokens/history?limit=10'),
       ]);
 
       setTokenStats(stats);
