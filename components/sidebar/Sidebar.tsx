@@ -208,6 +208,11 @@ function Sidebar(props: SidebarProps) {
                 <ul>
                   <Links routes={routes} isCollapsed={isCollapsed} />
                 </ul>
+                
+                {/* Token Usage Card - Below sessions list */}
+                <div className="px-3 mt-4 mb-4">
+                  <TokenUsageCard />
+                </div>
               </Scrollbars>
             )}
           </div>
@@ -217,9 +222,7 @@ function Sidebar(props: SidebarProps) {
             <div className={cn(
               isCollapsed ? "mb-0 mt-0" : "mb-2 mt-7"
             )}>
-              <div className="px-3 mb-4">
-                <TokenUsageCard />
-              </div>
+              
 
 
               {/* Sidebar profile info */}
