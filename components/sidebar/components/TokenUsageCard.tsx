@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Zap, TrendingUp, Calendar } from 'lucide-react';
-import apiClient from '@/lib/apiClient';
+import { apiClient } from '@/lib/apiClient';
 
 interface TokenUsageStats {
   user_id: number;
