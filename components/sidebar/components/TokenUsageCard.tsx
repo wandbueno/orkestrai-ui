@@ -41,6 +41,12 @@ export function TokenUsageCard() {
   const [stats, setStats] = useState<TokenUsageStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  // Detect client-side mounting
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const fetchStats = async () => {
     try {
@@ -74,7 +80,13 @@ export function TokenUsageCard() {
   };
 
   useEffect(() => {
-    console.log('[TokenUsageCard] Component mounted');
+    // Only fetch on client-side (not during SSR)
+    if (typeof window === 'undefined') {
+      console.log('[TokenUsageCard] Skipping fetch (SSR)');
+      return;
+    }
+    
+    console.log('[TokenUsageCard] Component mounted (client-side)');
     fetchStats();
     // Refresh stats every minute
     const interval = setInterval(fetchStats, 60000);
@@ -83,6 +95,11 @@ export function TokenUsageCard() {
       clearInterval(interval);
     };
   }, []);
+
+  // Don't render anything during SSR
+  if (!isClient) {
+    return null;
+  }
 
   // Don't render anything if still loading or if there's no data
   if (loading && !stats) {
