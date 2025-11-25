@@ -168,8 +168,6 @@ class ApiClient {
    * Make a GET request
    */
   async get<T>(endpoint: string, requireAuth: boolean = true, token?: string): Promise<T> {
-    console.log('[ApiClient] GET request:', { endpoint, requireAuth, hasToken: !!token });
-    
     const config: AxiosRequestConfig = {};
     
     if (!requireAuth) {
@@ -181,14 +179,7 @@ class ApiClient {
       config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
     }
 
-    console.log('[ApiClient] Request config:', config);
-    console.log('[ApiClient] Base URL:', this.axiosInstance.defaults.baseURL);
-    
     const response = await this.axiosInstance.get<T>(endpoint, config);
-    
-    console.log('[ApiClient] Response status:', response.status);
-    console.log('[ApiClient] Response data:', response.data);
-    
     return response.data;
   }
 
