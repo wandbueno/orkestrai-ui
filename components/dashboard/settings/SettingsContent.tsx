@@ -264,8 +264,8 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   };
 
   const getUsagePercentage = () => {
-    if (!tokenStats) return 0;
-    return (tokenStats.tokens_used / tokenStats.monthly_limit) * 100;
+    if (!tokenStats || !tokenStats.tokens) return 0;
+    return (tokenStats.tokens.used / tokenStats.tokens.limit) * 100;
   };
 
   const getProgressColor = () => {
@@ -649,7 +649,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               Plano Atual
                             </h3>
                             <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                              {tokenStats.plan_name}
+                              {tokenStats.plan.name}
                             </p>
                           </div>
                           <Button 
@@ -667,7 +667,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               Usado este mês
                             </span>
                             <span className="font-medium text-zinc-950 dark:text-white">
-                              {tokenStats.tokens_used.toLocaleString()} / {tokenStats.monthly_limit.toLocaleString()} tokens
+                              {tokenStats.tokens.used.toLocaleString()} / {tokenStats.tokens.limit.toLocaleString()} tokens
                             </span>
                           </div>
                           
@@ -684,7 +684,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               Tokens restantes
                             </span>
                             <span className="font-medium text-zinc-950 dark:text-white">
-                              {tokenStats.tokens_remaining.toLocaleString()} tokens
+                              {tokenStats.tokens.remaining.toLocaleString()} tokens
                             </span>
                           </div>
 
