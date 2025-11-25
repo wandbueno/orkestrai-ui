@@ -7,7 +7,6 @@ import {
   renderView
 } from '@/components/scrollbar/Scrollbar';
 import Links from '@/components/sidebar/components/Links';
-import { TokenUsageCard } from '@/components/sidebar/components/TokenUsageCard';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { IRoute } from '@/types/types';
@@ -208,11 +207,6 @@ function Sidebar(props: SidebarProps) {
                 <ul>
                   <Links routes={routes} isCollapsed={isCollapsed} />
                 </ul>
-                
-                {/* Token Usage Card - Below sessions list */}
-                <div className="px-3 mt-4 mb-4">
-                  <TokenUsageCard />
-                </div>
               </Scrollbars>
             )}
           </div>

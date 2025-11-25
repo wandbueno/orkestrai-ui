@@ -13,7 +13,8 @@ import {
   HiOutlineShieldCheck,
   HiOutlineSun,
   HiOutlineMoon,
-  HiBars3
+  HiBars3,
+  HiOutlineChartBar
 } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
@@ -25,7 +26,7 @@ interface SettingsContentProps {
   userDetails: any;
 }
 
-type TabType = 'account' | 'appearance' | 'payment' | 'data';
+type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'data';
 
 const menuItems = [
   {
@@ -42,6 +43,11 @@ const menuItems = [
     id: 'payment' as TabType,
     label: 'Pagamento',
     icon: HiOutlineCreditCard,
+  },
+  {
+    id: 'tokens' as TabType,
+    label: 'Uso de Tokens',
+    icon: HiOutlineChartBar,
   },
   {
     id: 'data' as TabType,
@@ -65,10 +71,15 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Token usage states
+  const [tokenStats, setTokenStats] = useState<any>(null);
+  const [tokenHistory, setTokenHistory] = useState<any[]>([]);
+  const [loadingTokens, setLoadingTokens] = useState(false);
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
-    if (tab && ['account', 'appearance', 'payment', 'data'].includes(tab)) {
+    if (tab && ['account', 'appearance', 'payment', 'tokens', 'data'].includes(tab)) {
       setActiveTab(tab as TabType);
     }
   }, [searchParams]);
@@ -219,6 +230,51 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   useEffect(() => {
     // This ensures avatarUrl is recalculated when userDetails changes
   }, [userDetails?.avatar_url]);
+
+  // Fetch token usage data when tokens tab is active
+  useEffect(() => {
+    if (activeTab === 'tokens' && typeof window !== 'undefined') {
+      fetchTokenUsage();
+    }
+  }, [activeTab]);
+
+  const fetchTokenUsage = async () => {
+    try {
+      setLoadingTokens(true);
+      const tokenResponse = await fetch('/api/auth/token');
+      if (tokenResponse.ok) {
+        const { token } = await tokenResponse.json();
+        if (token) {
+          apiClient.setToken(token);
+        }
+      }
+
+      const [stats, history] = await Promise.all([
+        apiClient.get('/api/tokens/usage'),
+        apiClient.get('/api/tokens/history?limit=10'),
+      ]);
+
+      setTokenStats(stats);
+      setTokenHistory(history);
+    } catch (error) {
+      console.error('Error fetching token usage:', error);
+    } finally {
+      setLoadingTokens(false);
+    }
+  };
+
+  const getUsagePercentage = () => {
+    if (!tokenStats) return 0;
+    return (tokenStats.tokens_used / tokenStats.monthly_limit) * 100;
+  };
+
+  const getProgressColor = () => {
+    const percentage = getUsagePercentage();
+    if (percentage < 50) return 'bg-green-500';
+    if (percentage < 75) return 'bg-yellow-500';
+    if (percentage < 90) return 'bg-orange-500';
+    return 'bg-red-500';
+  };
 
   return (
     <DashboardLayout
@@ -562,6 +618,160 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                     </Button>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'tokens' && (
+              <div className="space-y-6">
+                <div>
+                  <h1 className="text-2xl font-bold text-zinc-950 dark:text-white mb-2">
+                    Uso de Tokens
+                  </h1>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    Acompanhe seu consumo mensal de tokens e histórico de uso
+                  </p>
+                </div>
+
+                {loadingTokens ? (
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                    <div className="flex items-center justify-center py-12">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-950 dark:border-white"></div>
+                    </div>
+                  </div>
+                ) : tokenStats ? (
+                  <>
+                    {/* Current Usage Card */}
+                    <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                      <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                              Plano Atual
+                            </h3>
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                              {tokenStats.plan_name}
+                            </p>
+                          </div>
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleTabChange('payment')}
+                          >
+                            Upgrade
+                          </Button>
+                        </div>
+
+                        <div className="space-y-3">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-zinc-600 dark:text-zinc-400">
+                              Usado este mês
+                            </span>
+                            <span className="font-medium text-zinc-950 dark:text-white">
+                              {tokenStats.tokens_used.toLocaleString()} / {tokenStats.monthly_limit.toLocaleString()} tokens
+                            </span>
+                          </div>
+                          
+                          {/* Progress Bar */}
+                          <div className="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+                            <div 
+                              className={`h-full transition-all duration-300 ${getProgressColor()}`}
+                              style={{ width: `${Math.min(getUsagePercentage(), 100)}%` }}
+                            />
+                          </div>
+
+                          <div className="flex justify-between text-sm">
+                            <span className="text-zinc-600 dark:text-zinc-400">
+                              Tokens restantes
+                            </span>
+                            <span className="font-medium text-zinc-950 dark:text-white">
+                              {tokenStats.tokens_remaining.toLocaleString()} tokens
+                            </span>
+                          </div>
+
+                          {getUsagePercentage() > 90 && (
+                            <div className="mt-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                              <p className="text-sm text-red-800 dark:text-red-200">
+                                ⚠️ Você está próximo do limite mensal. Considere fazer upgrade do seu plano.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Usage History */}
+                    <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                      <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-4">
+                        Histórico de Uso
+                      </h3>
+                      
+                      {tokenHistory && tokenHistory.length > 0 ? (
+                        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                          <div className="overflow-x-auto">
+                            <table className="w-full">
+                              <thead className="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+                                <tr>
+                                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                    Data
+                                  </th>
+                                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                    Modelo
+                                  </th>
+                                  <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                    Tokens
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className="bg-white dark:bg-zinc-950 divide-y divide-zinc-200 dark:divide-zinc-800">
+                                {tokenHistory.map((item: any, index: number) => (
+                                  <tr key={index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
+                                    <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white whitespace-nowrap">
+                                      {new Date(item.created_at).toLocaleString('pt-BR', {
+                                        day: '2-digit',
+                                        month: '2-digit',
+                                        year: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                      })}
+                                    </td>
+                                    <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                                      {item.model_name}
+                                    </td>
+                                    <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium">
+                                      {item.total_tokens.toLocaleString()}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 text-center">
+                          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                            Nenhum histórico de uso ainda
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                    <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 text-center">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                        Erro ao carregar informações de uso
+                      </p>
+                      <Button 
+                        variant="outline"
+                        size="sm"
+                        onClick={fetchTokenUsage}
+                        className="mt-4"
+                      >
+                        Tentar novamente
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
