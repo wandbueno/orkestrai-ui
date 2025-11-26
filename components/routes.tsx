@@ -2,7 +2,8 @@
 import { IRoute } from '@/types/types';
 import {
   HiOutlineChatBubbleLeftRight,
-  HiPencilSquare
+  HiPencilSquare,
+  HiBookOpen
 } from 'react-icons/hi2';
 
 export const routes: IRoute[] = [
@@ -11,6 +12,14 @@ export const routes: IRoute[] = [
     path: '/ai-chat',
     icon: (
       <HiPencilSquare className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Biblioteca',
+    path: '/library',
+    icon: (
+      <HiBookOpen className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },
