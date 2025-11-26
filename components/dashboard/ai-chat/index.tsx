@@ -36,10 +36,12 @@ import {
   HiPlus,
   HiStar,
   HiArrowUp,
-  HiXCircle
+  HiXCircle,
+  HiExclamationTriangle
 } from 'react-icons/hi2';
 import { HiOutlineNewspaper } from 'react-icons/hi';
 import * as LucideIcons from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Props {
   user: any | null | undefined;
@@ -189,6 +191,10 @@ export default function Chat(props: Props) {
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Token limit state
+  const [tokenLimitReached, setTokenLimitReached] = useState<boolean>(false);
+  const [tokenLimitInfo, setTokenLimitInfo] = useState<any>(null);
   
   // File handling functions
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -589,7 +595,47 @@ export default function Chat(props: Props) {
       }
 
     } catch (error: any) {
-      alert(error.message || 'Something went wrong. Please try again.');
+      // Check if it's a token limit error
+      const isTokenError = error.message?.includes('Token limit exceeded') || 
+                           error.message?.includes('limite de tokens') ||
+                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+      
+      if (isTokenError) {
+        // Extract token info if available
+        let tokenInfo = null;
+        try {
+          if (error.detail && typeof error.detail === 'object') {
+            tokenInfo = error.detail;
+          } else if (error.message?.includes('{')) {
+            const jsonMatch = error.message.match(/\{[^}]+\}/);
+            if (jsonMatch) {
+              tokenInfo = JSON.parse(jsonMatch[0]);
+            }
+          }
+        } catch (e) {
+          // Ignore parse errors
+        }
+        
+        setTokenLimitReached(true);
+        setTokenLimitInfo(tokenInfo);
+        
+        // Show toast with action button
+        toast.error('Limite de tokens atingido', {
+          description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+          action: {
+            label: 'Fazer Upgrade',
+            onClick: () => router.push('/settings?tab=payment'),
+          },
+          duration: 10000,
+        });
+      } else {
+        // Show generic error toast for other errors
+        toast.error('Erro ao enviar mensagem', {
+          description: error.message || 'Algo deu errado. Tente novamente.',
+          duration: 5000,
+        });
+      }
+      
       // Remove both user and placeholder assistant messages on error
       setMessages(prev => prev.slice(0, -2));
     } finally {
@@ -989,6 +1035,56 @@ export default function Chat(props: Props) {
             </DropdownMenu>
           </div>
         </div>
+
+        {/* Token Limit Banner */}
+        {tokenLimitReached && (
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 border-b border-yellow-200 dark:border-yellow-800">
+            <div className="mx-auto max-w-4xl px-4 py-3">
+              <div className="flex items-center gap-3">
+                <HiExclamationTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">
+                    Limite de tokens atingido
+                  </p>
+                  <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-0.5">
+                    {tokenLimitInfo ? (
+                      <>
+                        Você usou {tokenLimitInfo.tokens_used?.toLocaleString() || 0} de {tokenLimitInfo.tokens_limit?.toLocaleString() || 0} tokens do plano {tokenLimitInfo.plan || 'free'}.
+                      </>
+                    ) : (
+                      <>Você atingiu o limite mensal de tokens do seu plano.</>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => router.push('/settings?tab=tokens')}
+                    variant="ghost"
+                    className="h-8 text-xs text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
+                  >
+                    Ver Detalhes
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => router.push('/settings?tab=payment')}
+                    className="h-8 text-xs bg-yellow-600 hover:bg-yellow-700 text-white"
+                  >
+                    Fazer Upgrade
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => setTokenLimitReached(false)}
+                    className="h-8 w-8 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
+                  >
+                    <HiXMark className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto px-4 py-8">
