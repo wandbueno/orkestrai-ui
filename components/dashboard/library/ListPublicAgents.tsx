@@ -9,8 +9,10 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { HiMagnifyingGlass, HiSparkles, HiGlobeAlt, HiSparkles as HiSparklesSolid, HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
+import { HiMagnifyingGlass, HiSparkles, HiGlobeAlt, HiSparkles as HiSparklesSolid, HiChevronLeft, HiChevronRight, HiStar } from 'react-icons/hi2';
+import { HiStar as HiStarOutline } from 'react-icons/hi';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import * as LucideIcons from 'lucide-react';
 
 interface Props {
   user: any | null | undefined;
@@ -26,12 +28,37 @@ interface Agent {
   instruction?: string;
   model: string;
   agent_type: string;
+  icon?: string | null;
+  is_favorite: boolean;
   use_file_search?: boolean;
   tools?: string[];
   created_at: string;
 }
 
 const AGENTS_PER_PAGE = 20;
+
+// Helper function to get agent icon component
+function getAgentIcon(iconName: string | null | undefined) {
+  if (!iconName || typeof iconName !== 'string') {
+    return HiSparkles;
+  }
+  try {
+    const IconComponent = (LucideIcons as any)[iconName];
+    if (IconComponent) {
+      if (typeof IconComponent === 'function') {
+        return IconComponent;
+      }
+      if (typeof IconComponent === 'object' && IconComponent !== null) {
+        if (IconComponent.$$typeof || IconComponent.render || IconComponent.displayName) {
+          return IconComponent;
+        }
+      }
+    }
+  } catch (error) {
+    // Silently fail and return default
+  }
+  return HiSparkles;
+}
 
 // Provider Logo Component
 const ProviderLogo = ({ providerKey, className = "h-5 w-5" }: { providerKey: string; className?: string }) => {
@@ -101,18 +128,27 @@ export default function ListPublicAgents(props: Props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalAgents, setTotalAgents] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
 
   const totalPages = Math.ceil(totalAgents / AGENTS_PER_PAGE);
 
-  const loadPublicAgents = useCallback(async (page: number = 1, search: string = '') => {
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const loadPublicAgents = useCallback(async (page: number, search: string) => {
     if (!getToken()) return;
 
     const offset = (page - 1) * AGENTS_PER_PAGE;
 
     try {
-      setLoading(page === 1 && !search);
-      if (search) setSearchLoading(true);
+      setLoading(true);
 
       // Fetch public agents with filter
       const url = search
@@ -127,12 +163,18 @@ export default function ListPublicAgents(props: Props) {
         return;
       }
 
-      setAgents(agentsData);
+      // Sort: favorites first, then by creation date
+      const sortedAgents = agentsData.sort((a, b) => {
+        if (a.is_favorite && !b.is_favorite) return -1;
+        if (!a.is_favorite && b.is_favorite) return 1;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+
+      setAgents(sortedAgents);
       
       // For simplicity, if we got a full page, there might be more
-      // In a real scenario, you'd want the API to return total count
       if (agentsData.length === AGENTS_PER_PAGE) {
-        setTotalAgents(page * AGENTS_PER_PAGE + 1); // At least one more page
+        setTotalAgents(page * AGENTS_PER_PAGE + 1);
       } else {
         setTotalAgents((page - 1) * AGENTS_PER_PAGE + agentsData.length);
       }
@@ -148,12 +190,40 @@ export default function ListPublicAgents(props: Props) {
   }, []);
 
   useEffect(() => {
-    loadPublicAgents(currentPage, searchTerm);
-  }, [loadPublicAgents, currentPage, searchTerm]);
+    loadPublicAgents(currentPage, debouncedSearchTerm);
+  }, [currentPage, debouncedSearchTerm, loadPublicAgents]);
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    setCurrentPage(1); // Reset to first page on search
+    setSearchLoading(true);
+    setCurrentPage(1);
+  };
+
+  const handleToggleFavorite = async (agentId: number, currentFavorite: boolean, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    try {
+      await apiClient.put(`/api/agents/${agentId}`, {
+        is_favorite: !currentFavorite,
+      });
+      
+      // Update local state
+      setAgents((prev) => {
+        const updated = prev.map((agent) =>
+          agent.id === agentId
+            ? { ...agent, is_favorite: !currentFavorite }
+            : agent
+        );
+        // Re-sort: favorites first
+        return updated.sort((a, b) => {
+          if (a.is_favorite && !b.is_favorite) return -1;
+          if (!a.is_favorite && b.is_favorite) return 1;
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+      });
+    } catch (error) {
+      console.error('Erro ao favoritar agente:', error);
+    }
   };
 
   const handleUseAgent = (agentId: number) => {
@@ -235,63 +305,82 @@ export default function ListPublicAgents(props: Props) {
           <>
             {/* Agents Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {agents.map((agent) => (
-                <Card
-                  key={agent.id}
-                  className="group relative overflow-hidden border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-200 cursor-pointer"
-                  onClick={() => handleUseAgent(agent.id)}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-zinc-50 to-transparent dark:from-zinc-900 dark:to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-                  
-                  <CardHeader className="relative pb-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <CardTitle className="text-base font-semibold text-zinc-950 dark:text-white truncate">
-                          {agent.name}
-                        </CardTitle>
-                      </div>
-                      <Badge variant="outline" className="bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800 flex items-center gap-1 flex-shrink-0">
-                        <HiGlobeAlt className="h-3 w-3" />
-                        Público
-                      </Badge>
-                    </div>
-                    {agent.description && (
-                      <CardDescription className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-2">
-                        {agent.description}
-                      </CardDescription>
-                    )}
-                  </CardHeader>
-                  
-                  <CardContent className="relative pt-0">
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      <Badge variant="outline" className={getAgentTypeColor(agent.agent_type)}>
-                        {getAgentTypeName(agent.agent_type)}
-                      </Badge>
-                      {agent.use_file_search && (
-                        <Badge variant="outline" className="bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-800">
-                          File Search
-                        </Badge>
-                      )}
-                    </div>
+              {agents.map((agent) => {
+                const AgentIcon = getAgentIcon(agent.icon);
+                
+                return (
+                  <Card
+                    key={agent.id}
+                    className="group relative overflow-hidden border-zinc-200 dark:border-white/20 hover:border-zinc-400 dark:hover:border-white/40 transition-all duration-200 cursor-pointer bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 dark:from-white dark:via-white dark:to-white"
+                    onClick={() => handleUseAgent(agent.id)}
+                  >
+                    {/* Hover overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-zinc-800/50 to-transparent dark:from-zinc-100/50 dark:to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
                     
-                    <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                      <ProviderLogo providerKey={getProviderKey(agent.model)} className="h-4 w-4 flex-shrink-0" />
-                      <span className="truncate">{formatModelName(agent.model)}</span>
-                    </div>
+                    <CardHeader className="relative pb-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <CardTitle className="text-base font-semibold text-white dark:text-zinc-950 truncate">
+                            {agent.name}
+                          </CardTitle>
+                        </div>
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          {/* Favorite button */}
+                          <button
+                            onClick={(e) => handleToggleFavorite(agent.id, agent.is_favorite, e)}
+                            className="p-1 rounded hover:bg-white/10 dark:hover:bg-zinc-900/10 transition-colors"
+                            title={agent.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                          >
+                            {agent.is_favorite ? (
+                              <HiStar className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                            ) : (
+                              <HiStarOutline className="h-4 w-4 text-white/60 dark:text-zinc-600" />
+                            )}
+                          </button>
+                          <Badge variant="outline" className="bg-blue-500/20 dark:bg-blue-600/20 text-white dark:text-blue-700 border-white/30 dark:border-blue-700/30 flex items-center gap-1">
+                            <HiGlobeAlt className="h-3 w-3" />
+                            Público
+                          </Badge>
+                        </div>
+                      </div>
+                      {agent.description && (
+                        <CardDescription className="text-sm text-zinc-200 dark:text-zinc-600 line-clamp-2 mt-2">
+                          {agent.description}
+                        </CardDescription>
+                      )}
+                    </CardHeader>
+                    
+                    <CardContent className="relative pt-0">
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        <Badge variant="outline" className="bg-white/20 dark:bg-zinc-900/20 text-white dark:text-zinc-800 border-white/30 dark:border-zinc-700/30">
+                          {getAgentTypeName(agent.agent_type)}
+                        </Badge>
+                        {agent.use_file_search && (
+                          <Badge variant="outline" className="bg-purple-500/20 dark:bg-purple-600/20 text-white dark:text-purple-700 border-white/30 dark:border-purple-700/30">
+                            File Search
+                          </Badge>
+                        )}
+                      </div>
+                      
+                      <div className="flex items-center gap-2 text-xs text-zinc-200 dark:text-zinc-600 mb-4">
+                        <ProviderLogo providerKey={getProviderKey(agent.model)} className="h-4 w-4 flex-shrink-0" />
+                        <span className="truncate">{formatModelName(agent.model)}</span>
+                      </div>
 
-                    <Button
-                      className="w-full mt-4 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleUseAgent(agent.id);
-                      }}
-                    >
-                      <HiSparkles className="h-4 w-4 mr-2" />
-                      Usar Agente
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
+                      <Button
+                        className="w-full bg-white/10 hover:bg-white/20 dark:bg-zinc-900/10 dark:hover:bg-zinc-900/20 text-white dark:text-zinc-950 border border-white/20 dark:border-zinc-700/20"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleUseAgent(agent.id);
+                        }}
+                      >
+                        <AgentIcon className="h-4 w-4 mr-2" />
+                        Usar Agente
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
 
             {/* Pagination */}
