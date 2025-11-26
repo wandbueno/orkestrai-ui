@@ -311,37 +311,33 @@ export default function ListPublicAgents(props: Props) {
                 return (
                   <Card
                     key={agent.id}
-                    className="group relative overflow-hidden border-zinc-200 dark:border-white/20 hover:border-zinc-400 dark:hover:border-white/40 transition-all duration-200 cursor-pointer bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 dark:from-white dark:via-white dark:to-white"
+                    className="group relative overflow-hidden border-zinc-200 dark:border-white/20 hover:border-zinc-400 dark:hover:border-white/40 transition-all duration-300 cursor-pointer bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 dark:from-white dark:via-white dark:to-white flex flex-col"
                     onClick={() => handleUseAgent(agent.id)}
                   >
-                    {/* Hover overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-zinc-800/50 to-transparent dark:from-zinc-100/50 dark:to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                    {/* Shine effect on hover */}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 dark:via-zinc-900/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                    </div>
                     
-                    <CardHeader className="relative pb-3">
+                    <CardHeader className="relative pb-3 flex-shrink-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
                           <CardTitle className="text-base font-semibold text-white dark:text-zinc-950 truncate">
                             {agent.name}
                           </CardTitle>
                         </div>
-                        <div className="flex items-center gap-1 flex-shrink-0">
-                          {/* Favorite button */}
-                          <button
-                            onClick={(e) => handleToggleFavorite(agent.id, agent.is_favorite, e)}
-                            className="p-1 rounded hover:bg-white/10 dark:hover:bg-zinc-900/10 transition-colors"
-                            title={agent.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                          >
-                            {agent.is_favorite ? (
-                              <HiStar className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                            ) : (
-                              <HiStarOutline className="h-4 w-4 text-white/60 dark:text-zinc-600" />
-                            )}
-                          </button>
-                          <Badge variant="outline" className="bg-blue-500/20 dark:bg-blue-600/20 text-white dark:text-blue-700 border-white/30 dark:border-blue-700/30 flex items-center gap-1">
-                            <HiGlobeAlt className="h-3 w-3" />
-                            Público
-                          </Badge>
-                        </div>
+                        {/* Favorite button */}
+                        <button
+                          onClick={(e) => handleToggleFavorite(agent.id, agent.is_favorite, e)}
+                          className="p-1 rounded hover:bg-white/10 dark:hover:bg-zinc-900/10 transition-colors flex-shrink-0"
+                          title={agent.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                        >
+                          {agent.is_favorite ? (
+                            <HiStar className="h-5 w-5 text-yellow-400 fill-yellow-400" />
+                          ) : (
+                            <HiStarOutline className="h-5 w-5 text-white/60 dark:text-zinc-600" />
+                          )}
+                        </button>
                       </div>
                       {agent.description && (
                         <CardDescription className="text-sm text-zinc-200 dark:text-zinc-600 line-clamp-2 mt-2">
@@ -350,25 +346,27 @@ export default function ListPublicAgents(props: Props) {
                       )}
                     </CardHeader>
                     
-                    <CardContent className="relative pt-0">
-                      <div className="flex flex-wrap gap-2 mb-3">
-                        <Badge variant="outline" className="bg-white/20 dark:bg-zinc-900/20 text-white dark:text-zinc-800 border-white/30 dark:border-zinc-700/30">
-                          {getAgentTypeName(agent.agent_type)}
-                        </Badge>
-                        {agent.use_file_search && (
-                          <Badge variant="outline" className="bg-purple-500/20 dark:bg-purple-600/20 text-white dark:text-purple-700 border-white/30 dark:border-purple-700/30">
-                            File Search
+                    <CardContent className="relative pt-0 flex flex-col flex-1">
+                      <div className="flex-1">
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          <Badge variant="outline" className="bg-white/20 dark:bg-zinc-900/20 text-white dark:text-zinc-800 border-white/30 dark:border-zinc-700/30">
+                            {getAgentTypeName(agent.agent_type)}
                           </Badge>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center gap-2 text-xs text-zinc-200 dark:text-zinc-600 mb-4">
-                        <ProviderLogo providerKey={getProviderKey(agent.model)} className="h-4 w-4 flex-shrink-0" />
-                        <span className="truncate">{formatModelName(agent.model)}</span>
+                          {agent.use_file_search && (
+                            <Badge variant="outline" className="bg-purple-500/20 dark:bg-purple-600/20 text-white dark:text-purple-700 border-white/30 dark:border-purple-700/30">
+                              File Search
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        <div className="flex items-center gap-2 text-xs text-zinc-200 dark:text-zinc-600">
+                          <ProviderLogo providerKey={getProviderKey(agent.model)} className="h-4 w-4 flex-shrink-0" />
+                          <span className="truncate">{formatModelName(agent.model)}</span>
+                        </div>
                       </div>
 
                       <Button
-                        className="w-full bg-white/10 hover:bg-white/20 dark:bg-zinc-900/10 dark:hover:bg-zinc-900/20 text-white dark:text-zinc-950 border border-white/20 dark:border-zinc-700/20"
+                        className="w-full mt-4 bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white border-0"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleUseAgent(agent.id);
