@@ -103,7 +103,7 @@ export default function PasswordSignIn({
       </p>
       <p>
         <Link
-          href="/signin/signup"
+          href="/signup"
           className="font-medium text-zinc-950 dark:text-white text-sm"
         >
           Don&apos;t have an account? Sign up

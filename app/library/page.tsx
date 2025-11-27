@@ -9,7 +9,7 @@ export default async function LibraryPage() {
   ]);
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return <ListPublicAgents user={user} userDetails={userDetails} />;

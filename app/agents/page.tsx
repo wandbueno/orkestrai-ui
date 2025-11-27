@@ -9,7 +9,7 @@ export default async function AgentsPage() {
   ]);
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return <ListAgents user={user} userDetails={userDetails} />;

@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   
   // Get the redirect URL from query params or use default
   const { searchParams } = new URL(request.url);
-  const redirectTo = searchParams.get('redirect') || '/signin/password_signin';
+  const redirectTo = searchParams.get('redirect') || '/signin';
   
   // Redirect to signin page
   return NextResponse.redirect(new URL(redirectTo, request.url));

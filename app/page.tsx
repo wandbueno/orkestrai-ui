@@ -5,8 +5,8 @@ export default async function Dashboard() {
   const user = await getUser();
 
   if (!user) {
-    return redirect('/signin/password_signin');
+    return redirect('/signin');
   } else {
-    redirect('/dashboard/main');
+    return redirect('/ai-chat');
   }
 }

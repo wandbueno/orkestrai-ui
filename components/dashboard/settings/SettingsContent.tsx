@@ -669,7 +669,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         <div className="space-y-3">
                           <div className="flex justify-between text-sm">
                             <span className="text-zinc-600 dark:text-zinc-400">
-                              Usado este mês
+                              Tokens Usados
                             </span>
                             <span className="font-medium text-zinc-950 dark:text-white">
                               {getTokenValue(tokenStats?.tokens?.used).toLocaleString()} / {getTokenValue(tokenStats?.tokens?.limit).toLocaleString()} tokens

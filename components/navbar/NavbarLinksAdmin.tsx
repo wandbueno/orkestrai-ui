@@ -5,20 +5,27 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { OpenContext, UserContext, UserDetailsContext } from '@/contexts/layout';
 import { getRedirectMethod } from '@/utils/auth-helpers/settings';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import { useMounted } from '@/hooks/use-mounted';
 import { FiAlignJustify } from 'react-icons/fi';
 import {
   HiOutlineMoon,
   HiOutlineSun,
   HiOutlineInformationCircle,
-  HiOutlineArrowRightOnRectangle
+  HiOutlineArrowRightOnRectangle,
+  HiOutlineUser,
+  HiOutlinePaintBrush,
+  HiOutlineCreditCard,
+  HiOutlineShieldCheck,
+  HiOutlineChartBar
 } from 'react-icons/hi2';
 // Removed Supabase import - using new auth system
 
@@ -43,6 +50,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
   const mounted = useMounted();
   const routerHook = useRouter();
   const router = getRedirectMethod() === 'client' ? routerHook : null;
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const onOpen = () => {
     setOpen(false);
   };
@@ -66,29 +74,109 @@ export default function HeaderLinks(props: { [x: string]: any }) {
     }
     // Redirect to sign in
     if (router) {
-      router.push('/signin/password_signin');
+      router.push('/signin');
       // Refresh to clear server-side session
       router.refresh();
     }
   };
+
+  const avatarUrl = getAvatarUrl(
+    userDetails?.avatar_url || 
+    (user && 'avatar_url' in user ? (user as any).avatar_url : null)
+  );
+
   return (
     <div className="relative flex items-center justify-end gap-1 rounded-lg md:px-2 md:py-2 md:pl-3 xl:gap-2">
       {/* Dropdown Menu */}
-      
-      <a className="flex-shrink-0" href="/settings">
-        <Avatar className="h-8 w-8 md:h-10 md:w-10">
-          <AvatarImage 
-            src={getAvatarUrl(
-              userDetails?.avatar_url || 
-              (user && 'avatar_url' in user ? (user as any).avatar_url : null)
-            ) || undefined} 
-            className="object-cover"
-          />
-          <AvatarFallback className="font-bold text-xs md:text-sm">
-            {(userDetails?.name || (user && 'name' in user ? (user as any).name : null) || userDetails?.email || (user && 'email' in user ? (user as any).email : null) || 'U')[0].toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-      </a>
+      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
+        <DropdownMenuTrigger asChild>
+          <button className="flex-shrink-0 cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+            <Avatar className="h-8 w-8 md:h-10 md:w-10">
+              <AvatarImage 
+                src={avatarUrl || undefined} 
+                className="object-cover"
+              />
+              <AvatarFallback className={avatarUrl ? "bg-zinc-200 dark:bg-zinc-700 text-zinc-950 dark:text-white font-bold text-xs md:text-sm" : "bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs md:text-sm"}>
+                {avatarUrl ? (
+                  (userDetails?.name || (user && 'name' in user ? (user as any).name : null) || userDetails?.email || (user && 'email' in user ? (user as any).email : null) || 'U')[0].toUpperCase()
+                ) : (
+                  <HiOutlineUser className="h-4 w-4" />
+                )}
+              </AvatarFallback>
+            </Avatar>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent 
+          align="end" 
+          side="bottom"
+          sideOffset={8}
+          className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
+          style={{ zIndex: 9999 }}
+        >
+          <DropdownMenuItem
+            onClick={() => {
+              setDropdownOpen(false);
+              router?.push('/settings?tab=account');
+            }}
+            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+          >
+            <HiOutlineUser className="h-4 w-4 mr-2" />
+            <span>Conta</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setDropdownOpen(false);
+              router?.push('/settings?tab=appearance');
+            }}
+            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+          >
+            <HiOutlinePaintBrush className="h-4 w-4 mr-2" />
+            <span>Aparência</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setDropdownOpen(false);
+              router?.push('/settings?tab=payment');
+            }}
+            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+          >
+            <HiOutlineCreditCard className="h-4 w-4 mr-2" />
+            <span>Pagamento</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setDropdownOpen(false);
+              router?.push('/settings?tab=data');
+            }}
+            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+          >
+            <HiOutlineShieldCheck className="h-4 w-4 mr-2" />
+            <span>Controle de dados</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setDropdownOpen(false);
+              router?.push('/settings?tab=tokens');
+            }}
+            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+          >
+            <HiOutlineChartBar className="h-4 w-4 mr-2" />
+            <span>Uso de tokens</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator className="bg-zinc-200 dark:bg-zinc-800" />
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.preventDefault();
+              setDropdownOpen(false);
+              handleSignOut(e);
+            }}
+            className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
+          >
+            <HiOutlineArrowRightOnRectangle className="h-4 w-4 mr-2" />
+            <span>Sair</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

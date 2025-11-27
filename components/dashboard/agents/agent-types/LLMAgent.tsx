@@ -65,6 +65,8 @@ interface Agent {
   is_favorite: boolean;
   icon?: string | null;
   created_at: string;
+  user_id?: number;
+  is_public?: boolean;
 }
 
 interface Message {
@@ -898,140 +900,285 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       description={agent.description || 'Agente LLM'}
     >
       <div className="flex h-full w-full flex-col">
-        {/* Header with Back Button and Agent Info */}
-        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800">
-          <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.back()}
-                className="h-9 w-9"
-              >
-                <HiArrowLeft className="h-5 w-5" />
-              </Button>
+        {/* Header with Back Button and Agent Info - Hidden when messages exist */}
+        {messages.length === 0 && (
+        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 transition-all duration-300">
+          <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
+            {/* Mobile Layout - Stacked */}
+            <div className="flex flex-col md:hidden gap-3">
+              {/* Top Row: Back Button and Agent Name */}
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
-                  {(() => {
-                    const AgentIcon = getAgentIcon(agent.icon);
-                    return (
-                      <AnimatedGradientIcon 
-                        Icon={AgentIcon} 
-                        className="h-5 w-5" 
-                        uniqueId={`header-${agent.id}`}
-                        key={agent.icon || 'default'} 
-                      />
-                    );
-                  })()}
-                </div>
-                <div>
-                  <h1 className="text-lg font-bold text-zinc-950 dark:text-white">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => router.back()}
+                  className="h-9 w-9 flex-shrink-0"
+                >
+                  <HiArrowLeft className="h-5 w-5" />
+                </Button>
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300 flex-shrink-0">
+                    {(() => {
+                      const AgentIcon = getAgentIcon(agent.icon);
+                      return (
+                        <AnimatedGradientIcon 
+                          Icon={AgentIcon} 
+                          className="h-4 w-4" 
+                          uniqueId={`header-${agent.id}`}
+                          key={agent.icon || 'default'} 
+                        />
+                      );
+                    })()}
+                  </div>
+                  <h1 className="text-base font-bold text-zinc-950 dark:text-white truncate">
                     {agent.name}
                   </h1>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <ProviderLogo providerKey={providerKey} className="h-3 w-3" />
-                    <span className="text-xs text-zinc-600 dark:text-zinc-400">
-                      {formatModelName(agent.model)}
-                    </span>
-                  </div>
+                </div>
+              </div>
+              
+              {/* Bottom Row: Model Info and Actions */}
+              <div className="flex items-center justify-between gap-2 pl-12">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <ProviderLogo providerKey={providerKey} className="h-3 w-3 flex-shrink-0" />
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
+                    {formatModelName(agent.model)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {agent.user_id && user && agent.user_id === user.id && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                      >
+                        <HiCog6Tooth className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                      <DropdownMenuItem
+                        onClick={() => setConfigOpen(!configOpen)}
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                      >
+                        <span className="text-sm">Ver Configurações</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => router.push(`/agents/${agent.id}/edit`)}
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                      >
+                        <span className="text-sm">Editar Agente</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setDeleteDialogOpen(true)}
+                        className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
+                      >
+                        <span className="text-sm">Deletar Agente</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  )}
+                  <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="flex items-center gap-1.5 border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 h-8 px-2 text-xs"
+                      >
+                        {currentModel && getModelIcon(currentModel.id) ? (
+                          <Image 
+                            src={getModelIcon(currentModel.id)!} 
+                            alt={currentModel.name} 
+                            width={14} 
+                            height={14}
+                            className="h-3.5 w-3.5"
+                          />
+                        ) : (
+                          <HiSparklesSolid className="h-3.5 w-3.5" />
+                        )}
+                        <span className="font-medium truncate max-w-[80px]">
+                          {loadingModels ? 'Carregando...' : currentModel?.name || 'Modelo'}
+                        </span>
+                        <HiChevronDown className="h-3 w-3 flex-shrink-0" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                      {loadingModels ? (
+                        <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
+                          <span className="text-sm">Carregando modelos...</span>
+                        </DropdownMenuItem>
+                      ) : models.length === 0 ? (
+                        <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
+                          <span className="text-sm">Nenhum modelo disponível</span>
+                        </DropdownMenuItem>
+                      ) : (
+                        models.map((m) => {
+                          const providerKey = getProviderKey(m.id);
+                          return (
+                            <DropdownMenuItem
+                              key={m.id}
+                              onClick={() => {
+                                setModel(m.id);
+                                setModelDropdownOpen(false);
+                              }}
+                              className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
+                                model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 w-full">
+                                {getModelIcon(m.id) ? (
+                                  <Image 
+                                    src={getModelIcon(m.id)!} 
+                                    alt={m.name} 
+                                    width={16} 
+                                    height={16}
+                                    className="h-4 w-4"
+                                  />
+                                ) : (
+                                  <HiSparklesSolid className="h-4 w-4" />
+                                )}
+                                <span className="text-sm">{m.name}</span>
+                              </div>
+                            </DropdownMenuItem>
+                          );
+                        })
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Config Menu */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9"
-                  >
-                    <HiCog6Tooth className="h-5 w-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                  <DropdownMenuItem
-                    onClick={() => setConfigOpen(!configOpen)}
-                    className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                  >
-                    <span className="text-sm">Ver Configurações</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => router.push(`/agents/${agent.id}/edit`)}
-                    className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                  >
-                    <span className="text-sm">Editar Agente</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setDeleteDialogOpen(true)}
-                    className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
-                  >
-                    <span className="text-sm">Deletar Agente</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Model Selector */}
-              <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="flex items-center gap-2 border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                  >
-                    {currentModel && getModelIcon(currentModel.id) ? (
-                      <Image 
-                        src={getModelIcon(currentModel.id)!} 
-                        alt={currentModel.name} 
-                        width={16} 
-                        height={16}
-                        className="h-4 w-4"
-                      />
-                    ) : (
-                      <HiSparklesSolid className="h-4 w-4" />
-                    )}
-                    <span className="font-medium text-sm">
-                      {loadingModels ? 'Carregando...' : currentModel?.name || 'Selecionar modelo'}
-                    </span>
-                    <HiChevronDown className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                  {loadingModels ? (
-                    <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                      <span className="text-sm">Carregando modelos...</span>
-                    </DropdownMenuItem>
-                  ) : models.length === 0 ? (
-                    <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                      <span className="text-sm">Nenhum modelo disponível</span>
-                    </DropdownMenuItem>
-                  ) : (
-                    models.map((m) => {
-                      const providerKey = getProviderKey(m.id);
+            {/* Desktop Layout - Horizontal */}
+            <div className="hidden md:flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => router.back()}
+                  className="h-9 w-9"
+                >
+                  <HiArrowLeft className="h-5 w-5" />
+                </Button>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
+                    {(() => {
+                      const AgentIcon = getAgentIcon(agent.icon);
                       return (
-                        <DropdownMenuItem
-                          key={m.id}
-                          onClick={() => {
-                            setModel(m.id);
-                            setModelDropdownOpen(false);
-                          }}
-                          className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
-                            model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
-                          }`}
-                        >
-                          <div className="flex w-full items-center gap-2">
-                            <ProviderLogo providerKey={providerKey} className="h-4 w-4 shrink-0" />
-                            <div className="flex w-full flex-col">
-                              <span className="font-medium text-zinc-950 dark:text-white">{m.name}</span>
-                              <span className="text-xs text-zinc-600 dark:text-zinc-400">{m.provider}</span>
-                            </div>
-                          </div>
-                        </DropdownMenuItem>
+                        <AgentIcon className="h-5 w-5 text-white dark:text-zinc-900" />
                       );
-                    })
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    })()}
+                  </div>
+                  <div>
+                    <h1 className="text-lg font-bold text-zinc-950 dark:text-white">
+                      {agent.name}
+                    </h1>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <ProviderLogo providerKey={providerKey} className="h-3 w-3" />
+                      <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                        {formatModelName(agent.model)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Config Menu - Only show if agent is owned by user */}
+                {agent.user_id && user && agent.user_id === user.id && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                    >
+                      <HiCog6Tooth className="h-5 w-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                    <DropdownMenuItem
+                      onClick={() => setConfigOpen(!configOpen)}
+                      className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                    >
+                      <span className="text-sm">Ver Configurações</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => router.push(`/agents/${agent.id}/edit`)}
+                      className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                    >
+                      <span className="text-sm">Editar Agente</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setDeleteDialogOpen(true)}
+                      className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
+                    >
+                      <span className="text-sm">Deletar Agente</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                )}
+
+                {/* Model Selector */}
+                <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="flex items-center gap-2 border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+                    >
+                      {currentModel && getModelIcon(currentModel.id) ? (
+                        <Image 
+                          src={getModelIcon(currentModel.id)!} 
+                          alt={currentModel.name} 
+                          width={16} 
+                          height={16}
+                          className="h-4 w-4"
+                        />
+                      ) : (
+                        <HiSparklesSolid className="h-4 w-4" />
+                      )}
+                      <span className="font-medium text-sm">
+                        {loadingModels ? 'Carregando...' : currentModel?.name || 'Selecionar modelo'}
+                      </span>
+                      <HiChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                    {loadingModels ? (
+                      <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
+                        <span className="text-sm">Carregando modelos...</span>
+                      </DropdownMenuItem>
+                    ) : models.length === 0 ? (
+                      <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
+                        <span className="text-sm">Nenhum modelo disponível</span>
+                      </DropdownMenuItem>
+                    ) : (
+                      models.map((m) => {
+                        const providerKey = getProviderKey(m.id);
+                        return (
+                          <DropdownMenuItem
+                            key={m.id}
+                            onClick={() => {
+                              setModel(m.id);
+                              setModelDropdownOpen(false);
+                            }}
+                            className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
+                              model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
+                            }`}
+                          >
+                            <div className="flex w-full items-center gap-2">
+                              <ProviderLogo providerKey={providerKey} className="h-4 w-4 shrink-0" />
+                              <div className="flex w-full flex-col">
+                                <span className="font-medium text-zinc-950 dark:text-white">{m.name}</span>
+                                <span className="text-xs text-zinc-600 dark:text-zinc-400">{m.provider}</span>
+                              </div>
+                            </div>
+                          </DropdownMenuItem>
+                        );
+                      })
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </div>
 
@@ -1093,6 +1240,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             </CollapsibleContent>
           </Collapsible>
         </div>
+        )}
 
         {/* Token Limit Banner */}
         {tokenLimitReached && (
@@ -1145,91 +1293,95 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         )}
 
         {/* Messages Area - Scrollable content */}
-        <div className="flex-1 overflow-y-auto">
-          <div className={`${messages.length === 0 && !loadingHistory ? 'flex h-full items-center justify-center' : 'px-4 py-8'}`}>
-            {loadingHistory ? (
-              /* Loading State */
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {loadingHistory ? (
+            /* Loading State */
+            <div className="flex h-full items-center justify-center px-4">
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center">
                 <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
                   Carregando conversa...
                 </p>
               </div>
-            ) : messages.length === 0 ? (
-              /* Empty State */
-              <div className="mx-auto mt-16 flex w-full max-w-4xl flex-col items-center justify-center px-4">
-              <div className="mb-8 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
-                {(() => {
-                  const AgentIcon = getAgentIcon(agent.icon);
-                  return (
-                    <AnimatedGradientIcon 
-                      Icon={AgentIcon} 
-                      className="h-10 w-10" 
-                      uniqueId={`empty-${agent.id}`}
-                      key={agent.icon || 'default'} 
-                    />
-                  );
-                })()}
-              </div>
-              <h2 className="text-2xl font-bold text-zinc-950 dark:text-white mb-2">
-                {agent.name}
-              </h2>
-              {agent.description && (
-                <p className="text-center text-zinc-600 dark:text-zinc-400 max-w-md mb-6">
-                  {agent.description}
-                </p>
-              )}
-              <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-500">
-                <HiInformationCircle className="h-4 w-4" />
-                <span>Envie uma mensagem para começar</span>
+            </div>
+          ) : messages.length === 0 ? (
+            /* Empty State - Centered */
+            <div className="flex h-full items-center justify-center px-4 py-8">
+              <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center text-center pt-16 md:pt-24">
+                <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
+                  {(() => {
+                    const AgentIcon = getAgentIcon(agent.icon);
+                    return (
+                      <AnimatedGradientIcon 
+                        Icon={AgentIcon} 
+                        className="h-12 w-12" 
+                        uniqueId={`empty-${agent.id}`}
+                        key={agent.icon || 'default'} 
+                      />
+                    );
+                  })()}
+                </div>
+                <h2 className="text-3xl font-bold text-zinc-950 dark:text-white mb-3">
+                  {agent.name}
+                </h2>
+                {agent.description && (
+                  <p className="text-center text-base text-zinc-600 dark:text-zinc-400 max-w-lg mb-8 leading-relaxed">
+                    {agent.description}
+                  </p>
+                )}
+                <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-500">
+                  <HiInformationCircle className="h-4 w-4" />
+                  <span>Envie uma mensagem para começar</span>
+                </div>
               </div>
             </div>
           ) : (
             /* Messages List */
-            <div className="mx-auto max-w-4xl space-y-6">
-              {messages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex ${
-                    msg.role === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  {msg.role === 'user' ? (
-                    <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
-                      <div className="text-sm leading-relaxed md:text-base">
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
+            <div className="px-4 py-8">
+              <div className="mx-auto max-w-4xl space-y-6">
+                {messages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${
+                      msg.role === 'user' ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    {msg.role === 'user' ? (
+                      <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                        <div className="text-sm leading-relaxed md:text-base">
+                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                      <div className="text-sm leading-relaxed md:text-base">
-                        <MessageBoxChat output={msg.content} />
+                    ) : (
+                      <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                        <div className="text-sm leading-relaxed md:text-base">
+                          <MessageBoxChat output={msg.content} />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-              {loading && (
-                <div className="flex justify-start">
-                  <div className="rounded-2xl bg-transparent px-4 py-3">
-                    <div className="flex gap-1">
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]"></div>
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]"></div>
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400"></div>
+                    )}
+                  </div>
+                ))}
+                {loading && (
+                  <div className="flex justify-start">
+                    <div className="rounded-2xl bg-transparent px-4 py-3">
+                      <div className="flex gap-1">
+                        <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]"></div>
+                        <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]"></div>
+                        <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400"></div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
                 <div ref={messagesEndRef} />
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Input Bar - Always fixed at bottom */}
-        <div className="sticky bottom-0 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80">
-          <div className="mx-auto max-w-4xl px-4 py-4">
-            <div className="relative flex items-end gap-2 rounded-2xl border border-zinc-300 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 focus-within:dark:border-zinc-600">
+        {/* Input Bar - Fixed at bottom - Grok Style */}
+        <div className="fixed bottom-0 left-0 right-0 md:relative bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 md:z-auto flex-shrink-0 w-full max-w-full overflow-hidden">
+          <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
+            <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
               <input
                 ref={fileInputRef}
                 type="file"

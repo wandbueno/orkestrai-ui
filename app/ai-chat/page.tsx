@@ -10,7 +10,7 @@ export default async function AiChat() {
   ]);
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return <Chat user={user} userDetails={userDetails} />;

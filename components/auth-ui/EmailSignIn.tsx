@@ -84,7 +84,7 @@ export default function EmailSignIn({
         <>
           <p>
             <Link
-              href="/dashboard/signin/password_signin"
+              href="/signin"
               className="font-medium text-sm dark:text-white"
             >
               Sign in with email and password
@@ -92,7 +92,7 @@ export default function EmailSignIn({
           </p>
           <p>
             <Link
-              href="/dashboard/signin/signup"
+              href="/signup"
               className="font-medium text-sm dark:text-white"
             >
               Don&apos;t have an account? Sign up

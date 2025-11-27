@@ -6,5 +6,5 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   
   // URL to redirect to after sign in process completes
-  return NextResponse.redirect(`${requestUrl.origin}/dashboard/main`);
+  return NextResponse.redirect(`${requestUrl.origin}/ai-chat`);
 }

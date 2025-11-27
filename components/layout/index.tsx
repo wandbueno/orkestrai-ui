@@ -58,16 +58,16 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
       <UserDetailsContext.Provider value={props.userDetails}>
         <OpenContext.Provider value={{ open, setOpen }}>
           <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
-            <div className="dark:bg-background-900 flex h-full w-full bg-white">
+            <div className="dark:bg-background-900 flex h-full w-full bg-white overflow-x-hidden">
               <Toaster />
               <Sidebar routes={routes} open={open} setOpen={setOpen} />
-              <div className="h-full w-full dark:bg-zinc-950">
+              <div className="h-full w-full dark:bg-zinc-950 overflow-hidden">
                 <main
-                  className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 ${
+                  className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 overflow-x-hidden ${
                     isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
                   }`}
                 >
-                <div className="mx-auto min-h-screen p-2 !pt-[90px] md:p-2 md:!pt-[118px]">
+                <div className="mx-auto h-screen md:min-h-screen p-2 !pt-[90px] md:p-2 md:!pt-[118px] md:h-full overflow-x-hidden max-w-full overflow-y-hidden md:overflow-y-auto">
                   {props.children}
                 </div>
                 <Navbar brandText={getActiveRoute(routes, pathname)} />

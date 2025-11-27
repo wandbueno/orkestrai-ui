@@ -62,7 +62,7 @@ export default async function AgentPage({ params }: PageProps) {
   const userDetails = await getUserDetails();
 
   if (!user) {
-    redirect('/signin/password_signin');
+    redirect('/signin');
   }
 
   // Fetch agent data

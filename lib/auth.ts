@@ -78,7 +78,7 @@ export function logout(): void {
   apiClient.removeToken();
   // Redirect to login page
   if (typeof window !== 'undefined') {
-    window.location.href = '/dashboard/signin/password_signin';
+    window.location.href = '/signin';
   }
 }
 

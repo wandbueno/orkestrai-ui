@@ -42,16 +42,22 @@ export default async function SignIn({
     const preferredSignInView =
       cookieStore.get('preferredSignInView')?.value || null;
     viewProp = getDefaultSignInView(preferredSignInView);
-    return redirect(`/dashboard/signin/${viewProp}`);
+    // Redirect to /signin for password_signin, /signup for signup
+    if (viewProp === 'password_signin') {
+      return redirect('/signin');
+    } else if (viewProp === 'signup') {
+      return redirect('/signup');
+    }
+    return redirect(`/signin`);
   }
 
   // Check if the user is already logged in and redirect to the account page if so
   const user = await getUser();
 
   if (user && viewProp !== 'update_password') {
-    return redirect('/dashboard/main');
+    return redirect('/ai-chat');
   } else if (!user && viewProp === 'update_password') {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return (

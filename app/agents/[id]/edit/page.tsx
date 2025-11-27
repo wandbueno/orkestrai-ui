@@ -37,7 +37,7 @@ async function getAgent(agentId: string): Promise<Agent | null> {
       return null;
     }
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
     const response = await fetch(`${API_BASE_URL}/api/agents/${agentId}`, {
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -47,12 +47,20 @@ async function getAgent(agentId: string): Promise<Agent | null> {
     });
 
     if (!response.ok) {
+      // If 404 or 403, agent not found or not accessible
+      if (response.status === 404 || response.status === 403) {
+        return null;
+      }
+      // For other errors, still return null but log for debugging
+      console.error(`Failed to fetch agent: ${response.status} ${response.statusText}`);
       return null;
     }
 
     const agent: Agent = await response.json();
     return agent;
   } catch (error) {
+    // Network errors or other fetch errors
+    console.error('Error fetching agent:', error);
     return null;
   }
 }
@@ -62,7 +70,7 @@ export default async function EditAgentPage({ params }: PageProps) {
   const userDetails = await getUserDetails();
 
   if (!user) {
-    redirect('/signin/password_signin');
+    redirect('/signin');
   }
 
   // Fetch agent data
@@ -70,6 +78,11 @@ export default async function EditAgentPage({ params }: PageProps) {
   const agent = await getAgent(resolvedParams.id);
 
   if (!agent) {
+    redirect('/agents');
+  }
+
+  // Verify ownership - users can only edit their own agents
+  if (agent.user_id !== user.id) {
     redirect('/agents');
   }
 

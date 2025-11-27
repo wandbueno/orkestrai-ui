@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
 import React, { PropsWithChildren, useContext, useState, useEffect } from 'react';
 import { Scrollbars } from 'react-custom-scrollbars-2';
 import { HiX } from 'react-icons/hi';
-import { HiBolt, HiOutlineArrowRightOnRectangle, HiOutlineUser, HiChevronLeft, HiChevronRight, HiOutlinePaintBrush, HiOutlineCreditCard, HiOutlineShieldCheck, HiCog6Tooth } from 'react-icons/hi2';
+import { HiBolt, HiOutlineArrowRightOnRectangle, HiOutlineUser, HiChevronLeft, HiChevronRight, HiOutlinePaintBrush, HiOutlineCreditCard, HiOutlineShieldCheck, HiCog6Tooth, HiOutlineChartBar } from 'react-icons/hi2';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,7 +111,7 @@ function Sidebar(props: SidebarProps) {
       localStorage.removeItem('auth_token');
     }
     // Redirect to sign in
-    router.push('/signin/password_signin');
+    router.push('/signin');
     // Refresh to clear server-side session
     router.refresh();
   };
@@ -151,7 +151,7 @@ function Sidebar(props: SidebarProps) {
         >
           <HiX className="h-5 w-5" />
         </Button>
-        <div className="flex h-full flex-col px-4 py-6">
+        <div className="flex h-full flex-col px-4 py-6 min-h-0">
           {/* Fixed Header - Logo */}
           <div className="flex-shrink-0">
             <div className={cn(
@@ -187,7 +187,7 @@ function Sidebar(props: SidebarProps) {
           </div>
 
           {/* Scrollable Content - Menu Items */}
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-hidden">
             {isCollapsed ? (
               // When collapsed, no scrollbar needed - just show icons centered
               <div className="h-full overflow-hidden">
@@ -203,6 +203,7 @@ function Sidebar(props: SidebarProps) {
                 renderThumbVertical={renderThumb}
                 renderView={renderView}
                 universal={true}
+                style={{ height: '100%' }}
               >
                 <ul>
                   <Links routes={routes} isCollapsed={isCollapsed} />
@@ -212,9 +213,9 @@ function Sidebar(props: SidebarProps) {
           </div>
 
           {/* Fixed Footer - Profile */}
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 mt-auto">
             <div className={cn(
-              isCollapsed ? "mb-0 mt-0" : "mb-2 mt-7"
+              isCollapsed ? "mb-0 mt-0" : "mb-2 mt-4"
             )}>
               
 
@@ -225,7 +226,7 @@ function Sidebar(props: SidebarProps) {
                   <div 
                     className={cn(
                       "flex items-center transition-all duration-300 cursor-pointer",
-                      isCollapsed ? "justify-center" : "w-full rounded-lg border p-4 mt-5 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                      isCollapsed ? "justify-center" : "w-full rounded-lg border p-3 xl:p-4 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                     )}
                     onClick={(e) => {
                       // Prevent sidebar from closing when clicking on dropdown trigger
@@ -234,7 +235,7 @@ function Sidebar(props: SidebarProps) {
                   >
                     <Avatar className={cn(
                       "flex-shrink-0",
-                      isCollapsed ? "h-8 w-8" : "min-h-10 min-w-10"
+                      isCollapsed ? "h-8 w-8" : "min-h-9 min-w-9 xl:min-h-10 xl:min-w-10"
                     )}>
                       <AvatarImage src={avatarUrl || undefined} />
                       <AvatarFallback className={cn(
@@ -245,12 +246,12 @@ function Sidebar(props: SidebarProps) {
                         {avatarUrl ? (
                           (userDetails?.name || (user && 'name' in user ? (user as any).name : null) || userDetails?.email || (user && 'email' in user ? (user as any).email : null) || 'U')[0].toUpperCase()
                         ) : (
-                          <HiOutlineUser className={cn(isCollapsed ? "h-4 w-4" : "h-5 w-5")} />
+                          <HiOutlineUser className={cn(isCollapsed ? "h-4 w-4" : "h-4 w-4 xl:h-5 xl:w-5")} />
                         )}
                       </AvatarFallback>
                     </Avatar>
                     {!isCollapsed && (
-                      <p className="ml-2 mr-3 flex items-center text-sm font-semibold leading-none text-zinc-950 dark:text-white whitespace-nowrap">
+                      <p className="ml-2 mr-3 flex items-center text-sm font-semibold leading-none text-zinc-950 dark:text-white whitespace-nowrap truncate">
                         {userDetails?.name || (user && 'name' in user ? (user as any).name : null) || userDetails?.email || (user && 'email' in user ? (user as any).email : null) || 'User'}
                       </p>
                     )}
@@ -290,6 +291,13 @@ function Sidebar(props: SidebarProps) {
                   >
                     <HiOutlineShieldCheck className="h-4 w-4 mr-2" />
                     <span>Controle de dados</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => router.push('/settings?tab=tokens')}
+                    className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                  >
+                    <HiOutlineChartBar className="h-4 w-4 mr-2" />
+                    <span>Uso de tokens</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-zinc-200 dark:bg-zinc-800" />
                   <DropdownMenuItem

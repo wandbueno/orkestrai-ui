@@ -21,7 +21,7 @@ export async function SignOut(formData: FormData) {
   // Remove auth token cookie
   cookieStore.delete('auth_token');
   
-  return '/dashboard/signin';
+  return '/signin';
 }
 
 export async function signInWithEmail(formData: FormData) {
@@ -31,7 +31,7 @@ export async function signInWithEmail(formData: FormData) {
   cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
   
   return getErrorRedirect(
-    '/dashboard/signin/password_signin',
+    '/signin',
     'Magic link sign-in not available',
     'Please use password sign-in instead.'
   );
@@ -98,7 +98,7 @@ export async function signInWithPassword(formData: FormData) {
   // Validate email and password
   if (!email || !password) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/password_signin',
+      '/signin',
       'Sign in failed.',
       'Email and password are required.'
     );
@@ -120,13 +120,26 @@ export async function signInWithPassword(formData: FormData) {
       let errorMessage = 'Sign in failed.';
       try {
         const error = await response.json();
-        errorMessage = error.detail?.[0]?.msg || error.message || error.detail || 'Sign in failed.';
+        // Handle nested detail structure: error.detail.detail[0].msg or error.detail[0].msg or error.message
+        if (error.detail) {
+          if (Array.isArray(error.detail)) {
+            errorMessage = error.detail[0]?.msg || error.message || 'Sign in failed.';
+          } else if (error.detail.detail && Array.isArray(error.detail.detail)) {
+            errorMessage = error.detail.detail[0]?.msg || error.detail.message || error.message || 'Sign in failed.';
+          } else if (error.detail.message) {
+            errorMessage = error.detail.message;
+          } else if (typeof error.detail === 'string') {
+            errorMessage = error.detail;
+          }
+        } else {
+          errorMessage = error.message || 'Sign in failed.';
+        }
       } catch (parseError) {
         // If response is not JSON, use status text
         errorMessage = response.statusText || 'Sign in failed.';
       }
       redirectPath = getErrorRedirect(
-        '/dashboard/signin/password_signin',
+        '/signin',
         'Sign in failed.',
         errorMessage
       );
@@ -136,7 +149,7 @@ export async function signInWithPassword(formData: FormData) {
       // Validate that we received an access_token
       if (!data.access_token) {
         redirectPath = getErrorRedirect(
-          '/dashboard/signin/password_signin',
+          '/signin',
           'Sign in failed.',
           'Invalid response from server. Please try again.'
         );
@@ -154,11 +167,11 @@ export async function signInWithPassword(formData: FormData) {
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
       cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
-      redirectPath = getStatusRedirect('/dashboard/main', 'Success!', 'You are now signed in.');
+      redirectPath = '/ai-chat';
     }
   } catch (error: any) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/password_signin',
+      '/signin',
       'Hmm... Something went wrong.',
       error.message || 'You could not be signed in.'
     );
@@ -177,7 +190,7 @@ export async function signUp(formData: FormData) {
 
   if (!isValidEmail(email)) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/signup',
+      '/signup',
       'Invalid email address.',
       'Please try again.'
     );
@@ -202,10 +215,29 @@ export async function signUp(formData: FormData) {
     });
 
     if (!registerResponse.ok) {
-      const error = await registerResponse.json();
-      const errorMessage = error.detail?.[0]?.msg || error.message || 'Sign up failed.';
+      let errorMessage = 'Sign up failed.';
+      try {
+        const error = await registerResponse.json();
+        // Handle nested detail structure: error.detail.detail[0].msg or error.detail[0].msg or error.message
+        if (error.detail) {
+          if (Array.isArray(error.detail)) {
+            errorMessage = error.detail[0]?.msg || error.message || 'Sign up failed.';
+          } else if (error.detail.detail && Array.isArray(error.detail.detail)) {
+            errorMessage = error.detail.detail[0]?.msg || error.detail.message || error.message || 'Sign up failed.';
+          } else if (error.detail.message) {
+            errorMessage = error.detail.message;
+          } else if (error.detail.msg) {
+            errorMessage = error.detail.msg;
+          }
+        } else {
+          errorMessage = error.message || 'Sign up failed.';
+        }
+      } catch (parseError) {
+        // If response is not JSON, use status text
+        errorMessage = registerResponse.statusText || 'Sign up failed.';
+      }
       redirectPath = getErrorRedirect(
-        '/dashboard/signin/signup',
+        '/signup',
         'Sign up failed.',
         errorMessage
       );
@@ -222,10 +254,30 @@ export async function signUp(formData: FormData) {
     });
 
     if (!loginResponse.ok) {
+      let errorMessage = 'Please try signing in manually.';
+      try {
+        const error = await loginResponse.json();
+        // Handle nested detail structure
+        if (error.detail) {
+          if (Array.isArray(error.detail)) {
+            errorMessage = error.detail[0]?.msg || error.message || 'Please try signing in manually.';
+          } else if (error.detail.detail && Array.isArray(error.detail.detail)) {
+            errorMessage = error.detail.detail[0]?.msg || error.detail.message || error.message || 'Please try signing in manually.';
+          } else if (error.detail.message) {
+            errorMessage = error.detail.message;
+          } else if (typeof error.detail === 'string') {
+            errorMessage = error.detail;
+          }
+        } else {
+          errorMessage = error.message || 'Please try signing in manually.';
+        }
+      } catch (parseError) {
+        errorMessage = loginResponse.statusText || 'Please try signing in manually.';
+      }
       redirectPath = getErrorRedirect(
-        '/dashboard/signin/signup',
+        '/signin',
         'Account created but login failed.',
-        'Please try signing in manually.'
+        errorMessage
       );
       return redirectPath;
     }
@@ -241,10 +293,10 @@ export async function signUp(formData: FormData) {
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
     
-    redirectPath = getStatusRedirect('/', 'Success!', 'You are now signed in.');
+    redirectPath = '/ai-chat';
   } catch (error: any) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/signup',
+      '/signup',
       'Hmm... Something went wrong.',
       error.message || 'You could not be signed up.'
     );

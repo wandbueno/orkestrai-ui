@@ -88,7 +88,19 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [currentOffset, setCurrentOffset] = useState(0);
-    const limit = 12;
+    // Reduce limit on mobile devices to save space
+    const [isMobile, setIsMobile] = useState(false);
+    
+    useEffect(() => {
+      const checkMobile = () => {
+        setIsMobile(window.innerWidth < 768);
+      };
+      checkMobile();
+      window.addEventListener('resize', checkMobile);
+      return () => window.removeEventListener('resize', checkMobile);
+    }, []);
+    
+    const limit = isMobile ? 5 : 12;
     const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
     const [editingTitle, setEditingTitle] = useState<string>('');
     

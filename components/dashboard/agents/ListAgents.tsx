@@ -335,7 +335,8 @@ export default function ListAgents(props: Props) {
                     {/* Metallic Header */}
                     <div className="h-24 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-800 relative shrink-0">
                       <div className="absolute top-3 right-3 flex items-center gap-1">
-                        {/* Config Menu */}
+                        {/* Config Menu - Only show if agent is owned by user */}
+                        {agent.user_id && props.user && agent.user_id === props.user.id && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -379,6 +380,7 @@ export default function ListAgents(props: Props) {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
+                        )}
 
                         {/* Favorite Button */}
                         <Button

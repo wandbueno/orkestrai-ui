@@ -9,7 +9,7 @@ export default async function Dashboard() {
   
   // If no token, middleware should have redirected, but double-check
   if (!authToken) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
   
   // Verify token is valid by getting user
@@ -18,9 +18,9 @@ export default async function Dashboard() {
   // If user is null, token is invalid - redirect to API route to clear cookie
   if (!user) {
     // Token exists but is invalid - use API route to clear cookie and redirect
-    return redirect(`/api/auth/clear-invalid-token?redirect=/dashboard/signin/password_signin`);
+    return redirect(`/api/auth/clear-invalid-token?redirect=/signin`);
   }
   
   // User is authenticated, redirect to main dashboard
-  return redirect('/dashboard/main');
+  return redirect('/ai-chat');
 }

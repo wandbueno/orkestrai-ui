@@ -9,7 +9,7 @@ export default async function NewAgentPage() {
   ]);
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return <CreateAgent user={user} userDetails={userDetails} />;

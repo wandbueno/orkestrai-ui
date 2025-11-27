@@ -970,9 +970,9 @@ export default function Chat(props: Props) {
       title="orkestrAI"
       description="Chat with AI agents"
     >
-      <div className="flex h-full w-full flex-col">
+      <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
         {/* Model Selector - Fixed at top */}
-        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80">
+        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0">
           <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
@@ -1087,7 +1087,7 @@ export default function Chat(props: Props) {
         )}
 
         {/* Messages Area */}
-        <div className="flex-1 overflow-y-auto px-4 py-8">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-8 pb-24 md:pb-8 hide-scrollbar-mobile">
           {loadingHistory && (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
@@ -1098,21 +1098,21 @@ export default function Chat(props: Props) {
           )}
           {!loadingHistory && messages.length === 0 ? (
             /* Empty State - Grok Style */
-            <div className="mx-auto flex max-w-4xl flex-col items-center justify-center pt-20">
+            <div className="mx-auto flex max-w-4xl flex-col items-center justify-center pt-20 w-full overflow-x-hidden">
               {/* Logo/Brand */}
               <div className="mb-12 flex items-center gap-3">
                 <h1 className="text-4xl font-bold text-zinc-950 dark:text-white">orkestrAI</h1>
               </div>
 
               {/* User Agents - Favorites Only */}
-              <div className="mb-8 w-full max-w-4xl px-4" suppressHydrationWarning>
+              <div className="mb-8 w-full max-w-4xl px-2 md:px-4 overflow-x-hidden overflow-y-hidden" suppressHydrationWarning>
                 {!mounted ? (
                   // Initial loading skeleton (before hydration)
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
                     {[1, 2, 3, 4].map((i) => (
                       <div
                         key={i}
-                        className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 h-28"
+                        className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 md:p-4 h-28 w-full min-w-0"
                       >
                         <div className="h-5 w-5 animate-pulse rounded-full bg-zinc-300 dark:bg-zinc-700 mb-2" />
                         <div className="h-3 w-16 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700 mb-1.5" />
@@ -1124,11 +1124,11 @@ export default function Chat(props: Props) {
                 <div>
                 {loadingAgents ? (
                   // Loading skeleton
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
                     {[1, 2, 3, 4].map((i) => (
                       <div
                         key={i}
-                        className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 h-28"
+                        className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 md:p-4 h-28 w-full min-w-0"
                       >
                         <div className="h-5 w-5 animate-pulse rounded-full bg-zinc-300 dark:bg-zinc-700 mb-2" />
                         <div className="h-3 w-16 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700 mb-1.5" />
@@ -1137,7 +1137,7 @@ export default function Chat(props: Props) {
                     ))}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
                     {/* Display first 3 favorite agents */}
                     {agents.slice(0, 3).map((agent) => {
                       const providerKey = agent.model ? getProviderKey(agent.model) : '';
@@ -1148,7 +1148,7 @@ export default function Chat(props: Props) {
                           onClick={() => {
                             router.push(`/agents/${agent.id}`);
                           }}
-                          className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-white to-zinc-50 dark:from-zinc-900 dark:to-zinc-950 p-4 text-left transition-all hover:shadow-md hover:scale-[1.02] hover:border-zinc-300 dark:hover:border-zinc-700 h-28"
+                          className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-white to-zinc-50 dark:from-zinc-900 dark:to-zinc-950 p-3 md:p-4 text-left transition-all hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 h-28 w-full min-w-0"
                         >
                           {/* Favorite Star Badge */}
                           <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400/20 backdrop-blur-sm">
@@ -1182,7 +1182,7 @@ export default function Chat(props: Props) {
                     {agents.length < 3 && Array.from({ length: 3 - agents.length }).map((_, i) => (
                       <div
                         key={`empty-${i}`}
-                        className="relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-transparent p-4 h-28 opacity-40"
+                        className="relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-transparent p-3 md:p-4 h-28 opacity-40 w-full min-w-0"
                       >
                         <div className="flex h-full items-center justify-center">
                           <span className="text-[10px] text-zinc-400 dark:text-zinc-600">Sem agente</span>
@@ -1193,7 +1193,7 @@ export default function Chat(props: Props) {
                     {/* Always show "Ver Agentes" button as the 4th card */}
                     <button
                       onClick={() => router.push('/agents')}
-                      className="group relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-transparent p-4 text-left transition-all hover:border-zinc-400 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 h-28"
+                      className="group relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-transparent p-3 md:p-4 text-left transition-all hover:border-zinc-400 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 h-28 w-full min-w-0"
                     >
                       <div className="flex h-full flex-col items-center justify-center gap-1.5">
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 group-hover:bg-zinc-200 dark:group-hover:bg-zinc-700 transition-colors">
@@ -1212,7 +1212,7 @@ export default function Chat(props: Props) {
             </div>
           ) : (
             /* Messages List */
-            <div className="mx-auto max-w-4xl space-y-6">
+            <div className="mx-auto max-w-4xl space-y-6 pb-24 md:pb-0">
               {messages.map((msg, idx) => (
                 <div
                   key={idx}
@@ -1254,9 +1254,9 @@ export default function Chat(props: Props) {
         </div>
 
         {/* Input Bar - Fixed at bottom - Grok Style */}
-        <div className="sticky bottom-0 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80">
-          <div className="mx-auto max-w-4xl px-4 py-4">
-            <div className="relative flex items-end gap-2 rounded-2xl border border-zinc-300 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 focus-within:dark:border-zinc-600">
+        <div className="fixed bottom-0 left-0 right-0 md:relative bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 md:z-auto flex-shrink-0 w-full max-w-full overflow-hidden">
+          <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
+            <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
               {/* Attach File Button */}
               <input
                 ref={fileInputRef}

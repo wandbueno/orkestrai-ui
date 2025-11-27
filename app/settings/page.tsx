@@ -35,7 +35,7 @@ export default async function SettingsPage() {
   const userDetails = await getUser();
 
   if (!userDetails) {
-    redirect('/signin/password_signin');
+    redirect('/signin');
   }
 
   return <SettingsContent userDetails={userDetails} />;

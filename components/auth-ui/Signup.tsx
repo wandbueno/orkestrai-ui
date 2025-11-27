@@ -130,7 +130,7 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
       </p>
       <p className="font-medium text-sm dark:text-white">
         <Link
-          href="/signin/password_signin"
+          href="/signin"
           className="font-medium text-sm dark:text-white"
         >
           Already have an account?

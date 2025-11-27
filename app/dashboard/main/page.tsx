@@ -9,7 +9,7 @@ export default async function Account() {
   ]);
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return <Main user={user} userDetails={userDetails} />;

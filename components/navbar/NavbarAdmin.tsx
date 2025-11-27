@@ -75,37 +75,37 @@ export default function AdminNavbar(props: {
 
   return (
     <nav
-      className={`fixed right-3 top-3 z-[0] flex w-[calc(100vw_-_6%)] flex-row items-center justify-between rounded-lg bg-white/30 py-2.5 backdrop-blur-xl transition-all dark:bg-transparent md:right-[30px] md:top-4 md:w-[calc(100vw_-_8%)] md:p-2 lg:w-[calc(100vw_-_6%)] xl:top-[20px] xl:w-[calc(100vw_-_365px)] 2xl:w-[calc(100vw_-_380px)]`}
+      className={`fixed right-3 top-3 z-[0] flex w-[calc(100vw_-_24px)] max-w-[calc(100vw_-_24px)] flex-row items-center justify-between rounded-lg bg-white/30 py-2.5 backdrop-blur-xl transition-all dark:bg-transparent md:right-[30px] md:top-4 md:w-[calc(100vw_-_8%)] md:max-w-none md:p-2 lg:w-[calc(100vw_-_6%)] xl:top-[20px] xl:w-[calc(100vw_-_365px)] 2xl:w-[calc(100vw_-_380px)]`}
     >
       <div className="ml-[6px] flex items-center gap-3">
         {/* Mobile Menu Button */}
-        <Button
-          variant="ghost"
-          size="icon"
+        <button
           onClick={() => setOpen(!open)}
-          className="xl:hidden h-10 w-10 flex-shrink-0 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          className="xl:hidden flex items-center justify-center h-12 w-12 md:h-11 md:w-11 flex-shrink-0 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors p-0 touch-manipulation"
           aria-label="Toggle menu"
         >
-          <HiOutlineBars3 className="h-6 w-6 text-zinc-600 dark:text-zinc-400 stroke-[1.5]" />
-        </Button>
-        <div className="h-6 md:mb-2 md:w-[224px] md:pt-1">
-          <a
-            className="hidden text-xs font-normal text-zinc-950 hover:underline dark:text-white dark:hover:text-white md:inline"
-            href=""
-          >
-            Pages
-            <span className="mx-1 text-xs text-zinc-950 hover:text-zinc-950 dark:text-white">
-              {' '}
-              /{' '}
-            </span>
-          </a>
-          <NavLink
-            className="text-xs font-normal text-zinc-950 hover:underline dark:text-white dark:hover:text-white"
-            href="#"
-          >
-            {pageTitle || brandText}
-          </NavLink>
-        </div>
+          <HiOutlineBars3 className="h-7 w-7 md:h-6 md:w-6 text-zinc-600 dark:text-zinc-400 stroke-[1.5]" />
+        </button>
+        {pathname !== '/ai-chat' && (
+          <div className="h-6 md:mb-2 md:w-[224px] md:pt-1">
+            <a
+              className="hidden text-xs font-normal text-zinc-950 hover:underline dark:text-white dark:hover:text-white md:inline"
+              href=""
+            >
+              Pages
+              <span className="mx-1 text-xs text-zinc-950 hover:text-zinc-950 dark:text-white">
+                {' '}
+                /{' '}
+              </span>
+            </a>
+            <NavLink
+              className="text-xs font-normal text-zinc-950 hover:underline dark:text-white dark:hover:text-white"
+              href="#"
+            >
+              {pageTitle || brandText}
+            </NavLink>
+          </div>
+        )}
       </div>
       <div className="ml-auto w-[154px] min-w-max flex-shrink-0 md:w-[unset]">
         <AdminNavbarLinks />

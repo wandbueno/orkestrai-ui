@@ -9,7 +9,7 @@ export default async function SessionsPage() {
   ]);
 
   if (!user) {
-    return redirect('/dashboard/signin/password_signin');
+    return redirect('/signin');
   }
 
   return <SessionsList user={user} userDetails={userDetails} />;

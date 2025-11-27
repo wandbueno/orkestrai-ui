@@ -82,7 +82,7 @@ export default function ForgotPassword({
       </form>
       <p>
         <Link
-          href="/signin/password_signin"
+          href="/signin"
           className="font-medium text-sm dark:text-white"
         >
           Sign in with email and password
@@ -90,7 +90,7 @@ export default function ForgotPassword({
       </p>
       <p>
         <Link
-          href="/signin/signup"
+          href="/signup"
           className="font-medium text-sm dark:text-white"
         >
           Don&apos;t have an account? Sign up

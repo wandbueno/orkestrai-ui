@@ -153,12 +153,14 @@
 
 body {
   font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
 }
 
 html {
   scroll-behavior: smooth;
   font-family: 'Inter', sans-serif;
   color-scheme: unset !important;
+  overflow-x: hidden;
 }
 
 button,
@@ -298,5 +300,40 @@ input:checked.defaultCheckbox::before {
   }
   to {
     opacity: 1;
+  }
+}
+
+/* Hide scrollbar on mobile but allow scrolling */
+.hide-scrollbar-mobile {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.hide-scrollbar-mobile::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+@media (min-width: 768px) {
+  .hide-scrollbar-mobile {
+    scrollbar-width: thin; /* Firefox - show on desktop */
+  }
+  
+  .hide-scrollbar-mobile::-webkit-scrollbar {
+    display: block; /* Chrome, Safari, Opera - show on desktop */
+    width: 8px;
+  }
+  
+  .hide-scrollbar-mobile::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .hide-scrollbar-mobile::-webkit-scrollbar-thumb {
+    background-color: rgb(212 212 212);
+    border-radius: 4px;
+  }
+  
+  .dark .hide-scrollbar-mobile::-webkit-scrollbar-thumb {
+    background-color: rgb(63 63 70);
   }
 }
