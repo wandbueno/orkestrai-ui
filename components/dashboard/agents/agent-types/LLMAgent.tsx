@@ -84,6 +84,15 @@ interface ModelOption {
 // Helper function to format model name for display
 function formatModelName(modelId: string): string {
   const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
+  
+  // Special handling for Gemini 3 Pro models
+  if (modelName === 'gemini-3-pro-preview') {
+    return 'Gemini 3 Pro (Preview)';
+  }
+  if (modelName === 'gemini-3-pro') {
+    return 'Gemini 3 Pro';
+  }
+  
   return modelName
     .split('-')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))

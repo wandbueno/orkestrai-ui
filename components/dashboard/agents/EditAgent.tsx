@@ -134,7 +134,17 @@ const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: str
 
 function formatModelName(modelId: string): string {
   if (modelId.includes('/')) {
-    return modelId.split('/')[1].replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    const modelName = modelId.split('/')[1];
+    
+    // Special handling for Gemini 3 Pro models
+    if (modelName === 'gemini-3-pro-preview') {
+      return 'Gemini 3 Pro (Preview)';
+    }
+    if (modelName === 'gemini-3-pro') {
+      return 'Gemini 3 Pro';
+    }
+    
+    return modelName.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
   return modelId;
 }
