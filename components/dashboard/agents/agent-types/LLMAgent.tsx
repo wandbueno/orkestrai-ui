@@ -244,7 +244,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [model, setModel] = useState<string>(agent.model);
   const [loading, setLoading] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
+  const [modelDropdownOpenMobile, setModelDropdownOpenMobile] = useState(false);
+  const [modelDropdownOpenDesktop, setModelDropdownOpenDesktop] = useState(false);
   const [models, setModels] = useState<ModelOption[]>([]);
   const [loadingModels, setLoadingModels] = useState<boolean>(true);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
@@ -987,7 +988,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     </DropdownMenuContent>
                   </DropdownMenu>
                   )}
-                  <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
+                  <DropdownMenu open={modelDropdownOpenMobile} onOpenChange={setModelDropdownOpenMobile}>
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="outline"
@@ -1027,7 +1028,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                               key={m.id}
                               onClick={() => {
                                 setModel(m.id);
-                                setModelDropdownOpen(false);
+                                setModelDropdownOpenMobile(false);
                               }}
                               className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
                                 model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
@@ -1128,7 +1129,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 )}
 
                 {/* Model Selector */}
-                <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
+                <DropdownMenu open={modelDropdownOpenDesktop} onOpenChange={setModelDropdownOpenDesktop}>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
@@ -1168,7 +1169,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                             key={m.id}
                             onClick={() => {
                               setModel(m.id);
-                              setModelDropdownOpen(false);
+                              setModelDropdownOpenDesktop(false);
                             }}
                             className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
                               model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
