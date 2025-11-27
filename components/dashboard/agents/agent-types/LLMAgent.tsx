@@ -910,11 +910,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       description={agent.description || 'Agente LLM'}
     >
       <div className="flex h-full w-full flex-col">
-        {/* Header with Back Button and Agent Info - Hidden when messages exist */}
-        {messages.length === 0 && (
-        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 transition-all duration-300">
+        {/* Header with Back Button and Agent Info */}
+        {/* Mobile: Hidden when messages exist | Desktop: Always visible */}
+        <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
           <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
-            {/* Mobile Layout - Stacked */}
+            {/* Mobile Layout - Stacked - Only visible when no messages */}
+            {messages.length === 0 && (
             <div className="flex flex-col md:hidden gap-3">
               {/* Top Row: Back Button and Agent Name */}
               <div className="flex items-center gap-3">
@@ -1057,8 +1058,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 </div>
               </div>
             </div>
+            )}
 
-            {/* Desktop Layout - Horizontal */}
+            {/* Desktop Layout - Horizontal - Always visible */}
             <div className="hidden md:flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Button
