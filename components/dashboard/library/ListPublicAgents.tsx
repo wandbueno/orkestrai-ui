@@ -213,9 +213,13 @@ export default function ListPublicAgents(props: Props) {
     e.stopPropagation();
     
     try {
-      await apiClient.put(`/api/agents/${agentId}`, {
-        is_favorite: !currentFavorite,
-      });
+      if (currentFavorite) {
+        // Remove from favorites
+        await apiClient.delete(`/api/agents/${agentId}/favorite`);
+      } else {
+        // Add to favorites
+        await apiClient.post(`/api/agents/${agentId}/favorite`);
+      }
       
       // Update local state
       setAgents((prev) => {
@@ -321,36 +325,36 @@ export default function ListPublicAgents(props: Props) {
                 return (
                   <Card
                     key={agent.id}
-                    className="group relative overflow-hidden border-zinc-200 dark:border-white/20 hover:border-zinc-400 dark:hover:border-white/40 transition-all duration-300 cursor-pointer bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 dark:from-white dark:via-white dark:to-white flex flex-col"
+                    className="group relative overflow-hidden border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 transition-all duration-300 cursor-pointer bg-white dark:bg-zinc-900 flex flex-col"
                     onClick={() => handleUseAgent(agent.id)}
                   >
                     {/* Shine effect on hover */}
                     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 dark:via-zinc-900/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-zinc-100/10 dark:via-white/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                     </div>
                     
                     <CardHeader className="relative pb-3 flex-shrink-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
-                          <CardTitle className="text-base font-semibold text-white dark:text-zinc-950 truncate">
+                          <CardTitle className="text-base font-semibold text-zinc-950 dark:text-white truncate">
                             {agent.name}
                           </CardTitle>
                         </div>
                         {/* Favorite button */}
                         <button
                           onClick={(e) => handleToggleFavorite(agent.id, agent.is_favorite, e)}
-                          className="p-1 rounded hover:bg-white/10 dark:hover:bg-zinc-900/10 transition-colors flex-shrink-0"
+                          className="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex-shrink-0"
                           title={agent.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                         >
                           {agent.is_favorite ? (
                             <HiStar className="h-5 w-5 text-yellow-400 fill-yellow-400" />
                           ) : (
-                            <HiStarOutline className="h-5 w-5 text-white/60 dark:text-zinc-600" />
+                            <HiStarOutline className="h-5 w-5 text-zinc-400 dark:text-zinc-500" />
                           )}
                         </button>
                       </div>
                       {agent.description && (
-                        <CardDescription className="text-sm text-zinc-200 dark:text-zinc-600 line-clamp-2 mt-2">
+                        <CardDescription className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-2">
                           {agent.description}
                         </CardDescription>
                       )}
@@ -359,17 +363,17 @@ export default function ListPublicAgents(props: Props) {
                     <CardContent className="relative pt-0 flex flex-col flex-1">
                       <div className="flex-1">
                         <div className="flex flex-wrap gap-2 mb-3">
-                          <Badge variant="outline" className="bg-white/20 dark:bg-zinc-900/20 text-white dark:text-zinc-800 border-white/30 dark:border-zinc-700/30">
+                          <Badge variant="outline" className="bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
                             {getAgentTypeName(agent.agent_type)}
                           </Badge>
                           {agent.use_file_search && (
-                            <Badge variant="outline" className="bg-purple-500/20 dark:bg-purple-600/20 text-white dark:text-purple-700 border-white/30 dark:border-purple-700/30">
+                            <Badge variant="outline" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700">
                               File Search
                             </Badge>
                           )}
                         </div>
                         
-                        <div className="flex items-center gap-2 text-xs text-zinc-200 dark:text-zinc-600">
+                        <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                           <ProviderLogo providerKey={getProviderKey(agent.model)} className="h-4 w-4 flex-shrink-0" />
                           <span className="truncate">{formatModelName(agent.model)}</span>
                         </div>
