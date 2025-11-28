@@ -1193,12 +1193,13 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Agent Configuration Panel */}
-          <Collapsible open={configOpen}>
-            <CollapsibleContent>
-              <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
-                <div className="space-y-4">
+        {/* Agent Configuration Panel */}
+        <Collapsible open={configOpen}>
+          <CollapsibleContent>
+            <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
+              <div className="space-y-4">
                   {/* Description */}
                   {agent.description && (
                     <div>
@@ -1247,12 +1248,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       </Badge>
                     </div>
                   )}
-                </div>
               </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </div>
-        )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* Token Limit Banner */}
         {tokenLimitReached && (
