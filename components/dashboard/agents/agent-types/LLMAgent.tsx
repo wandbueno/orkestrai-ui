@@ -89,9 +89,6 @@ function formatModelName(modelId: string): string {
   if (modelName === 'gemini-3-pro-preview') {
     return 'Gemini 3 Pro (Preview)';
   }
-  if (modelName === 'gemini-3-pro') {
-    return 'Gemini 3 Pro';
-  }
   
   return modelName
     .split('-')
