@@ -41,6 +41,27 @@ jobs:
           NODE_ENV: production
           NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL || '' }}
 
+      - name: Validate SSH key format
+        run: |
+          if [ -z "${{ secrets.GCP_SSH_KEY }}" ]; then
+            echo "❌ GCP_SSH_KEY está vazio!"
+            exit 1
+          fi
+          # Verificar se começa com BEGIN
+          if ! echo "${{ secrets.GCP_SSH_KEY }}" | grep -q "BEGIN.*PRIVATE KEY"; then
+            echo "❌ Chave SSH não começa com BEGIN PRIVATE KEY"
+            exit 1
+          fi
+          # Verificar se termina com END
+          if ! echo "${{ secrets.GCP_SSH_KEY }}" | grep -q "END.*PRIVATE KEY"; then
+            echo "❌ Chave SSH não termina com END PRIVATE KEY"
+            exit 1
+          fi
+          echo "✅ Formato da chave SSH parece correto"
+          echo "Primeira linha: $(echo '${{ secrets.GCP_SSH_KEY }}' | head -1)"
+          echo "Última linha: $(echo '${{ secrets.GCP_SSH_KEY }}' | tail -1)"
+          echo "Total de linhas: $(echo '${{ secrets.GCP_SSH_KEY }}' | wc -l)"
+
       - name: Setup server dependencies
         uses: appleboy/ssh-action@v1.0.3
         with:
