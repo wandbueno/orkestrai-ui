@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  orkestrai-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Essas variáveis serão passadas durante o build
+        # Elas são necessárias porque NEXT_PUBLIC_* são embutidas no código no momento do build
+        - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8001}
+        - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-}
+    image: orkestrai-ui:latest
+    container_name: orkestrai-ui
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Variáveis de runtime (não NEXT_PUBLIC_*)
+      - NODE_ENV=production
+    networks:
+      - orkestrai-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  orkestrai-network:
+    driver: bridge
+

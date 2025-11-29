@@ -25,17 +25,6 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Cache Next.js build
-        uses: actions/cache@v4
-        with:
-          path: |
-            .next/cache
-            .next/standalone
-            .next/static
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx') }}
-          restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
-
       - name: Install dependencies
         run: |
           if [ -f "package-lock.json" ]; then
@@ -46,7 +35,7 @@ jobs:
             npm install
           fi
 
-      - name: Build application
+      - name: Build application (test)
         run: npm run build
         env:
           NODE_ENV: production
@@ -60,37 +49,54 @@ jobs:
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           script: |
-            # Verificar e instalar Node.js 20 se necessário
-            if ! command -v node &> /dev/null || [ "$(node -v | cut -d'v' -f2 | cut -d'.' -f1)" != "20" ]; then
-              echo "Instalando Node.js 20..."
-              curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-              sudo apt-get install -y nodejs
-            fi
+            # Atualizar sistema
+            sudo apt-get update
             
-            # Verificar npm
-            if ! command -v npm &> /dev/null; then
-              echo "npm não encontrado, instalando..."
-              sudo apt-get install -y npm
-            fi
+            # Instalar dependências básicas
+            sudo apt-get install -y \
+              apt-transport-https \
+              ca-certificates \
+              curl \
+              gnupg \
+              lsb-release \
+              git
             
-            # Verificar e instalar PM2 globalmente se necessário
-            if ! command -v pm2 &> /dev/null; then
-              echo "Instalando PM2..."
-              sudo npm install -g pm2
-            fi
-            
-            # Verificar Git
-            if ! command -v git &> /dev/null; then
-              echo "Instalando Git..."
+            # Instalar Docker se não estiver instalado
+            if ! command -v docker &> /dev/null; then
+              echo "Instalando Docker..."
+              # Adicionar repositório oficial do Docker
+              curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+              echo \
+                "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu \
+                $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+              
               sudo apt-get update
-              sudo apt-get install -y git
+              sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+              
+              # Adicionar usuário ao grupo docker (para não precisar de sudo)
+              sudo usermod -aG docker $USER
+              
+              # Iniciar e habilitar Docker
+              sudo systemctl start docker
+              sudo systemctl enable docker
             fi
             
-            # Mostrar versões instaladas
-            echo "Node.js: $(node -v)"
-            echo "npm: $(npm -v)"
-            echo "PM2: $(pm2 -v)"
-            echo "Git: $(git --version)"
+            # Instalar Docker Compose standalone (se não estiver instalado via plugin)
+            if ! command -v docker-compose &> /dev/null && ! docker compose version &> /dev/null; then
+              echo "Instalando Docker Compose standalone..."
+              DOCKER_COMPOSE_VERSION=$(curl -s https://api.github.com/repos/docker/compose/releases/latest | grep 'tag_name' | cut -d\" -f4)
+              sudo curl -L "https://github.com/docker/compose/releases/download/${DOCKER_COMPOSE_VERSION}/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+              sudo chmod +x /usr/local/bin/docker-compose
+            fi
+            
+            # Verificar instalações
+            echo "=== Versões Instaladas ==="
+            docker --version
+            docker compose version || docker-compose --version
+            git --version
+            
+            # Verificar se Docker está rodando
+            sudo systemctl status docker --no-pager || true
 
       - name: Deploy to GCP server
         uses: appleboy/ssh-action@v1.0.3
@@ -128,57 +134,77 @@ jobs:
             git reset --hard origin/main
             git pull origin main
             
-            # Instalar dependências
-            echo "Instalando dependências..."
-            if [ -f "package-lock.json" ]; then
-              echo "package-lock.json encontrado, usando npm ci"
-              npm ci --production=false
-            else
-              echo "package-lock.json não encontrado, usando npm install"
-              npm install --production=false
-            fi
-            
-            # Criar/atualizar arquivo .env.production ANTES do build
-            # (Next.js precisa das variáveis NEXT_PUBLIC_* no momento do build)
+            # Criar/atualizar arquivo .env para docker-compose
+            echo "Configurando variáveis de ambiente..."
             API_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001' }}"
-            echo "Configurando NEXT_PUBLIC_API_BASE_URL=$API_URL"
+            SITE_URL="${{ secrets.NEXT_PUBLIC_SITE_URL || '' }}"
             
-            if [ ! -f ".env.production" ]; then
-              echo "Criando arquivo .env.production..."
-              echo "NODE_ENV=production" > .env.production
-              echo "NEXT_PUBLIC_API_BASE_URL=$API_URL" >> .env.production
+            # Criar arquivo .env se não existir
+            if [ ! -f ".env" ]; then
+              echo "Criando arquivo .env..."
+              cat > .env << EOF
+# Variáveis de Build (NEXT_PUBLIC_* são embutidas no código durante o build)
+NEXT_PUBLIC_API_BASE_URL=${API_URL}
+NEXT_PUBLIC_SITE_URL=${SITE_URL}
+
+# Variáveis de Runtime (não NEXT_PUBLIC_*)
+NODE_ENV=production
+EOF
             else
-              echo "Atualizando arquivo .env.production..."
-              # Atualizar ou adicionar NEXT_PUBLIC_API_BASE_URL
-              if grep -q "^NEXT_PUBLIC_API_BASE_URL=" .env.production; then
-                sed -i "s|^NEXT_PUBLIC_API_BASE_URL=.*|NEXT_PUBLIC_API_BASE_URL=$API_URL|" .env.production
+              echo "Atualizando arquivo .env..."
+              # Atualizar NEXT_PUBLIC_API_BASE_URL
+              if grep -q "^NEXT_PUBLIC_API_BASE_URL=" .env; then
+                sed -i "s|^NEXT_PUBLIC_API_BASE_URL=.*|NEXT_PUBLIC_API_BASE_URL=${API_URL}|" .env
               else
-                echo "NEXT_PUBLIC_API_BASE_URL=$API_URL" >> .env.production
+                echo "NEXT_PUBLIC_API_BASE_URL=${API_URL}" >> .env
+              fi
+              
+              # Atualizar NEXT_PUBLIC_SITE_URL
+              if [ -n "${SITE_URL}" ]; then
+                if grep -q "^NEXT_PUBLIC_SITE_URL=" .env; then
+                  sed -i "s|^NEXT_PUBLIC_SITE_URL=.*|NEXT_PUBLIC_SITE_URL=${SITE_URL}|" .env
+                else
+                  echo "NEXT_PUBLIC_SITE_URL=${SITE_URL}" >> .env
+                fi
               fi
             fi
             
-            # Mostrar conteúdo do arquivo para debug
-            echo "Conteúdo do .env.production:"
-            cat .env.production
+            # Mostrar conteúdo do arquivo para debug (sem valores sensíveis)
+            echo "=== Variáveis configuradas (valores sensíveis ocultos) ==="
+            grep -E "^NEXT_PUBLIC_|^NODE_ENV=" .env | sed 's/=.*/=***/' || true
             
-            # Build da aplicação (Next.js lerá o .env.production automaticamente)
-            echo "Fazendo build da aplicação..."
-            NODE_ENV=production npm run build
+            # Parar container antigo se existir
+            echo "Parando containers antigos..."
+            docker compose down || docker-compose down || true
             
-            # Reiniciar ou iniciar aplicação com PM2
-            echo "Gerenciando aplicação com PM2..."
-            API_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001' }}"
+            # Remover imagem antiga (opcional, para forçar rebuild)
+            echo "Removendo imagem antiga..."
+            docker rmi orkestrai-ui:latest || true
             
-            if pm2 list | grep -q "orkestrai-ui"; then
-              echo "Reiniciando aplicação..."
-              pm2 restart orkestrai-ui --update-env
+            # Build e iniciar com docker-compose
+            echo "Fazendo build e iniciando container..."
+            docker compose up -d --build || docker-compose up -d --build
+            
+            # Aguardar alguns segundos para o container iniciar
+            sleep 5
+            
+            # Verificar status
+            echo "=== Status dos Containers ==="
+            docker compose ps || docker-compose ps
+            
+            # Verificar logs
+            echo "=== Últimas linhas dos logs ==="
+            docker compose logs --tail=50 || docker-compose logs --tail=50
+            
+            # Verificar saúde do container
+            echo "=== Verificando saúde do container ==="
+            if docker compose ps | grep -q "Up"; then
+              echo "✅ Container está rodando!"
             else
-              echo "Iniciando aplicação..."
-              # Iniciar com variáveis de ambiente
-              NEXT_PUBLIC_API_BASE_URL="$API_URL" pm2 start npm --name "orkestrai-ui" -- start
-              pm2 save
+              echo "❌ Container não está rodando. Verifique os logs acima."
+              exit 1
             fi
             
-            # Mostrar status
-            pm2 status
-
+            # Limpar imagens não utilizadas (opcional)
+            echo "Limpando imagens não utilizadas..."
+            docker image prune -f || true

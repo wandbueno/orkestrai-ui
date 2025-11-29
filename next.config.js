@@ -1,5 +1,7 @@
 const nextConfig = {
   reactStrictMode: false, // changed this to false
+  // Habilitar output standalone para Docker
+  output: 'standalone',
   // Allow cross-origin requests from IP addresses in development
   allowedDevOrigins: [
     '192.168.1.6:3000',
