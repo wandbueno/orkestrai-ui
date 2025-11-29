@@ -216,73 +216,74 @@ jobs:
             echo "=== Verificando Docker ==="
             
             # Verificar se usuário está no grupo docker
-            if groups | grep -q docker; then
-              echo "Usuário está no grupo docker"
-              # Ativar grupo docker sem precisar de logout
-              newgrp docker << EOF
-              # Verificar se docker está disponível
+            if groups | grep -q docker || getent group docker | grep -q "$USER"; then
+              echo "✅ Usuário está no grupo docker"
+              # Tentar usar docker diretamente (pode precisar de logout/login para funcionar)
+              # Mas vamos tentar mesmo assim
               if command -v docker &> /dev/null; then
-                DOCKER_CMD="docker"
-                if docker compose version &> /dev/null 2>&1; then
-                  DOCKER_COMPOSE_CMD="docker compose"
-                elif command -v docker-compose &> /dev/null; then
-                  DOCKER_COMPOSE_CMD="docker-compose"
+                # Testar se docker funciona sem sudo
+                if docker --version &> /dev/null 2>&1; then
+                  DOCKER_CMD="docker"
+                  echo "✅ Docker funciona sem sudo"
                 else
-                  DOCKER_COMPOSE_CMD="docker compose"
+                  # Docker instalado mas precisa de permissões
+                  echo "⚠️ Docker instalado mas precisa ativar grupo (tentando com sg)"
+                  DOCKER_CMD="sg docker -c 'docker'"
                 fi
               else
-                echo "Docker não encontrado no PATH"
-                exit 1
-              fi
-              
-              echo "Docker disponível: \$(docker --version)"
-              echo "Docker Compose disponível: \$(docker compose version 2>/dev/null || docker-compose --version 2>/dev/null || echo 'usando docker compose')"
-EOF
-              # Após newgrp, usar docker diretamente
-              DOCKER_CMD="docker"
-              if docker compose version &> /dev/null 2>&1; then
-                DOCKER_COMPOSE_CMD="docker compose"
-              elif command -v docker-compose &> /dev/null; then
-                DOCKER_COMPOSE_CMD="docker-compose"
-              else
-                DOCKER_COMPOSE_CMD="docker compose"
-              fi
-            else
-              echo "Usuário não está no grupo docker, verificando Docker no sistema..."
-              # Tentar encontrar docker no sistema
-              if command -v docker &> /dev/null; then
-                DOCKER_CMD="docker"
-                DOCKER_COMPOSE_CMD="docker compose"
-              elif [ -f /usr/bin/docker ]; then
-                DOCKER_CMD="/usr/bin/docker"
-                DOCKER_COMPOSE_CMD="/usr/bin/docker compose"
-              else
-                echo "❌ Erro: Docker não está instalado ou não está acessível"
-                echo "Verificando instalação do Docker..."
-                if [ -f /var/run/docker.sock ]; then
-                  echo "Docker socket encontrado, mas comando não está no PATH"
-                  echo "Tentando usar docker via socket..."
-                  DOCKER_CMD="docker"
-                  DOCKER_COMPOSE_CMD="docker compose"
+                # Docker não está no PATH, tentar caminho padrão
+                if [ -f /usr/bin/docker ]; then
+                  if /usr/bin/docker --version &> /dev/null 2>&1; then
+                    DOCKER_CMD="/usr/bin/docker"
+                  else
+                    DOCKER_CMD="sg docker -c '/usr/bin/docker'"
+                  fi
                 else
-                  echo "Docker não está instalado. Execute o step 'Setup server dependencies' primeiro."
+                  echo "❌ Docker não encontrado no sistema"
                   exit 1
                 fi
               fi
+            else
+              echo "⚠️ Usuário não está no grupo docker"
+              # Tentar encontrar docker mesmo assim
+              if command -v docker &> /dev/null; then
+                DOCKER_CMD="docker"
+              elif [ -f /usr/bin/docker ]; then
+                DOCKER_CMD="/usr/bin/docker"
+              else
+                echo "❌ Docker não está instalado"
+                exit 1
+              fi
+            fi
+            
+            # Verificar docker compose
+            if $DOCKER_CMD compose version &> /dev/null 2>&1; then
+              DOCKER_COMPOSE_CMD="$DOCKER_CMD compose"
+            elif command -v docker-compose &> /dev/null; then
+              DOCKER_COMPOSE_CMD="docker-compose"
+            else
+              DOCKER_COMPOSE_CMD="$DOCKER_CMD compose"
             fi
             
             # Verificar se docker funciona
-            if ! $DOCKER_CMD --version &> /dev/null; then
+            if ! $DOCKER_CMD --version &> /dev/null 2>&1; then
               echo "❌ Erro: Não foi possível executar Docker"
-              echo "Verifique se o Docker está instalado e se o usuário está no grupo docker"
+              echo "Grupos do usuário: $(groups)"
+              echo "Usuários no grupo docker: $(getent group docker | cut -d: -f4)"
+              echo "Tentando verificar instalação do Docker..."
+              if [ -f /var/run/docker.sock ]; then
+                echo "Docker socket existe, mas sem permissão de acesso"
+                echo "Execute: sudo chmod 666 /var/run/docker.sock (temporário)"
+                echo "Ou faça logout/login após adicionar ao grupo docker"
+              fi
               exit 1
             fi
             
-            echo "Docker disponível: $($DOCKER_CMD --version)"
+            echo "✅ Docker disponível: $($DOCKER_CMD --version 2>&1)"
             if $DOCKER_COMPOSE_CMD version &> /dev/null 2>&1; then
-              echo "Docker Compose disponível: $($DOCKER_COMPOSE_CMD version)"
+              echo "✅ Docker Compose disponível: $($DOCKER_COMPOSE_CMD version 2>&1 | head -1)"
             else
-              echo "Docker Compose: usando docker compose plugin"
+              echo "⚠️ Docker Compose: usando docker compose plugin"
             fi
             
             # Parar container antigo se existir
