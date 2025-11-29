@@ -101,6 +101,12 @@ jobs:
               # Iniciar e habilitar Docker
               sudo systemctl start docker
               sudo systemctl enable docker
+              
+              # Aguardar Docker iniciar
+              sleep 2
+              
+              # Verificar se Docker está funcionando
+              sudo docker --version || echo "Aviso: Docker pode precisar de logout/login para funcionar sem sudo"
             fi
             
             # Instalar Docker Compose standalone (se não estiver instalado via plugin)
@@ -196,32 +202,65 @@ jobs:
             echo "=== Variáveis configuradas (valores sensíveis ocultos) ==="
             grep -E "^NEXT_PUBLIC_|^NODE_ENV=" .env | sed 's/=.*/=***/' || true
             
+            # Verificar e garantir que Docker está disponível
+            echo "=== Verificando Docker ==="
+            if ! command -v docker &> /dev/null; then
+              echo "Docker não encontrado no PATH, tentando com sudo..."
+              DOCKER_CMD="sudo docker"
+              DOCKER_COMPOSE_CMD="sudo docker compose"
+            else
+              DOCKER_CMD="docker"
+              # Verificar se docker compose está disponível
+              if docker compose version &> /dev/null; then
+                DOCKER_COMPOSE_CMD="docker compose"
+              elif command -v docker-compose &> /dev/null; then
+                DOCKER_COMPOSE_CMD="docker-compose"
+              else
+                DOCKER_COMPOSE_CMD="sudo docker-compose"
+              fi
+            fi
+            
+            # Verificar se consegue executar docker
+            if ! $DOCKER_CMD --version &> /dev/null; then
+              echo "❌ Erro: Docker não está disponível. Verifique a instalação."
+              echo "Tentando instalar Docker..."
+              curl -fsSL https://get.docker.com -o get-docker.sh
+              sudo sh get-docker.sh
+              sudo usermod -aG docker $USER
+              # Após instalar, pode precisar usar sudo
+              DOCKER_CMD="sudo docker"
+              DOCKER_COMPOSE_CMD="sudo docker compose"
+            fi
+            
+            echo "Docker disponível: $($DOCKER_CMD --version)"
+            echo "Docker Compose disponível: $($DOCKER_COMPOSE_CMD version 2>/dev/null || echo 'usando docker-compose standalone')"
+            
             # Parar container antigo se existir
             echo "Parando containers antigos..."
-            docker compose down || docker-compose down || true
+            $DOCKER_COMPOSE_CMD down || true
             
             # Remover imagem antiga (opcional, para forçar rebuild)
             echo "Removendo imagem antiga..."
-            docker rmi orkestrai-ui:latest || true
+            $DOCKER_CMD rmi orkestrai-ui:latest || true
             
             # Build e iniciar com docker-compose
             echo "Fazendo build e iniciando container..."
-            docker compose up -d --build || docker-compose up -d --build
+            $DOCKER_COMPOSE_CMD up -d --build
             
             # Aguardar alguns segundos para o container iniciar
             sleep 5
             
             # Verificar status
             echo "=== Status dos Containers ==="
-            docker compose ps || docker-compose ps
+            $DOCKER_COMPOSE_CMD ps || $DOCKER_CMD ps
             
             # Verificar logs
             echo "=== Últimas linhas dos logs ==="
-            docker compose logs --tail=50 || docker-compose logs --tail=50
+            $DOCKER_COMPOSE_CMD logs --tail=50 || $DOCKER_CMD logs --tail=50 orkestrai-ui || true
             
             # Verificar saúde do container
             echo "=== Verificando saúde do container ==="
-            if docker compose ps | grep -q "Up"; then
+            if $DOCKER_COMPOSE_CMD ps 2>/dev/null | grep -q "Up" || $DOCKER_CMD ps 2>/dev/null | grep -q "orkestrai-ui"; then
               echo "✅ Container está rodando!"
             else
               echo "❌ Container não está rodando. Verifique os logs acima."
@@ -230,4 +269,4 @@ jobs:
             
             # Limpar imagens não utilizadas (opcional)
             echo "Limpando imagens não utilizadas..."
-            docker image prune -f || true
+            $DOCKER_CMD image prune -f || true
