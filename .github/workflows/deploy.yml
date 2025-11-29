@@ -142,14 +142,14 @@ jobs:
             # Criar arquivo .env se não existir
             if [ ! -f ".env" ]; then
               echo "Criando arquivo .env..."
-              cat > .env << EOF
-# Variáveis de Build (NEXT_PUBLIC_* são embutidas no código durante o build)
-NEXT_PUBLIC_API_BASE_URL=${API_URL}
-NEXT_PUBLIC_SITE_URL=${SITE_URL}
-
-# Variáveis de Runtime (não NEXT_PUBLIC_*)
-NODE_ENV=production
-EOF
+              {
+                echo "# Variáveis de Build (NEXT_PUBLIC_* são embutidas no código durante o build)"
+                echo "NEXT_PUBLIC_API_BASE_URL=${API_URL}"
+                echo "NEXT_PUBLIC_SITE_URL=${SITE_URL}"
+                echo ""
+                echo "# Variáveis de Runtime (não NEXT_PUBLIC_*)"
+                echo "NODE_ENV=production"
+              } > .env
             else
               echo "Atualizando arquivo .env..."
               # Atualizar NEXT_PUBLIC_API_BASE_URL
