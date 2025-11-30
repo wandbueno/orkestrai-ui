@@ -142,13 +142,26 @@ jobs:
             DEPLOY_PATH="${{ secrets.GCP_DEPLOY_PATH || '/var/www/orkestrai-ui' }}"
             
             # Criar diretório se não existir
+            # Tentar criar sem sudo primeiro (se for em diretório home)
             if [ ! -d "$DEPLOY_PATH" ]; then
               echo "Criando diretório de deploy: $DEPLOY_PATH"
-              sudo mkdir -p "$DEPLOY_PATH"
-              sudo chown -R $USER:$USER "$DEPLOY_PATH"
+              # Tentar criar sem sudo primeiro
+              mkdir -p "$DEPLOY_PATH" 2>/dev/null || {
+                # Se falhar, tentar com sudo (pode precisar de senha)
+                echo "Tentando criar com sudo..."
+                sudo mkdir -p "$DEPLOY_PATH" 2>/dev/null || {
+                  # Se ainda falhar, usar diretório home do usuário
+                  echo "⚠️ Não foi possível criar $DEPLOY_PATH, usando diretório home"
+                  DEPLOY_PATH="$HOME/orkestrai-ui"
+                  mkdir -p "$DEPLOY_PATH"
+                }
+              }
+              # Tentar ajustar permissões (pode falhar se não tiver sudo)
+              sudo chown -R $USER:$USER "$DEPLOY_PATH" 2>/dev/null || chown -R $USER:$USER "$DEPLOY_PATH" 2>/dev/null || true
             fi
             
             cd "$DEPLOY_PATH"
+            echo "Diretório de deploy: $(pwd)"
             
             # Clonar repositório se não existir
             if [ ! -d ".git" ]; then
@@ -165,9 +178,14 @@ jobs:
             echo "Atualizando código..."
             # Verificar se git está disponível
             if ! command -v git &> /dev/null; then
-              echo "Git não encontrado, instalando..."
-              sudo apt-get update
-              sudo apt-get install -y git
+              echo "❌ Git não encontrado. Git deve ser instalado no step 'Setup server dependencies'"
+              echo "Verificando se git está em outro local..."
+              if [ -f /usr/bin/git ]; then
+                export PATH="/usr/bin:$PATH"
+              else
+                echo "Erro: Git não está instalado. Execute o step 'Setup server dependencies' primeiro."
+                exit 1
+              fi
             fi
             git fetch origin
             git reset --hard origin/main
@@ -218,7 +236,14 @@ jobs:
             # Verificar se docker está instalado
             if ! command -v docker &> /dev/null && [ ! -f /usr/bin/docker ]; then
               echo "❌ Docker não está instalado"
-              exit 1
+              echo "Docker deve ser instalado no step 'Setup server dependencies'"
+              echo "Verificando se Docker está em outro local..."
+              if [ -f /usr/bin/docker ]; then
+                export PATH="/usr/bin:$PATH"
+              else
+                echo "Erro: Docker não está instalado. Execute o step 'Setup server dependencies' primeiro."
+                exit 1
+              fi
             fi
             
             # Verificar se usuário está no grupo docker
