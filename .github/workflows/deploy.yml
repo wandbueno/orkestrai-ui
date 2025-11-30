@@ -70,6 +70,8 @@ jobs:
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           debug: true
+          timeout: 15m
+          command_timeout: 15m
           script: |
             # Atualizar sistema
             sudo apt-get update
@@ -138,6 +140,8 @@ jobs:
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           debug: true
+          timeout: 30m
+          command_timeout: 30m
           script: |
             DEPLOY_PATH="${{ secrets.GCP_DEPLOY_PATH || '/var/www/orkestrai-ui' }}"
             
