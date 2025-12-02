@@ -982,8 +982,8 @@ export default function Chat(props: Props) {
         {/* Model Selector - Fixed at top */}
         <div className={`fixed top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 ${
           isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
-        } left-0 right-0`}>
-          <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
+        } left-0 right-0 px-4`}>
+          <div className="mx-auto flex max-w-4xl items-center justify-center py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1272,10 +1272,10 @@ export default function Chat(props: Props) {
           messages.some(msg => msg.role === 'user') 
             ? `fixed bottom-0 ${
                 isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
-              } left-0 right-0 z-50` 
-            : 'relative'
+              } left-0 right-0 z-50 px-4` 
+            : 'relative px-4'
         } bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 w-full max-w-full overflow-hidden`}>
-          <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
+          <div className="mx-auto max-w-4xl py-4 md:py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
               {/* Attach File Button */}
               <input
