@@ -14,9 +14,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { apiClient, ChatRequest, ChatResponse, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useMounted } from '@/hooks/use-mounted';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { SidebarCollapsedContext } from '@/contexts/layout';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { 
@@ -142,6 +143,8 @@ export default function Chat(props: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const mounted = useMounted();
+  const sidebarContext = useContext(SidebarCollapsedContext);
+  const isSidebarCollapsed = sidebarContext?.isCollapsed ?? false;
   // Input States
   const [inputMessage, setInputMessage] = useState<string>('');
   // Messages history
@@ -977,7 +980,9 @@ export default function Chat(props: Props) {
     >
       <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full relative">
         {/* Model Selector - Fixed at top */}
-        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0">
+        <div className={`fixed top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 left-2.5 right-2.5 ${
+          isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
+        } xl:right-2.5`}>
           <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
@@ -1265,9 +1270,11 @@ export default function Chat(props: Props) {
         {/* Input Bar - Fixed at bottom - Grok Style */}
         <div className={`${
           messages.some(msg => msg.role === 'user') 
-            ? 'sticky bottom-0 md:sticky' 
-            : 'sticky bottom-0 md:relative'
-        } bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 flex-shrink-0 w-full max-w-full overflow-hidden`}>
+            ? `fixed bottom-0 left-2.5 right-2.5 ${
+                isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
+              } xl:right-2.5 z-50` 
+            : 'relative'
+        } bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 w-full max-w-full overflow-hidden`}>
           <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
               {/* Attach File Button */}
