@@ -980,9 +980,9 @@ export default function Chat(props: Props) {
     >
       <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full relative">
         {/* Model Selector - Fixed at top */}
-        <div className={`fixed top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 left-2.5 right-2.5 ${
+        <div className={`fixed top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 ${
           isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
-        } xl:right-2.5`}>
+        } left-0 right-0`}>
           <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
@@ -1270,9 +1270,9 @@ export default function Chat(props: Props) {
         {/* Input Bar - Fixed at bottom - Grok Style */}
         <div className={`${
           messages.some(msg => msg.role === 'user') 
-            ? `fixed bottom-0 left-2.5 right-2.5 ${
+            ? `fixed bottom-0 ${
                 isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
-              } xl:right-2.5 z-50` 
+              } left-0 right-0 z-50` 
             : 'relative'
         } bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 w-full max-w-full overflow-hidden`}>
           <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
