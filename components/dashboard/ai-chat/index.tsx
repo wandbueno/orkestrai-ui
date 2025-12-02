@@ -14,10 +14,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { apiClient, ChatRequest, ChatResponse, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { useState, useEffect, useRef, useCallback, useContext } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useMounted } from '@/hooks/use-mounted';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { SidebarCollapsedContext } from '@/contexts/layout';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { 
@@ -143,8 +142,6 @@ export default function Chat(props: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const mounted = useMounted();
-  const sidebarContext = useContext(SidebarCollapsedContext);
-  const isSidebarCollapsed = sidebarContext?.isCollapsed ?? false;
   // Input States
   const [inputMessage, setInputMessage] = useState<string>('');
   // Messages history
@@ -978,12 +975,10 @@ export default function Chat(props: Props) {
       title="orkestrAI"
       description="Chat with AI agents"
     >
-      <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full relative">
+      <div className="flex h-full w-full flex-col">
         {/* Model Selector - Fixed at top */}
-        <div className={`fixed top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 ${
-          isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
-        } left-0 right-0 px-4`}>
-          <div className="mx-auto flex max-w-4xl items-center justify-center py-3">
+        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0">
+          <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1097,9 +1092,7 @@ export default function Chat(props: Props) {
         )}
 
         {/* Messages Area */}
-        <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-8 hide-scrollbar-mobile ${
-          messages.some(msg => msg.role === 'user') ? 'pb-24 md:pb-24' : 'pb-24 md:pb-8'
-        }`}>
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-8 hide-scrollbar-mobile">
           {loadingHistory && (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
@@ -1224,9 +1217,7 @@ export default function Chat(props: Props) {
             </div>
           ) : (
             /* Messages List */
-            <div className={`mx-auto max-w-4xl space-y-6 ${
-              messages.some(msg => msg.role === 'user') ? 'pb-24 md:pb-24' : 'pb-24 md:pb-0'
-            }`}>
+            <div className="mx-auto max-w-4xl space-y-6">
               {messages.map((msg, idx) => (
                 <div
                   key={idx}
@@ -1268,14 +1259,8 @@ export default function Chat(props: Props) {
         </div>
 
         {/* Input Bar - Fixed at bottom - Grok Style */}
-        <div className={`${
-          messages.some(msg => msg.role === 'user') 
-            ? `fixed bottom-0 ${
-                isSidebarCollapsed ? 'xl:left-[88px]' : 'xl:left-[328px]'
-              } left-0 right-0 z-50 px-4` 
-            : 'relative px-4'
-        } bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 w-full max-w-full overflow-hidden`}>
-          <div className="mx-auto max-w-4xl py-4 md:py-4 pb-safe md:pb-4 w-full">
+        <div className="fixed bottom-0 left-0 right-0 md:relative bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 md:z-auto flex-shrink-0 w-full max-w-full overflow-hidden">
+          <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
               {/* Attach File Button */}
               <input
