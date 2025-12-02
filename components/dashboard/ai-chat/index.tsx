@@ -975,9 +975,9 @@ export default function Chat(props: Props) {
       title="orkestrAI"
       description="Chat with AI agents"
     >
-      <div className="flex h-full w-full flex-col">
+      <div className="flex h-full w-full flex-col overflow-hidden">
         {/* Model Selector - Fixed at top */}
-        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0">
+        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 border-b border-zinc-200 dark:border-zinc-800">
           <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
