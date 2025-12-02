@@ -975,7 +975,7 @@ export default function Chat(props: Props) {
       title="orkestrAI"
       description="Chat with AI agents"
     >
-      <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
+      <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full relative">
         {/* Model Selector - Fixed at top */}
         <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0">
           <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
@@ -1265,8 +1265,8 @@ export default function Chat(props: Props) {
         {/* Input Bar - Fixed at bottom - Grok Style */}
         <div className={`${
           messages.some(msg => msg.role === 'user') 
-            ? 'fixed bottom-0 left-0 right-0 md:fixed' 
-            : 'fixed bottom-0 left-0 right-0 md:relative'
+            ? 'sticky bottom-0 md:sticky' 
+            : 'sticky bottom-0 md:relative'
         } bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 flex-shrink-0 w-full max-w-full overflow-hidden`}>
           <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
