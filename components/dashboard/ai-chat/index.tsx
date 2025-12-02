@@ -976,9 +976,11 @@ export default function Chat(props: Props) {
       description="Chat with AI agents"
     >
       <div className="flex h-full w-full flex-col overflow-hidden">
-        {/* Model Selector - Fixed at top */}
-        <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 flex-shrink-0 border-b border-zinc-200 dark:border-zinc-800">
-          <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
+        {/* Messages Area with Model Selector inside */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile relative">
+          {/* Model Selector - Fixed at top of scrollable area */}
+          <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
             <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1039,60 +1041,60 @@ export default function Chat(props: Props) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </div>
+          </div>
 
-        {/* Token Limit Banner */}
-        {tokenLimitReached && (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border-b border-yellow-200 dark:border-yellow-800">
-            <div className="mx-auto max-w-4xl px-4 py-3">
-              <div className="flex items-center gap-3">
-                <HiExclamationTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">
-                    Limite de tokens atingido
-                  </p>
-                  <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-0.5">
-                    {tokenLimitInfo ? (
-                      <>
-                        Você usou {tokenLimitInfo.tokens_used?.toLocaleString() || 0} de {tokenLimitInfo.tokens_limit?.toLocaleString() || 0} tokens do plano {tokenLimitInfo.plan || 'free'}.
-                      </>
-                    ) : (
-                      <>Você atingiu o limite mensal de tokens do seu plano.</>
-                    )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => router.push('/settings?tab=tokens')}
-                    variant="ghost"
-                    className="h-8 text-xs text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
-                  >
-                    Ver Detalhes
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => router.push('/settings?tab=payment')}
-                    className="h-8 text-xs bg-yellow-600 hover:bg-yellow-700 text-white"
-                  >
-                    Fazer Upgrade
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setTokenLimitReached(false)}
-                    className="h-8 w-8 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
-                  >
-                    <HiXMark className="h-4 w-4" />
-                  </Button>
+          {/* Token Limit Banner */}
+          {tokenLimitReached && (
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 border-b border-yellow-200 dark:border-yellow-800 sticky top-[57px] z-40">
+              <div className="mx-auto max-w-4xl px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <HiExclamationTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">
+                      Limite de tokens atingido
+                    </p>
+                    <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-0.5">
+                      {tokenLimitInfo ? (
+                        <>
+                          Você usou {tokenLimitInfo.tokens_used?.toLocaleString() || 0} de {tokenLimitInfo.tokens_limit?.toLocaleString() || 0} tokens do plano {tokenLimitInfo.plan || 'free'}.
+                        </>
+                      ) : (
+                        <>Você atingiu o limite mensal de tokens do seu plano.</>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => router.push('/settings?tab=tokens')}
+                      variant="ghost"
+                      className="h-8 text-xs text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
+                    >
+                      Ver Detalhes
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => router.push('/settings?tab=payment')}
+                      className="h-8 text-xs bg-yellow-600 hover:bg-yellow-700 text-white"
+                    >
+                      Fazer Upgrade
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setTokenLimitReached(false)}
+                      className="h-8 w-8 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
+                    >
+                      <HiXMark className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Messages Area */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-8 hide-scrollbar-mobile">
+          {/* Messages Content */}
+          <div className="px-4 py-8">
           {loadingHistory && (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
@@ -1256,6 +1258,7 @@ export default function Chat(props: Props) {
               <div ref={messagesEndRef} />
             </div>
           )}
+          </div>
         </div>
 
         {/* Input Bar - Fixed at bottom - Grok Style */}
