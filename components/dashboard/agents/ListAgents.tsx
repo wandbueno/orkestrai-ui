@@ -157,7 +157,7 @@ export default function ListAgents(props: Props) {
       }
 
       const agentsData = await apiClient.get<Agent[]>(
-        `/api/agents?limit=${AGENTS_PER_PAGE}&offset=${currentOffset}`
+        `/api/agents?limit=${AGENTS_PER_PAGE}&offset=${currentOffset}&is_public=false`
       );
 
       if (reset) {
