@@ -28,7 +28,6 @@ import {
   HiStar,
   HiArrowUp,
   HiXCircle,
-  HiExclamationTriangle
 } from 'react-icons/hi2';
 import { HiOutlineNewspaper } from 'react-icons/hi';
 import * as LucideIcons from 'lucide-react';
@@ -248,10 +247,6 @@ export default function Chat(props: Props) {
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Token limit state
-  const [tokenLimitReached, setTokenLimitReached] = useState<boolean>(false);
-  const [tokenLimitInfo, setTokenLimitInfo] = useState<any>(null);
 
   // File handling functions
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -628,13 +623,6 @@ export default function Chat(props: Props) {
               if (errorData.type === 'error') {
                 // Handle token limit error specially
                 if (errorData.code === 'token_limit') {
-                  setTokenLimitReached(true);
-                  setTokenLimitInfo({
-                    tokens_used: errorData.tokens_used,
-                    tokens_limit: errorData.tokens_limit,
-                    plan: errorData.plan,
-                  });
-                  
                   toast.error('Limite de tokens atingido', {
                     description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
                     action: {
@@ -727,24 +715,6 @@ export default function Chat(props: Props) {
         (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
 
       if (isTokenError) {
-        // Extract token info if available
-        let tokenInfo = null;
-        try {
-          if (error.detail && typeof error.detail === 'object') {
-            tokenInfo = error.detail;
-          } else if (error.message?.includes('{')) {
-            const jsonMatch = error.message.match(/\{[^}]+\}/);
-            if (jsonMatch) {
-              tokenInfo = JSON.parse(jsonMatch[0]);
-            }
-          }
-        } catch (e) {
-          // Ignore parse errors
-        }
-
-        setTokenLimitReached(true);
-        setTokenLimitInfo(tokenInfo);
-
         // Show toast with action button
         toast.error('Limite de tokens atingido', {
           description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
@@ -1097,58 +1067,6 @@ export default function Chat(props: Props) {
       description="Chat with AI agents"
     >
       <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
-        {/* Token Limit Banner */}
-        {tokenLimitReached && (
-          <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border-b border-amber-200 dark:border-amber-700/50 shadow-sm">
-            <div className="mx-auto max-w-4xl px-4 py-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
-                  <HiExclamationTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-                    Limite de tokens atingido
-                  </p>
-                  <p className="text-xs text-amber-700 dark:text-amber-300/80 mt-0.5">
-                    {tokenLimitInfo ? (
-                      <>
-                        Você usou <span className="font-medium">{tokenLimitInfo.tokens_used?.toLocaleString() || 0}</span> de <span className="font-medium">{tokenLimitInfo.tokens_limit?.toLocaleString() || 0}</span> tokens do plano <span className="font-medium capitalize">{tokenLimitInfo.plan || 'free'}</span>.
-                      </>
-                    ) : (
-                      <>Você atingiu o limite mensal de tokens do seu plano.</>
-                    )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => router.push('/settings?tab=tokens')}
-                    variant="ghost"
-                    className="h-8 text-xs text-amber-700 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 hover:text-amber-900 dark:hover:text-amber-100"
-                  >
-                    Ver Detalhes
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => router.push('/settings?tab=payment')}
-                    className="h-8 text-xs bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white border-0 shadow-sm"
-                  >
-                    Fazer Upgrade
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setTokenLimitReached(false)}
-                    className="h-8 w-8 text-amber-600 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 hover:text-amber-800 dark:hover:text-amber-100"
-                  >
-                    <HiXMark className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Messages Area - with bottom padding to account for fixed input bar */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile pb-40">
           {loadingHistory && (
