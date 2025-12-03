@@ -4,25 +4,16 @@
 import MessageBoxChat from '@/components/MessageBoxChat';
 import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import Image from 'next/image';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { apiClient, ChatRequest, ChatResponse, ConversationHistory } from '@/lib/apiClient';
+import { apiClient, ChatRequest, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useMounted } from '@/hooks/use-mounted';
 import { useSearchParams, useRouter } from 'next/navigation';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { 
-  HiPaperClip, 
-  HiLightBulb, 
-  HiChevronDown,
+import { SidebarCollapsedContext } from '@/contexts/layout';
+import { useModel } from '@/contexts/ModelContext';
+import {
+  HiPaperClip,
   HiMicrophone,
   HiSparkles,
   HiSparkles as HiSparklesSolid,
@@ -64,12 +55,12 @@ interface ModelOption {
 function formatModelName(modelId: string): string {
   // Remove provider prefix if present (e.g., "gemini/gemini-2.5-flash" -> "gemini-2.5-flash")
   const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
-  
+
   // Special handling for Gemini 3 Pro models
   if (modelName === 'gemini-3-pro-preview') {
     return 'Gemini 3 Pro (Preview)';
   }
-  
+
   // Convert to title case and replace hyphens with spaces
   return modelName
     .split('-')
@@ -105,7 +96,7 @@ function getProviderKey(modelId: string): string {
 // Provider Logo Component using actual SVG files
 const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: string; className?: string }) => {
   const normalizedKey = providerKey.toLowerCase();
-  
+
   // Extract size from className (default to 16)
   const sizeMatch = className.match(/h-(\d+)/);
   const size = sizeMatch ? parseInt(sizeMatch[1]) * 4 : 16; // Tailwind: h-4 = 16px
@@ -133,7 +124,7 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
       />
     );
   }
-  
+
   // Default icon for other providers
   return <HiSparklesSolid className={className} />;
 };
@@ -142,34 +133,95 @@ export default function Chat(props: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const mounted = useMounted();
+  const sidebarContext = useContext(SidebarCollapsedContext);
+  
+  // Get isCollapsed from context, with localStorage fallback
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    }
+  }, []);
+  
+  // Listen for localStorage changes (when sidebar is toggled)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    };
+    
+    // Also listen for custom event from sidebar
+    const handleSidebarToggle = () => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('sidebarToggle', handleSidebarToggle);
+    
+    // Poll localStorage every 100ms as a fallback
+    const interval = setInterval(() => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      const newValue = saved === 'true';
+      if (newValue !== localIsCollapsed) {
+        setLocalIsCollapsed(newValue);
+      }
+    }, 100);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('sidebarToggle', handleSidebarToggle);
+      clearInterval(interval);
+    };
+  }, [localIsCollapsed]);
+  
+  // Use context value if available, otherwise use local state
+  const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
+
+  // Check if there's an active session (URL has session param)
+  const hasActiveSession = !!searchParams?.get('session');
+  
+  // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
+  const [isXlScreen, setIsXlScreen] = useState(false);
+  
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsXlScreen(window.innerWidth >= 1280);
+    };
+    
+    // Check on mount
+    checkScreenSize();
+    
+    // Listen for resize
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
+
+  // Use model from context (shared with navbar)
+  const { model } = useModel();
+  
   // Input States
   const [inputMessage, setInputMessage] = useState<string>('');
   // Messages history
   const [messages, setMessages] = useState<Message[]>([]);
-  // Model selection
-  const [model, setModel] = useState<string>('');
   // Loading state
   const [loading, setLoading] = useState<boolean>(false);
   // Session ID for conversation continuity
   const [sessionId, setSessionId] = useState<string | null>(null);
-  // Model dropdown open state
-  const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
-  // Available models loaded from backend
-  const [models, setModels] = useState<ModelOption[]>([]);
-  // Loading models state
-  const [loadingModels, setLoadingModels] = useState<boolean>(true);
   // Loading session history state
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
   // Input ref for focus
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  
+
   // Container ref for files and textarea
   const inputContainerRef = useRef<HTMLDivElement>(null);
-  
+
   // Auto-resize textarea and container
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInputMessage(e.target.value);
-    
+
     // Auto-resize textarea
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
@@ -192,40 +244,40 @@ export default function Chat(props: Props) {
   const [recordingDuration, setRecordingDuration] = useState<number>(0);
   // Flag to track if recording was canceled
   const isCanceledRef = useRef<boolean>(false);
-  
+
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Token limit state
   const [tokenLimitReached, setTokenLimitReached] = useState<boolean>(false);
   const [tokenLimitInfo, setTokenLimitInfo] = useState<any>(null);
-  
+
   // File handling functions
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    
+
     // Limit to 5 files total
     const remainingSlots = 5 - selectedFiles.length;
     if (remainingSlots <= 0) {
       alert('Você pode anexar no máximo 5 arquivos');
       return;
     }
-    
+
     const filesToAdd = files.slice(0, remainingSlots);
     setSelectedFiles(prev => [...prev, ...filesToAdd]);
-    
+
     // Reset input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
-  
+
   const handleRemoveFile = (index: number) => {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
-  
+
   // Update container height when files change
   useEffect(() => {
     if (inputRef.current && inputContainerRef.current) {
@@ -235,7 +287,7 @@ export default function Chat(props: Props) {
       inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 200)}px`;
     }
   }, [selectedFiles]);
-  
+
   // Agents state
   interface Agent {
     id: number;
@@ -245,7 +297,7 @@ export default function Chat(props: Props) {
     model?: string;
     icon?: string | null;
   }
-  
+
   // Helper function to get agent icon component
   const getAgentIcon = (iconName: string | null | undefined) => {
     if (!iconName || typeof iconName !== 'string') {
@@ -274,12 +326,10 @@ export default function Chat(props: Props) {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loadingAgents, setLoadingAgents] = useState<boolean>(false);
 
-  const currentModel = models.find(m => m.id === model) || models[0];
-  
   // Load user agents (favorites only)
   const loadAgents = useCallback(async () => {
     if (!getToken()) return;
-    
+
     try {
       setLoadingAgents(true);
       // Fetch more agents to ensure we get 3 favorites
@@ -293,7 +343,7 @@ export default function Chat(props: Props) {
       setLoadingAgents(false);
     }
   }, []);
-  
+
   // Load agents on mount
   useEffect(() => {
     if (mounted && getToken()) {
@@ -305,6 +355,12 @@ export default function Chat(props: Props) {
   useEffect(() => {
     const sessionParam = searchParams?.get('session');
     if (sessionParam && getToken()) {
+      // Skip loading if we already have this session loaded with messages
+      // This prevents clearing messages when redirecting after sending the first message
+      if (sessionId === sessionParam && messages.length > 0) {
+        return;
+      }
+      // Load history for new/different session
       loadSessionHistory(sessionParam);
     } else {
       // Clear messages and session when no session param (new chat)
@@ -343,11 +399,10 @@ export default function Chat(props: Props) {
     }
   };
 
-  // Sync token and load models on mount
+  // Sync token on mount (models are now loaded via ModelContext)
   useEffect(() => {
-    const syncTokenAndLoadModels = async () => {
+    const syncToken = async () => {
       try {
-        // Sync token from server cookie to localStorage
         const tokenResponse = await fetch('/api/auth/token');
         if (tokenResponse.ok) {
           const { token } = await tokenResponse.json();
@@ -355,66 +410,20 @@ export default function Chat(props: Props) {
             apiClient.setToken(token);
           }
         }
-
-        // Load models from backend
-        setLoadingModels(true);
-        const response = await apiClient.get<{ providers: Record<string, string[]> }>('/api/models');
-        
-        if (response && response.providers) {
-          const modelList: ModelOption[] = [];
-          
-          // Flatten providers into a single list
-          Object.entries(response.providers).forEach(([providerKey, modelIds]) => {
-            modelIds.forEach((modelId) => {
-              modelList.push({
-                id: modelId,
-                name: formatModelName(modelId),
-                provider: getProviderName(modelId),
-              });
-            });
-          });
-          
-          // Sort by provider, then by name
-          modelList.sort((a, b) => {
-            if (a.provider !== b.provider) {
-              return a.provider.localeCompare(b.provider);
-            }
-            return a.name.localeCompare(b.name);
-          });
-          
-          setModels(modelList);
-          
-          // Set default model to first one if not set
-          if (!model && modelList.length > 0) {
-            setModel(modelList[0].id);
-          }
-        }
-      } catch (error: any) {
-        // Fallback to default models if API fails
-        const defaultModels: ModelOption[] = [
-          { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI' },
-          { id: 'gpt-4o', name: 'GPT-4o', provider: 'OpenAI' },
-          { id: 'gemini/gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'Google' },
-        ];
-        setModels(defaultModels);
-        if (!model) {
-          setModel(defaultModels[0].id);
-        }
-      } finally {
-        setLoadingModels(false);
+      } catch (error) {
+        console.error('Error syncing token:', error);
       }
     };
-    
-    syncTokenAndLoadModels();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only run once on mount
+
+    syncToken();
+  }, []);
 
   // Chat handler with optional text parameter (for voice recognition)
   // Memoized with useCallback to ensure it has access to latest state values
   const handleSendMessageWithText = useCallback(async (textToSend?: string) => {
     const messageText = textToSend || inputMessage;
-    
-    
+
+
     if (!messageText || !messageText.trim()) {
       return;
     }
@@ -435,10 +444,10 @@ export default function Chat(props: Props) {
     const currentInput = messageText;
     setInputMessage('');
     setLoading(true);
-    
+
     // Clear selected files after sending
     setSelectedFiles([]);
-    
+
     // Reset textarea height
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
@@ -462,30 +471,30 @@ export default function Chat(props: Props) {
         model: model || undefined,
       };
 
-      
+
       // Accumulated response content from API
       let fullResponseFromAPI = '';
-      
+
       // Currently displayed content (word by word)
       let displayedContent = '';
-      
+
       // Buffer to store words to be displayed
       let wordBuffer: string[] = [];
-      
+
       // Flag to control word-by-word display
       let isDisplaying = true;
-      
+
       // Interval for word-by-word display
       let displayInterval: NodeJS.Timeout | null = null;
-      
+
       // Function to display words progressively
       const displayNextWord = () => {
         if (wordBuffer.length > 0) {
           const nextWord = wordBuffer.shift();
           if (nextWord !== undefined) {
             displayedContent += nextWord;
-            
-            
+
+
             // Update UI with current displayed content
             setMessages(prev => {
               const newMessages = [...prev];
@@ -502,7 +511,7 @@ export default function Chat(props: Props) {
             });
           }
         }
-        
+
         // If no more words and streaming is complete, clear interval
         if (wordBuffer.length === 0 && !isDisplaying) {
           if (displayInterval) {
@@ -511,49 +520,185 @@ export default function Chat(props: Props) {
           }
         }
       };
-      
+
       // Start word-by-word display interval (30ms = ~33 words per second, feels natural)
       displayInterval = setInterval(displayNextWord, 30);
-      
+
       let chunkCount = 0;
-      
+      let sessionMetadataProcessed = false;
+      let pendingContent = ''; // Buffer for content that arrives with metadata
+
       // Use streaming API
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          
+
+          let contentToProcess = chunk;
+
+          // Check if this is the first chunk with session metadata
+          // The metadata line starts with {"type": "session" (with possible spaces)
+          if (!sessionMetadataProcessed) {
+            // Try to find and extract session metadata from the chunk
+            // It should be on the first line, ending with a newline
+            const newlineIndex = chunk.indexOf('\n');
+
+            if (newlineIndex !== -1) {
+              const firstLine = chunk.substring(0, newlineIndex).trim();
+
+              // Check if first line looks like session metadata JSON
+              if (firstLine.startsWith('{') && firstLine.includes('"type"') && firstLine.includes('session')) {
+                try {
+                  const metadata = JSON.parse(firstLine);
+
+                  if (metadata.type === 'session' && metadata.session_id) {
+                    // Update session ID
+                    setSessionId(metadata.session_id);
+
+                    // If this is a new session, redirect to session URL
+                    if (metadata.is_new && !sessionId) {
+                      router.push(`/ai-chat?session=${metadata.session_id}`, { scroll: false });
+
+                      // Dispatch custom event to notify sidebar about new session
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                          detail: { sessionId: metadata.session_id }
+                        }));
+                      }
+                    }
+
+                    sessionMetadataProcessed = true;
+
+                    // Get remaining content after metadata line
+                    contentToProcess = chunk.substring(newlineIndex + 1);
+
+                    // If no remaining content, skip this chunk entirely
+                    if (!contentToProcess.trim()) {
+                      return;
+                    }
+                  }
+                } catch (e) {
+                  // Not valid JSON metadata, treat entire chunk as regular content
+                }
+              }
+            } else {
+              // No newline yet - check if entire chunk is session metadata
+              const trimmedChunk = chunk.trim();
+              if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type"') && trimmedChunk.includes('session')) {
+                try {
+                  const metadata = JSON.parse(trimmedChunk);
+
+                  if (metadata.type === 'session' && metadata.session_id) {
+                    // Update session ID
+                    setSessionId(metadata.session_id);
+
+                    // If this is a new session, redirect to session URL
+                    if (metadata.is_new && !sessionId) {
+                      router.push(`/ai-chat?session=${metadata.session_id}`, { scroll: false });
+
+                      // Dispatch custom event to notify sidebar about new session
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                          detail: { sessionId: metadata.session_id }
+                        }));
+                      }
+                    }
+
+                    sessionMetadataProcessed = true;
+                    return; // Skip this chunk entirely - it's only metadata
+                  }
+                } catch (e) {
+                  // Not valid JSON, treat as regular content
+                }
+              }
+            }
+          }
+
+          // Skip if no content to process
+          if (!contentToProcess) {
+            return;
+          }
+
+          // Check if this is an error JSON from the backend
+          const trimmedContent = contentToProcess.trim();
+          if (trimmedContent.startsWith('{') && trimmedContent.includes('"type":"error"')) {
+            try {
+              const errorData = JSON.parse(trimmedContent);
+              if (errorData.type === 'error') {
+                // Handle token limit error specially
+                if (errorData.code === 'token_limit') {
+                  setTokenLimitReached(true);
+                  setTokenLimitInfo({
+                    tokens_used: errorData.tokens_used,
+                    tokens_limit: errorData.tokens_limit,
+                    plan: errorData.plan,
+                  });
+                  
+                  toast.error('Limite de tokens atingido', {
+                    description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                    action: {
+                      label: 'Fazer Upgrade',
+                      onClick: () => router.push('/settings?tab=payment'),
+                    },
+                    duration: 10000,
+                  });
+                  
+                  // Remove the placeholder assistant message
+                  setMessages(prev => prev.slice(0, -1));
+                } else {
+                  // Handle other errors
+                  toast.error('Erro', {
+                    description: errorData.message || errorData.error || 'Algo deu errado.',
+                    duration: 5000,
+                  });
+                  
+                  // Remove the placeholder assistant message
+                  setMessages(prev => prev.slice(0, -1));
+                }
+                
+                // Stop streaming
+                if (displayInterval) {
+                  clearInterval(displayInterval);
+                }
+                setLoading(false);
+                return;
+              }
+            } catch (e) {
+              // Not valid error JSON, continue processing as content
+            }
+          }
+
           // Accumulate the full response from API
-          fullResponseFromAPI += chunk;
-          
+          fullResponseFromAPI += contentToProcess;
+
           // Extract words from chunk and add to buffer
           // Split by spaces but keep each word with its trailing space/newline
-          const words = chunk.match(/\S+\s*/g) || [];
+          const words = contentToProcess.match(/\S+\s*/g) || [];
           wordBuffer.push(...words);
-          
+
         },
         true,
         selectedFiles.length > 0 ? selectedFiles : undefined
       );
-      
+
       // Clear selected files after sending
       setSelectedFiles([]);
-      
-      
+
+
       // Mark streaming as complete
       isDisplaying = false;
-      
-      
+
+
       // Wait for all words to be displayed
       const waitForDisplay = setInterval(() => {
-        
+
         if (wordBuffer.length === 0) {
           clearInterval(waitForDisplay);
           if (displayInterval) {
             clearInterval(displayInterval);
           }
-          
+
           // Ensure final content matches full response
           setMessages(prev => {
             const newMessages = [...prev];
@@ -568,43 +713,19 @@ export default function Chat(props: Props) {
             }
             return newMessages;
           });
-          
+
         }
       }, 100);
 
-      // After streaming completes, check if we need to update session ID
-      // Note: Session ID is created on backend during first message
-      // We can fetch it from the conversation history if needed
-      if (!sessionId) {
-        // Generate a new session ID for URL tracking
-        // The backend has already created and stored this session
-        // We just need to sync it to the frontend
-        try {
-          const sessionsResponse = await apiClient.get<{ sessions: string[] }>('/api/conversations/sessions');
-          if (sessionsResponse.sessions && sessionsResponse.sessions.length > 0) {
-            const latestSession = sessionsResponse.sessions[0];
-            setSessionId(latestSession);
-            
-            // Update URL to include session parameter
-            router.push(`/ai-chat?session=${latestSession}`, { scroll: false });
-            
-            // Dispatch custom event to notify sidebar about new session
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                detail: { sessionId: latestSession }
-              }));
-            }
-          }
-        } catch (err) {
-        }
-      }
+      // Session ID is now received from the first streaming chunk
+      // No need to fetch it after streaming completes
 
     } catch (error: any) {
       // Check if it's a token limit error
-      const isTokenError = error.message?.includes('Token limit exceeded') || 
-                           error.message?.includes('limite de tokens') ||
-                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
-      
+      const isTokenError = error.message?.includes('Token limit exceeded') ||
+        error.message?.includes('limite de tokens') ||
+        (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+
       if (isTokenError) {
         // Extract token info if available
         let tokenInfo = null;
@@ -620,10 +741,10 @@ export default function Chat(props: Props) {
         } catch (e) {
           // Ignore parse errors
         }
-        
+
         setTokenLimitReached(true);
         setTokenLimitInfo(tokenInfo);
-        
+
         // Show toast with action button
         toast.error('Limite de tokens atingido', {
           description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
@@ -640,7 +761,7 @@ export default function Chat(props: Props) {
           duration: 5000,
         });
       }
-      
+
       // Remove both user and placeholder assistant messages on error
       setMessages(prev => prev.slice(0, -2));
     } finally {
@@ -654,7 +775,7 @@ export default function Chat(props: Props) {
 
   // Ref to store the send function to avoid closure issues
   const sendMessageRef = useRef<((text?: string) => Promise<void>) | null>(null);
-  
+
   // Update ref when function changes
   useEffect(() => {
     sendMessageRef.current = handleSendMessageWithText;
@@ -665,31 +786,31 @@ export default function Chat(props: Props) {
     // Check if browser supports Speech Recognition
     if (typeof window !== 'undefined') {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      
+
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
         recognition.continuous = true; // Keep recording continuously
         recognition.interimResults = true; // Show interim results while speaking
         recognition.lang = 'pt-BR'; // Portuguese (Brazil)
-        
+
         recognition.onstart = () => {
           transcriptRef.current = ''; // Reset transcript
           isCanceledRef.current = false; // Reset canceled flag
           recordingStartTimeRef.current = Date.now();
           setRecordingDuration(0);
-          
+
           // Start timer to update duration display
           recordingDurationIntervalRef.current = setInterval(() => {
             if (recordingStartTimeRef.current) {
               const elapsed = Math.floor((Date.now() - recordingStartTimeRef.current) / 1000);
               setRecordingDuration(elapsed);
-              
+
               // Warn at 1:50 (110 seconds)
               if (elapsed === 110) {
               }
             }
           }, 1000);
-          
+
           // Set 2 minute timeout
           recordingTimerRef.current = setTimeout(() => {
             if (recognitionRef.current) {
@@ -697,12 +818,12 @@ export default function Chat(props: Props) {
             }
           }, 120000); // 2 minutes = 120000ms
         };
-        
+
         recognition.onresult = (event: any) => {
           // Accumulate all results
           let interimTranscript = '';
           let finalTranscript = '';
-          
+
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const transcript = event.results[i][0].transcript;
             if (event.results[i].isFinal) {
@@ -711,21 +832,21 @@ export default function Chat(props: Props) {
               interimTranscript += transcript;
             }
           }
-          
+
           // Update accumulated transcript
           if (finalTranscript) {
             transcriptRef.current += finalTranscript;
           }
-          
+
           // Show interim results in input field
           const currentTranscript = transcriptRef.current + interimTranscript;
           setInputMessage(currentTranscript.trim());
-          
+
         };
-        
+
         recognition.onerror = (event: any) => {
           setIsRecording(false);
-          
+
           // Show user-friendly error messages
           if (event.error === 'no-speech') {
             alert('Nenhuma fala detectada. Tente novamente.');
@@ -737,25 +858,25 @@ export default function Chat(props: Props) {
             alert(`Erro ao reconhecer voz: ${event.error}. Tente novamente.`);
           }
         };
-        
+
         recognition.onend = () => {
           setIsRecording(false);
-          
+
           // Clear 2 minute timer
           if (recordingTimerRef.current) {
             clearTimeout(recordingTimerRef.current);
             recordingTimerRef.current = null;
           }
-          
+
           // Clear duration interval
           if (recordingDurationIntervalRef.current) {
             clearInterval(recordingDurationIntervalRef.current);
             recordingDurationIntervalRef.current = null;
           }
-          
+
           setRecordingDuration(0);
           recordingStartTimeRef.current = null;
-          
+
           // If recording was canceled, don't set the transcript
           if (isCanceledRef.current) {
             transcriptRef.current = '';
@@ -763,25 +884,25 @@ export default function Chat(props: Props) {
             isCanceledRef.current = false;
             return;
           }
-          
+
           // Get final transcript and show in input (don't auto-send)
           const finalTranscript = transcriptRef.current.trim();
-          
+
           if (finalTranscript) {
             // Set the final transcript in the input for user to review
             setInputMessage(finalTranscript);
           } else {
             setInputMessage('');
           }
-          
+
           // Don't reset transcript here - keep it for user to confirm or cancel
         };
-        
+
         recognitionRef.current = recognition;
       } else {
       }
     }
-    
+
     return () => {
       if (recognitionRef.current) {
         recognitionRef.current.stop();
@@ -815,7 +936,7 @@ export default function Chat(props: Props) {
   // Auto-scroll to bottom when new messages arrive
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   useEffect(() => {
     // Only auto-scroll when NOT loading (prevents jittering during streaming)
     if (!loading && messages.length > 0) {
@@ -823,13 +944,13 @@ export default function Chat(props: Props) {
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);
       }
-      
+
       // Smooth scroll after a brief delay to avoid jittering
       scrollTimeoutRef.current = setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
       }, 100);
     }
-    
+
     return () => {
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);
@@ -854,13 +975,13 @@ export default function Chat(props: Props) {
         clearTimeout(recordingTimerRef.current);
         recordingTimerRef.current = null;
       }
-      
+
       // Clear duration interval
       if (recordingDurationIntervalRef.current) {
         clearInterval(recordingDurationIntervalRef.current);
         recordingDurationIntervalRef.current = null;
       }
-      
+
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
@@ -871,7 +992,7 @@ export default function Chat(props: Props) {
       setIsRecording(false);
       setRecordingDuration(0);
       recordingStartTimeRef.current = null;
-      
+
       // Clean up timers even on error
       if (recordingTimerRef.current) {
         clearTimeout(recordingTimerRef.current);
@@ -890,7 +1011,7 @@ export default function Chat(props: Props) {
     stopRecording();
     transcriptRef.current = '';
     setInputMessage(''); // Clear input immediately
-    
+
     // Reset canceled flag after a short delay
     setTimeout(() => {
       isCanceledRef.current = false;
@@ -901,12 +1022,12 @@ export default function Chat(props: Props) {
   const handleConfirmRecording = () => {
     // Use transcript from ref or input message (whichever has content)
     const finalTranscript = (transcriptRef.current.trim() || inputMessage.trim());
-    
+
     if (finalTranscript) {
       stopRecording();
       // Ensure the transcript is in the input
       setInputMessage(finalTranscript);
-      
+
       // Send the message
       setTimeout(() => {
         if (sendMessageRef.current) {
@@ -925,7 +1046,7 @@ export default function Chat(props: Props) {
 
   // Voice recording handler
   const handleVoiceRecord = () => {
-    
+
     if (!recognitionRef.current) {
       alert('Reconhecimento de voz não está disponível no seu navegador. Use Chrome ou Edge para esta funcionalidade.');
       return;
@@ -943,7 +1064,7 @@ export default function Chat(props: Props) {
         setIsRecording(false);
         setRecordingDuration(0);
         recordingStartTimeRef.current = null;
-        
+
         if (error.name === 'InvalidStateError') {
           alert('O reconhecimento já está em execução. Aguarde um momento e tente novamente.');
         } else {
@@ -975,430 +1096,380 @@ export default function Chat(props: Props) {
       title="orkestrAI"
       description="Chat with AI agents"
     >
-      <div className="flex h-full w-full flex-col overflow-hidden">
-        {/* Messages Area with Model Selector inside */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile relative">
-          {/* Model Selector - Fixed at top of scrollable area */}
-          <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800">
-            <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-3">
-            <DropdownMenu open={modelDropdownOpen} onOpenChange={setModelDropdownOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="flex items-center gap-2 border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                >
-                  {currentModel && getModelIcon(currentModel.id) ? (
-                    <Image 
-                      src={getModelIcon(currentModel.id)!} 
-                      alt={currentModel.name} 
-                      width={16} 
-                      height={16}
-                      className="h-4 w-4"
-                    />
-                  ) : (
-                    <HiSparklesSolid className="h-4 w-4" />
-                  )}
-                  <span className="font-medium">
-                    {loadingModels ? 'Carregando...' : currentModel?.name || 'Selecionar modelo'}
-                  </span>
-                  <HiChevronDown className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                {loadingModels ? (
-                  <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                    <span className="text-sm">Carregando modelos...</span>
-                  </DropdownMenuItem>
-                ) : models.length === 0 ? (
-                  <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                    <span className="text-sm">Nenhum modelo disponível</span>
-                  </DropdownMenuItem>
-                ) : (
-                  models.map((m) => {
-                    const providerKey = getProviderKey(m.id);
-                    return (
-                      <DropdownMenuItem
-                        key={m.id}
-                        onClick={() => {
-                          setModel(m.id);
-                          setModelDropdownOpen(false);
-                        }}
-                        className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
-                          model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
-                        }`}
-                      >
-                        <div className="flex w-full items-center gap-2">
-                          <ProviderLogo providerKey={providerKey} className="h-4 w-4 shrink-0" />
-                          <div className="flex w-full flex-col">
-                            <span className="font-medium text-zinc-950 dark:text-white">{m.name}</span>
-                            <span className="text-xs text-zinc-600 dark:text-zinc-400">{m.provider}</span>
-                          </div>
-                        </div>
-                      </DropdownMenuItem>
-                    );
-                  })
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          </div>
-
-          {/* Token Limit Banner */}
-          {tokenLimitReached && (
-            <div className="bg-yellow-50 dark:bg-yellow-900/20 border-b border-yellow-200 dark:border-yellow-800 sticky top-[57px] z-40">
-              <div className="mx-auto max-w-4xl px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <HiExclamationTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">
-                      Limite de tokens atingido
-                    </p>
-                    <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-0.5">
-                      {tokenLimitInfo ? (
-                        <>
-                          Você usou {tokenLimitInfo.tokens_used?.toLocaleString() || 0} de {tokenLimitInfo.tokens_limit?.toLocaleString() || 0} tokens do plano {tokenLimitInfo.plan || 'free'}.
-                        </>
-                      ) : (
-                        <>Você atingiu o limite mensal de tokens do seu plano.</>
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => router.push('/settings?tab=tokens')}
-                      variant="ghost"
-                      className="h-8 text-xs text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
-                    >
-                      Ver Detalhes
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => router.push('/settings?tab=payment')}
-                      className="h-8 text-xs bg-yellow-600 hover:bg-yellow-700 text-white"
-                    >
-                      Fazer Upgrade
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => setTokenLimitReached(false)}
-                      className="h-8 w-8 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
-                    >
-                      <HiXMark className="h-4 w-4" />
-                    </Button>
-                  </div>
+      <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
+        {/* Token Limit Banner */}
+        {tokenLimitReached && (
+          <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border-b border-amber-200 dark:border-amber-700/50 shadow-sm">
+            <div className="mx-auto max-w-4xl px-4 py-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
+                  <HiExclamationTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                    Limite de tokens atingido
+                  </p>
+                  <p className="text-xs text-amber-700 dark:text-amber-300/80 mt-0.5">
+                    {tokenLimitInfo ? (
+                      <>
+                        Você usou <span className="font-medium">{tokenLimitInfo.tokens_used?.toLocaleString() || 0}</span> de <span className="font-medium">{tokenLimitInfo.tokens_limit?.toLocaleString() || 0}</span> tokens do plano <span className="font-medium capitalize">{tokenLimitInfo.plan || 'free'}</span>.
+                      </>
+                    ) : (
+                      <>Você atingiu o limite mensal de tokens do seu plano.</>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => router.push('/settings?tab=tokens')}
+                    variant="ghost"
+                    className="h-8 text-xs text-amber-700 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 hover:text-amber-900 dark:hover:text-amber-100"
+                  >
+                    Ver Detalhes
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => router.push('/settings?tab=payment')}
+                    className="h-8 text-xs bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white border-0 shadow-sm"
+                  >
+                    Fazer Upgrade
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => setTokenLimitReached(false)}
+                    className="h-8 w-8 text-amber-600 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 hover:text-amber-800 dark:hover:text-amber-100"
+                  >
+                    <HiXMark className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Messages Content */}
-          <div className="px-4 py-8">
+        {/* Messages Area - with bottom padding to account for fixed input bar */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile pb-40">
           {loadingHistory && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Carregando conversa...
-              </p>
+            <div className="px-4">
+              <div className="flex flex-col items-center justify-center py-20">
+                <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  Carregando conversa...
+                </p>
+              </div>
             </div>
           )}
           {!loadingHistory && messages.length === 0 ? (
             /* Empty State - Grok Style */
-            <div className="mx-auto flex max-w-4xl flex-col items-center justify-center pt-20 w-full overflow-x-hidden">
-              {/* Logo/Brand */}
-              <div className="mb-12 flex items-center gap-3">
-                <h1 className="text-4xl font-bold text-zinc-950 dark:text-white">orkestrAI</h1>
-              </div>
+            <div className="px-4 py-8">
+              <div className="mx-auto flex max-w-4xl flex-col items-center justify-center pt-20 w-full overflow-x-hidden">
+                {/* Logo/Brand */}
+                <div className="mb-12 flex items-center gap-3">
+                  <h1 className="text-4xl font-bold text-zinc-950 dark:text-white">orkestrAI</h1>
+                </div>
 
-              {/* User Agents - Favorites Only */}
-              <div className="mb-8 w-full max-w-4xl px-2 md:px-4 overflow-x-hidden overflow-y-hidden" suppressHydrationWarning>
-                {!mounted ? (
-                  // Initial loading skeleton (before hydration)
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div
-                        key={i}
-                        className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 md:p-4 h-28 w-full min-w-0"
-                      >
-                        <div className="h-5 w-5 animate-pulse rounded-full bg-zinc-300 dark:bg-zinc-700 mb-2" />
-                        <div className="h-3 w-16 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700 mb-1.5" />
-                        <div className="h-2.5 w-12 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700" />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                <div>
-                {loadingAgents ? (
-                  // Loading skeleton
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div
-                        key={i}
-                        className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 md:p-4 h-28 w-full min-w-0"
-                      >
-                        <div className="h-5 w-5 animate-pulse rounded-full bg-zinc-300 dark:bg-zinc-700 mb-2" />
-                        <div className="h-3 w-16 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700 mb-1.5" />
-                        <div className="h-2.5 w-12 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700" />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
-                    {/* Display first 3 favorite agents */}
-                    {agents.slice(0, 3).map((agent) => {
-                      const providerKey = agent.model ? getProviderKey(agent.model) : '';
-                      const AgentIcon = getAgentIcon(agent.icon);
-                      return (
-                        <button
-                          key={agent.id}
-                          onClick={() => {
-                            router.push(`/agents/${agent.id}`);
-                          }}
-                          className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-white to-zinc-50 dark:from-zinc-900 dark:to-zinc-950 p-3 md:p-4 text-left transition-all hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 h-28 w-full min-w-0"
+                {/* User Agents - Favorites Only */}
+                <div className="mb-8 w-full max-w-4xl px-2 md:px-4 overflow-x-hidden overflow-y-hidden" suppressHydrationWarning>
+                  {!mounted ? (
+                    // Initial loading skeleton (before hydration)
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
+                      {[1, 2, 3, 4].map((i) => (
+                        <div
+                          key={i}
+                          className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 md:p-4 h-28 w-full min-w-0"
                         >
-                          {/* Favorite Star Badge */}
-                          <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400/20 backdrop-blur-sm">
-                            <HiStar className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
-                          </div>
+                          <div className="h-5 w-5 animate-pulse rounded-full bg-zinc-300 dark:bg-zinc-700 mb-2" />
+                          <div className="h-3 w-16 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700 mb-1.5" />
+                          <div className="h-2.5 w-12 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div>
+                      {loadingAgents ? (
+                        // Loading skeleton
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
+                          {[1, 2, 3, 4].map((i) => (
+                            <div
+                              key={i}
+                              className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 md:p-4 h-28 w-full min-w-0"
+                            >
+                              <div className="h-5 w-5 animate-pulse rounded-full bg-zinc-300 dark:bg-zinc-700 mb-2" />
+                              <div className="h-3 w-16 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700 mb-1.5" />
+                              <div className="h-2.5 w-12 animate-pulse rounded bg-zinc-300 dark:bg-zinc-700" />
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
+                          {/* Display first 3 favorite agents */}
+                          {agents.slice(0, 3).map((agent) => {
+                            const providerKey = agent.model ? getProviderKey(agent.model) : '';
+                            const AgentIcon = getAgentIcon(agent.icon);
+                            return (
+                              <button
+                                key={agent.id}
+                                onClick={() => {
+                                  router.push(`/agents/${agent.id}`);
+                                }}
+                                className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-white to-zinc-50 dark:from-zinc-900 dark:to-zinc-950 p-3 md:p-4 text-left transition-all hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 h-28 w-full min-w-0"
+                              >
+                                {/* Favorite Star Badge */}
+                                <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400/20 backdrop-blur-sm">
+                                  <HiStar className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
+                                </div>
 
-                          {/* Agent Icon */}
-                          <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
-                            <AgentIcon className="h-3.5 w-3.5 text-white dark:text-zinc-900" />
-                          </div>
+                                {/* Agent Icon */}
+                                <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
+                                  <AgentIcon className="h-3.5 w-3.5 text-white dark:text-zinc-900" />
+                                </div>
 
-                          {/* Agent Name */}
-                          <h3 className="text-sm font-semibold text-zinc-900 dark:text-white truncate overflow-hidden text-ellipsis whitespace-nowrap pr-6" title={agent.name}>
-                            {agent.name}
-                          </h3>
+                                {/* Agent Name */}
+                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-white truncate overflow-hidden text-ellipsis whitespace-nowrap pr-6" title={agent.name}>
+                                  {agent.name}
+                                </h3>
 
-                          {/* Model Badge */}
-                          {agent.model && providerKey && (
-                            <div className="flex items-center gap-1 mt-1">
-                              <ProviderLogo providerKey={providerKey} className="h-3 w-3 shrink-0" />
-                              <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
-                                {getProviderName(agent.model)}
+                                {/* Model Badge */}
+                                {agent.model && providerKey && (
+                                  <div className="flex items-center gap-1 mt-1">
+                                    <ProviderLogo providerKey={providerKey} className="h-3 w-3 shrink-0" />
+                                    <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                                      {getProviderName(agent.model)}
+                                    </span>
+                                  </div>
+                                )}
+                              </button>
+                            );
+                          })}
+
+                          {/* Fill empty slots if less than 3 agents */}
+                          {agents.length < 3 && Array.from({ length: 3 - agents.length }).map((_, i) => (
+                            <div
+                              key={`empty-${i}`}
+                              className="relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-transparent p-3 md:p-4 h-28 opacity-40 w-full min-w-0"
+                            >
+                              <div className="flex h-full items-center justify-center">
+                                <span className="text-[10px] text-zinc-400 dark:text-zinc-600">Sem agente</span>
+                              </div>
+                            </div>
+                          ))}
+
+                          {/* Always show "Ver Agentes" button as the 4th card */}
+                          <button
+                            onClick={() => router.push('/agents')}
+                            className="group relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-transparent p-3 md:p-4 text-left transition-all hover:border-zinc-400 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 h-28 w-full min-w-0"
+                          >
+                            <div className="flex h-full flex-col items-center justify-center gap-1.5">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 group-hover:bg-zinc-200 dark:group-hover:bg-zinc-700 transition-colors">
+                                <HiPlus className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                              </div>
+                              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                Ver agentes
                               </span>
                             </div>
-                          )}
-                        </button>
-                      );
-                    })}
-
-                    {/* Fill empty slots if less than 3 agents */}
-                    {agents.length < 3 && Array.from({ length: 3 - agents.length }).map((_, i) => (
-                      <div
-                        key={`empty-${i}`}
-                        className="relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-transparent p-3 md:p-4 h-28 opacity-40 w-full min-w-0"
-                      >
-                        <div className="flex h-full items-center justify-center">
-                          <span className="text-[10px] text-zinc-400 dark:text-zinc-600">Sem agente</span>
+                          </button>
                         </div>
-                      </div>
-                    ))}
-
-                    {/* Always show "Ver Agentes" button as the 4th card */}
-                    <button
-                      onClick={() => router.push('/agents')}
-                      className="group relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-transparent p-3 md:p-4 text-left transition-all hover:border-zinc-400 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 h-28 w-full min-w-0"
-                    >
-                      <div className="flex h-full flex-col items-center justify-center gap-1.5">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 group-hover:bg-zinc-200 dark:group-hover:bg-zinc-700 transition-colors">
-                          <HiPlus className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-                        </div>
-                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                          Ver agentes
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                )}
+                      )}
+                    </div>
+                  )}
                 </div>
-                )}
               </div>
             </div>
           ) : (
             /* Messages List */
-            <div className="mx-auto max-w-4xl space-y-6">
-              {messages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex ${
-                    msg.role === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  {msg.role === 'user' ? (
-                    /* User Message - Limited width, aligned right */
-                    <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
-                      <div className="text-sm leading-relaxed md:text-base">
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
+            <div className="px-4 py-8">
+              <div className="mx-auto max-w-4xl space-y-6">
+                {messages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'
+                      }`}
+                  >
+                    {msg.role === 'user' ? (
+                      /* User Message - Limited width, aligned right */
+                      <div className="max-w-[70%] rounded-2xl px-4 mr-2 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                        <div className="text-sm leading-relaxed md:text-base">
+                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    /* Assistant Message - Full width */
-                    <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                      <div className="text-sm leading-relaxed md:text-base">
-                        <MessageBoxChat output={msg.content} />
+                    ) : (
+                      /* Assistant Message - Full width */
+                      <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                        <div className="text-sm leading-relaxed md:text-base">
+                          <MessageBoxChat output={msg.content} />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-              {loading && (
-                <div className="flex justify-start">
-                  <div className="rounded-2xl bg-transparent px-4 py-3">
-                    <div className="flex gap-1">
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]"></div>
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]"></div>
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400"></div>
-                    </div>
+                    )}
                   </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-          )}
-          </div>
-        </div>
-
-        {/* Input Bar - Fixed at bottom - Grok Style */}
-        <div className="fixed bottom-0 left-0 right-0 md:relative bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 md:z-auto flex-shrink-0 w-full max-w-full overflow-hidden">
-          <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
-            <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
-              {/* Attach File Button */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*,.pdf,.txt,.doc,.docx"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={selectedFiles.length >= 5}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-start mt-1"
-                title={selectedFiles.length >= 5 ? "Máximo de 5 arquivos" : "Anexar arquivo"}
-              >
-                <HiPaperClip className="h-5 w-5" />
-              </button>
-              
-              {/* Input Container with Files and Textarea */}
-              <div 
-                ref={inputContainerRef}
-                className="flex-1 flex flex-col gap-2 min-h-[24px]"
-              >
-                {/* Selected Files Preview - Inside textarea area */}
-                {selectedFiles.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {selectedFiles.map((file, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                      >
-                        <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
-                          {file.name}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveFile(index)}
-                          className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
-                          title="Remover arquivo"
-                        >
-                          <HiXCircle className="h-4 w-4" />
-                        </button>
+                ))}
+                {loading && (
+                  <div className="flex justify-start">
+                    <div className="rounded-2xl bg-transparent px-4 py-3">
+                      <div className="flex gap-1">
+                        <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]"></div>
+                        <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]"></div>
+                        <div className="h-2 w-2 animate-bounce rounded-full bg-zinc-400"></div>
                       </div>
-                    ))}
+                    </div>
                   </div>
                 )}
-
-                {/* Textarea Field - Auto-expanding */}
-                <textarea
-                  ref={inputRef}
-                  value={inputMessage}
-                  onChange={handleInputChange}
-                  onKeyDown={handleKeyPress}
-                  placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "O que você quer saber?"}
-                  disabled={loading}
-                  rows={1}
-                  className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
-                  style={{ 
-                    minHeight: '24px',
-                    paddingTop: '0.375rem',
-                    paddingBottom: '0.375rem',
-                    lineHeight: '1.5rem'
-                  }}
-                />
+                <div ref={messagesEndRef} />
               </div>
+            </div>
+          )}
+        </div>
 
-              {/* Show cancel/confirm buttons when recording, otherwise show microphone and send buttons */}
-              {isRecording ? (
-                <>
-                  {/* Recording time indicator */}
-                  <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                    <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
-                    {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+        {/* Input Bar - Fixed at bottom like Grok/ChatGPT */}
+        {/* On xl screens: adjusts left position based on sidebar state */}
+        {/* Sidebar collapsed (small): 88px + 10px margin = 98px */}
+        {/* Sidebar expanded (large): 328px + 10px margin = 338px */}
+        <div 
+          className="fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300"
+          style={{
+            left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
+            right: isXlScreen ? '18px' : '0'
+          }}
+        >
+            <div className={hasActiveSession ? "px-4 py-4" : "px-4 py-8"}>
+              <div className="mx-auto max-w-4xl py-4 md:py-4 pb-safe md:pb-4 w-full">
+                <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+                  {/* Attach File Button */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.txt,.doc,.docx"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={selectedFiles.length >= 5}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-start mt-1"
+                    title={selectedFiles.length >= 5 ? "Máximo de 5 arquivos" : "Anexar arquivo"}
+                  >
+                    <HiPaperClip className="h-5 w-5" />
+                  </button>
+
+                  {/* Input Container with Files and Textarea */}
+                  <div
+                    ref={inputContainerRef}
+                    className="flex-1 flex flex-col gap-2 min-h-[24px]"
+                  >
+                    {/* Selected Files Preview - Inside textarea area */}
+                    {selectedFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {selectedFiles.map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                          >
+                            <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
+                              {file.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFile(index)}
+                              className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                              title="Remover arquivo"
+                            >
+                              <HiXCircle className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Textarea Field - Auto-expanding */}
+                    <textarea
+                      ref={inputRef}
+                      value={inputMessage}
+                      onChange={handleInputChange}
+                      onKeyDown={handleKeyPress}
+                      placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "O que você quer saber?"}
+                      disabled={loading}
+                      rows={1}
+                      className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
+                      style={{
+                        minHeight: '24px',
+                        paddingTop: '0.375rem',
+                        paddingBottom: '0.375rem',
+                        lineHeight: '1.5rem'
+                      }}
+                    />
                   </div>
 
-                  {/* Cancel Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-400 text-white hover:bg-red-500 transition-colors"
-                    onClick={handleCancelRecording}
-                    disabled={loading}
-                    title="Cancelar gravação"
-                  >
-                    <HiXMark className="h-5 w-5" />
-                  </button>
+                  {/* Show cancel/confirm buttons when recording, otherwise show microphone and send buttons */}
+                  {isRecording ? (
+                    <>
+                      {/* Recording time indicator */}
+                      <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+                        {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+                      </div>
 
-                  {/* Confirm/Send Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-400 text-white hover:bg-green-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={handleConfirmRecording}
-                    disabled={loading || (!transcriptRef.current.trim() && !inputMessage.trim())}
-                    title="Confirmar e enviar"
-                  >
-                    {loading ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                    ) : (
-                      <HiCheck className="h-5 w-5" />
-                    )}
-                  </button>
-                </>
-              ) : (
-                <>
-                  {/* Voice Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 transition-colors"
-                    onClick={handleVoiceRecord}
-                    disabled={loading}
-                    title="Gravar voz"
-                  >
-                    <HiMicrophone className="h-5 w-5" />
-                  </button>
+                      {/* Cancel Button */}
+                      <button
+                        type="button"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-400 text-white hover:bg-red-500 transition-colors"
+                        onClick={handleCancelRecording}
+                        disabled={loading}
+                        title="Cancelar gravação"
+                      >
+                        <HiXMark className="h-5 w-5" />
+                      </button>
 
-                  {/* Send Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={handleSendMessage}
-                    disabled={loading || !inputMessage.trim()}
-                    title="Enviar mensagem"
-                  >
-                    {loading ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
-                    ) : (
-                      <HiArrowUp className="h-5 w-5" />
-                    )}
-                  </button>
-                </>
-              )}
+                      {/* Confirm/Send Button */}
+                      <button
+                        type="button"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-400 text-white hover:bg-green-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        onClick={handleConfirmRecording}
+                        disabled={loading || (!transcriptRef.current.trim() && !inputMessage.trim())}
+                        title="Confirmar e enviar"
+                      >
+                        {loading ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                        ) : (
+                          <HiCheck className="h-5 w-5" />
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {/* Voice Button */}
+                      <button
+                        type="button"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 transition-colors"
+                        onClick={handleVoiceRecord}
+                        disabled={loading}
+                        title="Gravar voz"
+                      >
+                        <HiMicrophone className="h-5 w-5" />
+                      </button>
+
+                      {/* Send Button */}
+                      <button
+                        type="button"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        onClick={handleSendMessage}
+                        disabled={loading || !inputMessage.trim()}
+                        title="Enviar mensagem"
+                      >
+                        {loading ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
+                        ) : (
+                          <HiArrowUp className="h-5 w-5" />
+                        )}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
       </div>
     </DashboardLayout>
   );

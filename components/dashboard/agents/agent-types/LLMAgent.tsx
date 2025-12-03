@@ -632,6 +632,55 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         (chunk: string) => {
           chunkCount++;
           
+          // Check if this is an error JSON from the backend
+          const trimmedChunk = chunk.trim();
+          if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type":"error"')) {
+            try {
+              const errorData = JSON.parse(trimmedChunk);
+              if (errorData.type === 'error') {
+                // Handle token limit error specially
+                if (errorData.code === 'token_limit') {
+                  setTokenLimitReached(true);
+                  setTokenLimitInfo({
+                    tokens_used: errorData.tokens_used,
+                    tokens_limit: errorData.tokens_limit,
+                    plan: errorData.plan,
+                  });
+                  
+                  toast.error('Limite de tokens atingido', {
+                    description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                    action: {
+                      label: 'Fazer Upgrade',
+                      onClick: () => router.push('/settings?tab=payment'),
+                    },
+                    duration: 10000,
+                  });
+                  
+                  // Remove the placeholder assistant message
+                  setMessages(prev => prev.slice(0, -1));
+                } else {
+                  // Handle other errors
+                  toast.error('Erro', {
+                    description: errorData.message || errorData.error || 'Algo deu errado.',
+                    duration: 5000,
+                  });
+                  
+                  // Remove the placeholder assistant message
+                  setMessages(prev => prev.slice(0, -1));
+                }
+                
+                // Stop streaming
+                if (displayInterval) {
+                  clearInterval(displayInterval);
+                }
+                setLoading(false);
+                return;
+              }
+            } catch (e) {
+              // Not valid error JSON, continue processing as content
+            }
+          }
+          
           fullResponseFromAPI += chunk;
           const words = chunk.match(/\S+\s*/g) || [];
           wordBuffer.push(...words);
@@ -1252,18 +1301,20 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
         {/* Token Limit Banner */}
         {tokenLimitReached && (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border-b border-yellow-200 dark:border-yellow-800">
+          <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border-b border-amber-200 dark:border-amber-700/50 shadow-sm">
             <div className="mx-auto max-w-4xl px-4 py-3">
               <div className="flex items-center gap-3">
-                <HiExclamationTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
+                  <HiExclamationTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                </div>
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
                     Limite de tokens atingido
                   </p>
-                  <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-0.5">
+                  <p className="text-xs text-amber-700 dark:text-amber-300/80 mt-0.5">
                     {tokenLimitInfo ? (
                       <>
-                        Você usou {tokenLimitInfo.tokens_used?.toLocaleString() || 0} de {tokenLimitInfo.tokens_limit?.toLocaleString() || 0} tokens do plano {tokenLimitInfo.plan || 'free'}.
+                        Você usou <span className="font-medium">{tokenLimitInfo.tokens_used?.toLocaleString() || 0}</span> de <span className="font-medium">{tokenLimitInfo.tokens_limit?.toLocaleString() || 0}</span> tokens do plano <span className="font-medium capitalize">{tokenLimitInfo.plan || 'free'}</span>.
                       </>
                     ) : (
                       <>Você atingiu o limite mensal de tokens do seu plano.</>
@@ -1275,14 +1326,14 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     size="sm"
                     onClick={() => router.push('/settings?tab=tokens')}
                     variant="ghost"
-                    className="h-8 text-xs text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
+                    className="h-8 text-xs text-amber-700 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 hover:text-amber-900 dark:hover:text-amber-100"
                   >
                     Ver Detalhes
                   </Button>
                   <Button
                     size="sm"
                     onClick={() => router.push('/settings?tab=payment')}
-                    className="h-8 text-xs bg-yellow-600 hover:bg-yellow-700 text-white"
+                    className="h-8 text-xs bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white border-0 shadow-sm"
                   >
                     Fazer Upgrade
                   </Button>
@@ -1290,7 +1341,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     size="icon"
                     variant="ghost"
                     onClick={() => setTokenLimitReached(false)}
-                    className="h-8 w-8 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40"
+                    className="h-8 w-8 text-amber-600 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 hover:text-amber-800 dark:hover:text-amber-100"
                   >
                     <HiXMark className="h-4 w-4" />
                   </Button>

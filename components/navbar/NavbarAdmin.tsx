@@ -8,6 +8,7 @@ import { useContext } from 'react';
 import { OpenContext } from '@/contexts/layout';
 import { HiOutlineBars3 } from 'react-icons/hi2';
 import { Button } from '@/components/ui/button';
+import ModelSelector from './ModelSelector';
 
 // Map pathnames to readable page titles
 const getPageTitle = (pathname: string | null): string => {
@@ -86,7 +87,14 @@ export default function AdminNavbar(props: {
         >
           <HiOutlineBars3 className="h-7 w-7 md:h-6 md:w-6 text-zinc-600 dark:text-zinc-400 stroke-[1.5]" />
         </button>
-        {pathname !== '/ai-chat' && (
+        
+        {/* Model Selector - Show on AI Chat and Agent pages */}
+        {(pathname?.startsWith('/ai-chat') || pathname?.startsWith('/agents/')) && (
+          <ModelSelector />
+        )}
+        
+        {/* Breadcrumb - Hide on AI Chat page */}
+        {!pathname?.startsWith('/ai-chat') && !pathname?.startsWith('/agents/') && (
           <div className="h-6 md:mb-2 md:w-[224px] md:pt-1">
             <a
               className="hidden text-xs font-normal text-zinc-950 hover:underline dark:text-white dark:hover:text-white md:inline"
