@@ -563,17 +563,68 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       } else {
       }
       
+      let sessionMetadataProcessed = false;
+      
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
           
+          let contentToProcess = chunk;
+          
+          // Check if this is the first chunk with session metadata
+          if (!sessionMetadataProcessed) {
+            const newlineIndex = chunk.indexOf('\n');
+            
+            if (newlineIndex !== -1) {
+              const firstLine = chunk.substring(0, newlineIndex).trim();
+              
+              // Check if first line looks like session metadata JSON
+              if (firstLine.startsWith('{') && firstLine.includes('"type"') && firstLine.includes('session')) {
+                try {
+                  const metadata = JSON.parse(firstLine);
+                  if (metadata.type === 'session' && metadata.session_id) {
+                    setSessionId(metadata.session_id);
+                    sessionMetadataProcessed = true;
+                    contentToProcess = chunk.substring(newlineIndex + 1);
+                    
+                    if (!contentToProcess.trim()) {
+                      return;
+                    }
+                  }
+                } catch (e) {
+                  // Not valid JSON metadata
+                }
+              }
+            } else {
+              // Check if entire chunk is session metadata
+              const trimmedChunk = chunk.trim();
+              if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type"') && trimmedChunk.includes('session')) {
+                try {
+                  const metadata = JSON.parse(trimmedChunk);
+                  if (metadata.type === 'session' && metadata.session_id) {
+                    setSessionId(metadata.session_id);
+                    sessionMetadataProcessed = true;
+                    return; // Skip this chunk entirely
+                  }
+                } catch (e) {
+                  // Not valid JSON
+                }
+              }
+            }
+          }
+          
+          // Skip if no content to process
+          if (!contentToProcess) {
+            return;
+          }
+          
           // Check if this is an error JSON from the backend
-          const trimmedChunk = chunk.trim();
-          if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type":"error"')) {
+          const trimmedContent = contentToProcess.trim();
+          if (trimmedContent.startsWith('{') && trimmedContent.includes('"type":"error"')) {
             try {
-              const errorData = JSON.parse(trimmedChunk);
+              const errorData = JSON.parse(trimmedContent);
               if (errorData.type === 'error') {
                 // Handle token limit error specially
                 if (errorData.code === 'token_limit') {
@@ -618,8 +669,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             }
           }
           
-          fullResponseFromAPI += chunk;
-          const words = chunk.match(/\S+\s*/g) || [];
+          fullResponseFromAPI += contentToProcess;
+          const words = contentToProcess.match(/\S+\s*/g) || [];
           wordBuffer.push(...words);
           
         },
