@@ -14,11 +14,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
+import { useModel } from '@/contexts/ModelContext';
 import {
   HiArrowLeft,
   HiSparkles,
   HiSparkles as HiSparklesSolid,
-  HiChevronDown,
   HiPaperClip,
   HiMicrophone,
   HiArrowUp,
@@ -73,12 +73,6 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-}
-
-interface ModelOption {
-  id: string;
-  name: string;
-  provider: string;
 }
 
 // Helper function to format model name for display
@@ -236,15 +230,11 @@ const AnimatedGradientIcon = ({ Icon, className, uniqueId }: { Icon: any; classN
 function LLMAgentContent({ user, userDetails, agent }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { model } = useModel(); // Use model from global context
   const [inputMessage, setInputMessage] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
-  const [model, setModel] = useState<string>(agent.model);
   const [loading, setLoading] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [modelDropdownOpenMobile, setModelDropdownOpenMobile] = useState(false);
-  const [modelDropdownOpenDesktop, setModelDropdownOpenDesktop] = useState(false);
-  const [models, setModels] = useState<ModelOption[]>([]);
-  const [loadingModels, setLoadingModels] = useState<boolean>(true);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
@@ -276,7 +266,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [tokenLimitReached, setTokenLimitReached] = useState<boolean>(false);
   const [tokenLimitInfo, setTokenLimitInfo] = useState<any>(null);
 
-  const currentModel = models.find(m => m.id === model) || models[0];
   const providerKey = getProviderKey(agent.model);
   
   // Ref to store the send function to avoid closure issues
@@ -291,58 +280,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 200)}px`;
     }
   };
-
-  // Load models on mount
-  useEffect(() => {
-    const loadModels = async () => {
-      try {
-        setLoadingModels(true);
-        const tokenResponse = await fetch('/api/auth/token');
-        if (tokenResponse.ok) {
-          const { token } = await tokenResponse.json();
-          if (token) {
-            apiClient.setToken(token);
-          }
-        }
-
-        const response = await apiClient.get<{ providers: Record<string, string[]> }>('/api/models');
-        
-        if (response && response.providers) {
-          const modelList: ModelOption[] = [];
-          
-          Object.entries(response.providers).forEach(([providerKey, modelIds]) => {
-            modelIds.forEach((modelId) => {
-              modelList.push({
-                id: modelId,
-                name: formatModelName(modelId),
-                provider: getProviderName(modelId),
-              });
-            });
-          });
-          
-          modelList.sort((a, b) => {
-            if (a.provider !== b.provider) {
-              return a.provider.localeCompare(b.provider);
-            }
-            return a.name.localeCompare(b.name);
-          });
-          
-          setModels(modelList);
-        }
-      } catch (error) {
-        const defaultModels: ModelOption[] = [
-          { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI' },
-          { id: 'gpt-4o', name: 'GPT-4o', provider: 'OpenAI' },
-          { id: 'gemini/gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'Google' },
-        ];
-        setModels(defaultModels);
-      } finally {
-        setLoadingModels(false);
-      }
-    };
-    
-    loadModels();
-  }, []);
 
   // Load session history if sessionId is provided in query params
   useEffect(() => {
@@ -902,16 +839,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       setInputMessage('');
     }
   };
-
-  // Function to get model icon based on model ID
-  const getModelIcon = (modelId: string) => {
-    if (modelId.includes('gemini')) {
-      return '/img/gemini-color.svg';
-    } else if (modelId.includes('gpt') || modelId.includes('openai')) {
-      return '/img/openai.svg';
-    }
-    return null;
-  };
   
   // File handling functions
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1001,8 +928,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     {formatModelName(agent.model)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {agent.user_id && user && agent.user_id === user.id && (
+                {/* Config Menu - Only show if agent is owned by user */}
+                {agent.user_id && user && agent.user_id === user.id && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -1034,74 +961,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  )}
-                  <DropdownMenu open={modelDropdownOpenMobile} onOpenChange={setModelDropdownOpenMobile}>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="flex items-center gap-1.5 border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 h-8 px-2 text-xs"
-                      >
-                        {currentModel && getModelIcon(currentModel.id) ? (
-                          <Image 
-                            src={getModelIcon(currentModel.id)!} 
-                            alt={currentModel.name} 
-                            width={14} 
-                            height={14}
-                            className="h-3.5 w-3.5"
-                          />
-                        ) : (
-                          <HiSparklesSolid className="h-3.5 w-3.5" />
-                        )}
-                        <span className="font-medium truncate max-w-[80px]">
-                          {loadingModels ? 'Carregando...' : currentModel?.name || 'Modelo'}
-                        </span>
-                        <HiChevronDown className="h-3 w-3 flex-shrink-0" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                      {loadingModels ? (
-                        <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                          <span className="text-sm">Carregando modelos...</span>
-                        </DropdownMenuItem>
-                      ) : models.length === 0 ? (
-                        <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                          <span className="text-sm">Nenhum modelo disponível</span>
-                        </DropdownMenuItem>
-                      ) : (
-                        models.map((m) => {
-                          const providerKey = getProviderKey(m.id);
-                          return (
-                            <DropdownMenuItem
-                              key={m.id}
-                              onClick={() => {
-                                setModel(m.id);
-                                setModelDropdownOpenMobile(false);
-                              }}
-                              className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
-                                model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
-                              }`}
-                            >
-                              <div className="flex items-center gap-2 w-full">
-                                {getModelIcon(m.id) ? (
-                                  <Image 
-                                    src={getModelIcon(m.id)!} 
-                                    alt={m.name} 
-                                    width={16} 
-                                    height={16}
-                                    className="h-4 w-4"
-                                  />
-                                ) : (
-                                  <HiSparklesSolid className="h-4 w-4" />
-                                )}
-                                <span className="text-sm">{m.name}</span>
-                              </div>
-                            </DropdownMenuItem>
-                          );
-                        })
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                )}
               </div>
             </div>
             )}
@@ -1175,67 +1035,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   </DropdownMenuContent>
                 </DropdownMenu>
                 )}
-
-                {/* Model Selector */}
-                <DropdownMenu open={modelDropdownOpenDesktop} onOpenChange={setModelDropdownOpenDesktop}>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="flex items-center gap-2 border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                    >
-                      {currentModel && getModelIcon(currentModel.id) ? (
-                        <Image 
-                          src={getModelIcon(currentModel.id)!} 
-                          alt={currentModel.name} 
-                          width={16} 
-                          height={16}
-                          className="h-4 w-4"
-                        />
-                      ) : (
-                        <HiSparklesSolid className="h-4 w-4" />
-                      )}
-                      <span className="font-medium text-sm">
-                        {loadingModels ? 'Carregando...' : currentModel?.name || 'Selecionar modelo'}
-                      </span>
-                      <HiChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                    {loadingModels ? (
-                      <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                        <span className="text-sm">Carregando modelos...</span>
-                      </DropdownMenuItem>
-                    ) : models.length === 0 ? (
-                      <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">
-                        <span className="text-sm">Nenhum modelo disponível</span>
-                      </DropdownMenuItem>
-                    ) : (
-                      models.map((m) => {
-                        const providerKey = getProviderKey(m.id);
-                        return (
-                          <DropdownMenuItem
-                            key={m.id}
-                            onClick={() => {
-                              setModel(m.id);
-                              setModelDropdownOpenDesktop(false);
-                            }}
-                            className={`text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 ${
-                              model === m.id ? 'bg-zinc-100 dark:bg-zinc-800' : ''
-                            }`}
-                          >
-                            <div className="flex w-full items-center gap-2">
-                              <ProviderLogo providerKey={providerKey} className="h-4 w-4 shrink-0" />
-                              <div className="flex w-full flex-col">
-                                <span className="font-medium text-zinc-950 dark:text-white">{m.name}</span>
-                                <span className="text-xs text-zinc-600 dark:text-zinc-400">{m.provider}</span>
-                              </div>
-                            </div>
-                          </DropdownMenuItem>
-                        );
-                      })
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </div>
             </div>
           </div>
