@@ -280,6 +280,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   useEffect(() => {
     const sessionParam = searchParams?.get('session');
     if (sessionParam) {
+      // Skip loading if we already have this session loaded with messages
+      // This prevents clearing messages when redirecting after sending the first message
+      if (sessionId === sessionParam && messages.length > 0) {
+        return;
+      }
+      // Load history for new/different session
       loadSessionHistory(sessionParam);
     } else {
       // Clear messages and session when no session param
@@ -580,7 +586,21 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 try {
                   const metadata = JSON.parse(firstLine);
                   if (metadata.type === 'session' && metadata.session_id) {
+                    // Update session ID
                     setSessionId(metadata.session_id);
+                    
+                    // If this is a new session, redirect to session URL
+                    if (metadata.is_new && !sessionId) {
+                      router.push(`/agents/${agent.id}?session=${metadata.session_id}`, { scroll: false });
+                      
+                      // Dispatch custom event to notify sidebar about new session
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                          detail: { sessionId: metadata.session_id }
+                        }));
+                      }
+                    }
+                    
                     sessionMetadataProcessed = true;
                     contentToProcess = chunk.substring(newlineIndex + 1);
                     
@@ -599,7 +619,21 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 try {
                   const metadata = JSON.parse(trimmedChunk);
                   if (metadata.type === 'session' && metadata.session_id) {
+                    // Update session ID
                     setSessionId(metadata.session_id);
+                    
+                    // If this is a new session, redirect to session URL
+                    if (metadata.is_new && !sessionId) {
+                      router.push(`/agents/${agent.id}?session=${metadata.session_id}`, { scroll: false });
+                      
+                      // Dispatch custom event to notify sidebar about new session
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                          detail: { sessionId: metadata.session_id }
+                        }));
+                      }
+                    }
+                    
                     sessionMetadataProcessed = true;
                     return; // Skip this chunk entirely
                   }
@@ -697,11 +731,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           
         }
       }, 100);
-
-      if (!sessionId) {
-        const newSessionId = `session_${agent.id}_${Date.now()}`;
-        setSessionId(newSessionId);
-      }
 
     } catch (error: any) {
       // Check if it's a token limit error
