@@ -39,7 +39,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           cancelButton:
             "group-[.toast]:bg-zinc-100 group-[.toast]:text-zinc-600 dark:group-[.toast]:bg-zinc-800 dark:group-[.toast]:text-zinc-400",
           closeButton:
-            "group-[.toast]:bg-white group-[.toast]:text-zinc-500 group-[.toast]:border-zinc-200 group-[.toast]:hover:bg-zinc-100 group-[.toast]:hover:text-zinc-900 dark:group-[.toast]:bg-zinc-800 dark:group-[.toast]:text-zinc-400 dark:group-[.toast]:border-zinc-700 dark:group-[.toast]:hover:bg-zinc-700 dark:group-[.toast]:hover:text-zinc-100",
+            "group-[.toast]:bg-white group-[.toast]:text-zinc-400 group-[.toast]:border-zinc-200 group-[.toast]:hover:bg-zinc-100 group-[.toast]:hover:text-zinc-950 dark:group-[.toast]:bg-zinc-800 dark:group-[.toast]:text-zinc-500 dark:group-[.toast]:border-zinc-700 dark:group-[.toast]:hover:bg-zinc-700 dark:group-[.toast]:hover:text-zinc-950",
           success: "group-[.toaster]:bg-white group-[.toaster]:text-zinc-900 group-[.toaster]:border-green-200 dark:group-[.toaster]:bg-zinc-900 dark:group-[.toaster]:text-zinc-100 dark:group-[.toaster]:border-green-800 [&>svg]:text-green-600 dark:[&>svg]:text-green-400",
           error: "group-[.toaster]:bg-white group-[.toaster]:text-zinc-900 group-[.toaster]:border-red-200 dark:group-[.toaster]:bg-zinc-900 dark:group-[.toaster]:text-zinc-100 dark:group-[.toaster]:border-red-800 [&>svg]:text-red-600 dark:[&>svg]:text-red-400",
           warning: "group-[.toaster]:bg-white group-[.toaster]:text-zinc-900 group-[.toaster]:border-amber-200 dark:group-[.toaster]:bg-zinc-900 dark:group-[.toaster]:text-zinc-100 dark:group-[.toaster]:border-amber-800 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400",
