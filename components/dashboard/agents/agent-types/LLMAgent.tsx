@@ -1303,15 +1303,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
         {/* Input Bar - Fixed at bottom like Grok/ChatGPT */}
         {/* On xl screens: adjusts left position based on sidebar state */}
-        {/* Only apply dynamic positioning after mount to avoid hydration mismatch */}
+        {/* Hide until mounted to avoid flash, then apply dynamic positioning */}
         <div 
-          className="fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300"
-          style={mounted ? {
+          className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
+          style={{
             left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
             right: isXlScreen ? '18px' : '0'
-          } : {
-            left: '0',
-            right: '0'
           }}
         >
           <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
