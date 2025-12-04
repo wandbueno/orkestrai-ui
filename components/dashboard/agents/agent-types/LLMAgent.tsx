@@ -268,17 +268,23 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const sidebarContext = useContext(SidebarCollapsedContext);
   
   // Get isCollapsed from context, with localStorage fallback
-  const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
-  
-  useEffect(() => {
+  // Use lazy initialization to read from localStorage immediately
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('sidebar_collapsed');
-      setLocalIsCollapsed(saved === 'true');
+      return localStorage.getItem('sidebar_collapsed') === 'true';
     }
-  }, []);
+    return false;
+  });
   
   // Listen for localStorage changes (when sidebar is toggled)
   useEffect(() => {
+    // Sync on mount in case SSR value differs
+    const saved = localStorage.getItem('sidebar_collapsed');
+    const currentValue = saved === 'true';
+    if (currentValue !== localIsCollapsed) {
+      setLocalIsCollapsed(currentValue);
+    }
+    
     const handleStorageChange = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
       setLocalIsCollapsed(saved === 'true');
@@ -312,13 +318,20 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
   
   // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
-  const [isXlScreen, setIsXlScreen] = useState(false);
+  // Use lazy initialization to check screen size immediately
+  const [isXlScreen, setIsXlScreen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 1280;
+    }
+    return false;
+  });
   
   useEffect(() => {
     const checkScreenSize = () => {
       setIsXlScreen(window.innerWidth >= 1280);
     };
     
+    // Sync on mount in case SSR value differs
     checkScreenSize();
     window.addEventListener('resize', checkScreenSize);
     return () => window.removeEventListener('resize', checkScreenSize);
