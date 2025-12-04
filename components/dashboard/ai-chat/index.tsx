@@ -282,7 +282,7 @@ export default function Chat(props: Props) {
 
   // Agents state
   interface Agent {
-    id: number;
+    id: string;  // UUID
     name: string;
     description?: string;
     is_favorite: boolean;

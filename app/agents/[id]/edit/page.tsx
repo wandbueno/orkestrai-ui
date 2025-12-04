@@ -11,7 +11,7 @@ interface PageProps {
 
 // Define agent type
 interface Agent {
-  id: number;
+  id: string;  // UUID
   name: string;
   description?: string;
   agent_type: string;
