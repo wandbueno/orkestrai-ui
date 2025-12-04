@@ -240,8 +240,8 @@ export default function CreateAgent(props: Props) {
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   
   // Workflow config
-  const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<number[]>([]);
-  const [selectedLoopAgent, setSelectedLoopAgent] = useState<number | null>(null);
+  const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>([]);
+  const [selectedLoopAgent, setSelectedLoopAgent] = useState<string | null>(null);
   const [loopCondition, setLoopCondition] = useState('');
   const [maxIterations, setMaxIterations] = useState('5');
   
@@ -462,13 +462,13 @@ export default function CreateAgent(props: Props) {
       // Sequential/Parallel Workflow
       else if (agentType === 'sequential' || agentType === 'parallel') {
         agentData.workflow_config = {
-          agents: selectedWorkflowAgents.map(id => String(id))
+          agents: selectedWorkflowAgents
         };
       }
       // Loop Workflow
       else if (agentType === 'loop') {
         agentData.workflow_config = {
-          agent: String(selectedLoopAgent),
+          agent: selectedLoopAgent,
           ...(loopCondition && { condition: loopCondition }),
           max_iterations: parseInt(maxIterations) || 5
         };
