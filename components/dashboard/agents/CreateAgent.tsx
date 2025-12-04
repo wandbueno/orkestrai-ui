@@ -353,7 +353,7 @@ export default function CreateAgent(props: Props) {
     );
   };
 
-  const handleWorkflowAgentToggle = (agentId: number) => {
+  const handleWorkflowAgentToggle = (agentId: string) => {
     setSelectedWorkflowAgents((prev) =>
       prev.includes(agentId)
         ? prev.filter((id) => id !== agentId)
@@ -361,7 +361,7 @@ export default function CreateAgent(props: Props) {
     );
   };
 
-  const handleLoopAgentSelect = (agentId: number) => {
+  const handleLoopAgentSelect = (agentId: string) => {
     setSelectedLoopAgent(agentId);
   };
 
