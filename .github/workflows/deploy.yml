@@ -47,20 +47,23 @@ jobs:
             echo "❌ GCP_SSH_KEY está vazio!"
             exit 1
           fi
-          # Verificar se começa com BEGIN
-          if ! echo "${{ secrets.GCP_SSH_KEY }}" | grep -q "BEGIN.*PRIVATE KEY"; then
+          # Verificar se começa com BEGIN (usando arquivo temporário para evitar expor a chave)
+          echo "${{ secrets.GCP_SSH_KEY }}" > /tmp/ssh_key_check
+          if ! grep -q "BEGIN.*PRIVATE KEY" /tmp/ssh_key_check; then
             echo "❌ Chave SSH não começa com BEGIN PRIVATE KEY"
+            rm -f /tmp/ssh_key_check
             exit 1
           fi
           # Verificar se termina com END
-          if ! echo "${{ secrets.GCP_SSH_KEY }}" | grep -q "END.*PRIVATE KEY"; then
+          if ! grep -q "END.*PRIVATE KEY" /tmp/ssh_key_check; then
             echo "❌ Chave SSH não termina com END PRIVATE KEY"
+            rm -f /tmp/ssh_key_check
             exit 1
           fi
-          echo "✅ Formato da chave SSH parece correto"
-          echo "Primeira linha: $(echo '${{ secrets.GCP_SSH_KEY }}' | head -1)"
-          echo "Última linha: $(echo '${{ secrets.GCP_SSH_KEY }}' | tail -1)"
-          echo "Total de linhas: $(echo '${{ secrets.GCP_SSH_KEY }}' | wc -l)"
+          KEY_LINES=$(wc -l < /tmp/ssh_key_check)
+          rm -f /tmp/ssh_key_check
+          echo "✅ Formato da chave SSH está correto"
+          echo "Total de linhas: $KEY_LINES"
 
       - name: Setup server dependencies
         uses: appleboy/ssh-action@v1.0.3
