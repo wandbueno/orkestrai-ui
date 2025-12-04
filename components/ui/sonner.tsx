@@ -1,10 +1,10 @@
 "use client"
 
 import {
+  CircleAlert,
   CircleCheck,
   Info,
   LoaderCircle,
-  OctagonX,
   TriangleAlert,
 } from "lucide-react"
 import { useTheme } from "next-themes"
@@ -25,7 +25,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         success: <CircleCheck className="h-4 w-4" />,
         info: <Info className="h-4 w-4" />,
         warning: <TriangleAlert className="h-4 w-4" />,
-        error: <OctagonX className="h-4 w-4" />,
+        error: <CircleAlert className="h-4 w-4" />,
         loading: <LoaderCircle className="h-4 w-4 animate-spin" />,
       }}
       toastOptions={{
