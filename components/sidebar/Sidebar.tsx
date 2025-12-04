@@ -121,7 +121,7 @@ function Sidebar(props: SidebarProps) {
       {/* Mobile Overlay */}
       {open && !dropdownOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-[98] xl:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-black/50 z-[9998] xl:hidden transition-opacity duration-300"
           onClick={() => setOpen(false)}
           aria-hidden="true"
           style={{ pointerEvents: 'auto' }}
@@ -129,7 +129,7 @@ function Sidebar(props: SidebarProps) {
       )}
       <div
         className={cn(
-          "lg:!z-99 fixed !z-[99] min-h-full transition-all duration-300 md:!z-[99] xl:!z-0",
+          "fixed !z-[9999] min-h-full transition-all duration-300 xl:!z-[9999]",
           isCollapsed ? "w-[64px]" : "w-[300px]",
           props.variant === 'auth' ? 'xl:hidden' : 'xl:block',
           open ? 'translate-x-0' : '-translate-x-[120%] xl:translate-x-[unset]'
