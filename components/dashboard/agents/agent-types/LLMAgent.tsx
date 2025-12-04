@@ -54,7 +54,7 @@ interface Props {
 }
 
 interface Agent {
-  id: number;
+  id: string;  // UUID
   name: string;
   description?: string;
   agent_type: string;

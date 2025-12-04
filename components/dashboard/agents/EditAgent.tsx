@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
 
 interface Agent {
-  id: number;
+  id: string;  // UUID
   name: string;
   description?: string;
   agent_type: string;
@@ -85,7 +85,7 @@ interface AgentTypesResponse {
 }
 
 interface UserAgent {
-  id: number;
+  id: string;  // UUID
   name: string;
   description: string | null;
   agent_type: string;

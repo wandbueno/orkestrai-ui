@@ -66,7 +66,7 @@ interface AgentTypesResponse {
 }
 
 interface UserAgent {
-  id: number;
+  id: string;  // UUID
   name: string;
   description: string | null;
   agent_type: string;
