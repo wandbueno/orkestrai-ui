@@ -296,27 +296,20 @@ class ApiClient {
 
     if (!response.ok) {
       const errorText = await response.text();
-      let errorData: any;
+      let errorData: ApiError;
       try {
         errorData = JSON.parse(errorText);
       } catch {
         errorData = { message: errorText || response.statusText };
       }
       
-      // Check if this is a token limit error
-      if (errorData.code === 'token_limit' || errorData.error === 'Token limit exceeded' || response.status === 429) {
-        throw new Error('Token limit exceeded');
-      }
-      
       if (errorData.detail && Array.isArray(errorData.detail)) {
-        const messages = errorData.detail.map((err: any) => err.msg).join(', ');
+        const messages = errorData.detail.map((err) => err.msg).join(', ');
         throw new Error(messages);
       }
       
       throw new Error(
-        errorData.message || 
-        (typeof errorData.detail === 'string' ? errorData.detail : null) || 
-        errorData.error ||
+        (typeof errorData.detail === 'string' ? errorData.detail : errorData.message) || 
         'Stream request failed'
       );
     }

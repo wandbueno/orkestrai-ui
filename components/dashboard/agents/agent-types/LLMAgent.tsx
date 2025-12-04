@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, Suspense, useContext } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import DashboardLayout from '@/components/layout';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
 import { useModel } from '@/contexts/ModelContext';
+import { SidebarCollapsedContext } from '@/contexts/layout';
 import {
   HiArrowLeft,
   HiSparkles,
@@ -262,6 +263,66 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [recordingDuration, setRecordingDuration] = useState<number>(0);
   
   const providerKey = getProviderKey(agent.model);
+  
+  // Sidebar context for fixed input bar positioning
+  const sidebarContext = useContext(SidebarCollapsedContext);
+  
+  // Get isCollapsed from context, with localStorage fallback
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    }
+  }, []);
+  
+  // Listen for localStorage changes (when sidebar is toggled)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    };
+    
+    const handleSidebarToggle = () => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('sidebarToggle', handleSidebarToggle);
+    
+    // Poll localStorage every 100ms as a fallback
+    const interval = setInterval(() => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      const newValue = saved === 'true';
+      if (newValue !== localIsCollapsed) {
+        setLocalIsCollapsed(newValue);
+      }
+    }, 100);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('sidebarToggle', handleSidebarToggle);
+      clearInterval(interval);
+    };
+  }, [localIsCollapsed]);
+  
+  // Use context value if available, otherwise use local state
+  const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
+  
+  // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
+  const [isXlScreen, setIsXlScreen] = useState(false);
+  
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsXlScreen(window.innerWidth >= 1280);
+    };
+    
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
   
   // Ref to store the send function to avoid closure issues
   const sendMessageRef = useRef<(() => Promise<void>) | null>(null);
@@ -1240,9 +1301,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           )}
         </div>
 
-        {/* Input Bar - Fixed at bottom - Grok Style */}
-        <div className="fixed bottom-0 left-0 right-0 md:relative bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 z-50 md:z-auto flex-shrink-0 w-full max-w-full overflow-hidden">
-          <div className="mx-auto max-w-4xl px-4 py-4 md:py-4 pb-safe md:pb-4 w-full">
+        {/* Input Bar - Fixed at bottom like Grok/ChatGPT */}
+        {/* On xl screens: adjusts left position based on sidebar state */}
+        <div 
+          className="fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300"
+          style={{
+            left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
+            right: isXlScreen ? '18px' : '0'
+          }}
+        >
+          <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
               <input
                 ref={fileInputRef}
