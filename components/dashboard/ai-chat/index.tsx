@@ -551,16 +551,19 @@ export default function Chat(props: Props) {
                     // Update session ID
                     setSessionId(metadata.session_id);
 
-                    // If this is a new session, redirect to session URL
+                    // If this is a new session, update URL without navigation (no page flicker)
                     if (metadata.is_new && !sessionId) {
-                      router.push(`/ai-chat?session=${metadata.session_id}`, { scroll: false });
+                      // Use replaceState to update URL without causing page re-render
+                      window.history.replaceState(
+                        { ...window.history.state },
+                        '',
+                        `/ai-chat?session=${metadata.session_id}`
+                      );
 
                       // Dispatch custom event to notify sidebar about new session
-                      if (typeof window !== 'undefined') {
-                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                          detail: { sessionId: metadata.session_id }
-                        }));
-                      }
+                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                        detail: { sessionId: metadata.session_id }
+                      }));
                     }
 
                     sessionMetadataProcessed = true;
@@ -588,16 +591,19 @@ export default function Chat(props: Props) {
                     // Update session ID
                     setSessionId(metadata.session_id);
 
-                    // If this is a new session, redirect to session URL
+                    // If this is a new session, update URL without navigation (no page flicker)
                     if (metadata.is_new && !sessionId) {
-                      router.push(`/ai-chat?session=${metadata.session_id}`, { scroll: false });
+                      // Use replaceState to update URL without causing page re-render
+                      window.history.replaceState(
+                        { ...window.history.state },
+                        '',
+                        `/ai-chat?session=${metadata.session_id}`
+                      );
 
                       // Dispatch custom event to notify sidebar about new session
-                      if (typeof window !== 'undefined') {
-                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                          detail: { sessionId: metadata.session_id }
-                        }));
-                      }
+                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                        detail: { sessionId: metadata.session_id }
+                      }));
                     }
 
                     sessionMetadataProcessed = true;

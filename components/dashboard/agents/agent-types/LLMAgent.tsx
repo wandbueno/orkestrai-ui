@@ -589,16 +589,19 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     // Update session ID
                     setSessionId(metadata.session_id);
                     
-                    // If this is a new session, redirect to session URL
+                    // If this is a new session, update URL without navigation (no page flicker)
                     if (metadata.is_new && !sessionId) {
-                      router.push(`/agents/${agent.id}?session=${metadata.session_id}`, { scroll: false });
+                      // Use replaceState to update URL without causing page re-render
+                      window.history.replaceState(
+                        { ...window.history.state },
+                        '',
+                        `/agents/${agent.id}?session=${metadata.session_id}`
+                      );
                       
                       // Dispatch custom event to notify sidebar about new session
-                      if (typeof window !== 'undefined') {
-                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                          detail: { sessionId: metadata.session_id }
-                        }));
-                      }
+                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                        detail: { sessionId: metadata.session_id }
+                      }));
                     }
                     
                     sessionMetadataProcessed = true;
@@ -622,16 +625,19 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     // Update session ID
                     setSessionId(metadata.session_id);
                     
-                    // If this is a new session, redirect to session URL
+                    // If this is a new session, update URL without navigation (no page flicker)
                     if (metadata.is_new && !sessionId) {
-                      router.push(`/agents/${agent.id}?session=${metadata.session_id}`, { scroll: false });
+                      // Use replaceState to update URL without causing page re-render
+                      window.history.replaceState(
+                        { ...window.history.state },
+                        '',
+                        `/agents/${agent.id}?session=${metadata.session_id}`
+                      );
                       
                       // Dispatch custom event to notify sidebar about new session
-                      if (typeof window !== 'undefined') {
-                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                          detail: { sessionId: metadata.session_id }
-                        }));
-                      }
+                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                        detail: { sessionId: metadata.session_id }
+                      }));
                     }
                     
                     sessionMetadataProcessed = true;
