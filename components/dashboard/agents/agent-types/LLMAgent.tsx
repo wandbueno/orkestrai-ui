@@ -16,6 +16,7 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import { useModel } from '@/contexts/ModelContext';
 import { SidebarCollapsedContext } from '@/contexts/layout';
+import { useMounted } from '@/hooks/use-mounted';
 import {
   HiArrowLeft,
   HiSparkles,
@@ -230,6 +231,7 @@ const AnimatedGradientIcon = ({ Icon, className, uniqueId }: { Icon: any; classN
 function LLMAgentContent({ user, userDetails, agent }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const mounted = useMounted();
   const { model } = useModel(); // Use model from global context
   const [inputMessage, setInputMessage] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -268,22 +270,14 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const sidebarContext = useContext(SidebarCollapsedContext);
   
   // Get isCollapsed from context, with localStorage fallback
-  // Use lazy initialization to read from localStorage immediately
-  const [localIsCollapsed, setLocalIsCollapsed] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('sidebar_collapsed') === 'true';
-    }
-    return false;
-  });
+  // Initialize with false for SSR, update after mount
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
   
   // Listen for localStorage changes (when sidebar is toggled)
   useEffect(() => {
-    // Sync on mount in case SSR value differs
+    // Read initial value from localStorage after mount
     const saved = localStorage.getItem('sidebar_collapsed');
-    const currentValue = saved === 'true';
-    if (currentValue !== localIsCollapsed) {
-      setLocalIsCollapsed(currentValue);
-    }
+    setLocalIsCollapsed(saved === 'true');
     
     const handleStorageChange = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
@@ -302,9 +296,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     const interval = setInterval(() => {
       const saved = localStorage.getItem('sidebar_collapsed');
       const newValue = saved === 'true';
-      if (newValue !== localIsCollapsed) {
-        setLocalIsCollapsed(newValue);
-      }
+      setLocalIsCollapsed(prev => prev !== newValue ? newValue : prev);
     }, 100);
     
     return () => {
@@ -312,26 +304,21 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       window.removeEventListener('sidebarToggle', handleSidebarToggle);
       clearInterval(interval);
     };
-  }, [localIsCollapsed]);
+  }, []);
   
   // Use context value if available, otherwise use local state
   const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
   
   // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
-  // Use lazy initialization to check screen size immediately
-  const [isXlScreen, setIsXlScreen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth >= 1280;
-    }
-    return false;
-  });
+  // Initialize with false for SSR, update after mount
+  const [isXlScreen, setIsXlScreen] = useState(false);
   
   useEffect(() => {
     const checkScreenSize = () => {
       setIsXlScreen(window.innerWidth >= 1280);
     };
     
-    // Sync on mount in case SSR value differs
+    // Check initial size after mount
     checkScreenSize();
     window.addEventListener('resize', checkScreenSize);
     return () => window.removeEventListener('resize', checkScreenSize);
@@ -1316,11 +1303,15 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
         {/* Input Bar - Fixed at bottom like Grok/ChatGPT */}
         {/* On xl screens: adjusts left position based on sidebar state */}
+        {/* Only apply dynamic positioning after mount to avoid hydration mismatch */}
         <div 
           className="fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300"
-          style={{
+          style={mounted ? {
             left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
             right: isXlScreen ? '18px' : '0'
+          } : {
+            left: '0',
+            right: '0'
           }}
         >
           <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">

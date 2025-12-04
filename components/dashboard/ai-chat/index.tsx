@@ -135,22 +135,14 @@ export default function Chat(props: Props) {
   const sidebarContext = useContext(SidebarCollapsedContext);
   
   // Get isCollapsed from context, with localStorage fallback
-  // Use lazy initialization to read from localStorage immediately
-  const [localIsCollapsed, setLocalIsCollapsed] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('sidebar_collapsed') === 'true';
-    }
-    return false;
-  });
+  // Initialize with false for SSR, update after mount
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
   
   // Listen for localStorage changes (when sidebar is toggled)
   useEffect(() => {
-    // Sync on mount in case SSR value differs
+    // Read initial value from localStorage after mount
     const saved = localStorage.getItem('sidebar_collapsed');
-    const currentValue = saved === 'true';
-    if (currentValue !== localIsCollapsed) {
-      setLocalIsCollapsed(currentValue);
-    }
+    setLocalIsCollapsed(saved === 'true');
     
     const handleStorageChange = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
@@ -170,9 +162,7 @@ export default function Chat(props: Props) {
     const interval = setInterval(() => {
       const saved = localStorage.getItem('sidebar_collapsed');
       const newValue = saved === 'true';
-      if (newValue !== localIsCollapsed) {
-        setLocalIsCollapsed(newValue);
-      }
+      setLocalIsCollapsed(prev => prev !== newValue ? newValue : prev);
     }, 100);
     
     return () => {
@@ -180,7 +170,7 @@ export default function Chat(props: Props) {
       window.removeEventListener('sidebarToggle', handleSidebarToggle);
       clearInterval(interval);
     };
-  }, [localIsCollapsed]);
+  }, []);
   
   // Use context value if available, otherwise use local state
   const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
@@ -189,20 +179,15 @@ export default function Chat(props: Props) {
   const hasActiveSession = !!searchParams?.get('session');
   
   // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
-  // Use lazy initialization to check screen size immediately
-  const [isXlScreen, setIsXlScreen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth >= 1280;
-    }
-    return false;
-  });
+  // Initialize with false for SSR, update after mount
+  const [isXlScreen, setIsXlScreen] = useState(false);
   
   useEffect(() => {
     const checkScreenSize = () => {
       setIsXlScreen(window.innerWidth >= 1280);
     };
     
-    // Sync on mount in case SSR value differs
+    // Check initial size after mount
     checkScreenSize();
     
     // Listen for resize
@@ -1261,11 +1246,15 @@ export default function Chat(props: Props) {
         {/* On xl screens: adjusts left position based on sidebar state */}
         {/* Sidebar collapsed (small): 88px + 10px margin = 98px */}
         {/* Sidebar expanded (large): 328px + 10px margin = 338px */}
+        {/* Only apply dynamic positioning after mount to avoid hydration mismatch */}
         <div 
           className="fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300"
-          style={{
+          style={mounted ? {
             left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
             right: isXlScreen ? '18px' : '0'
+          } : {
+            left: '0',
+            right: '0'
           }}
         >
             <div className={hasActiveSession ? "px-4 py-4" : "px-4 py-8"}>
