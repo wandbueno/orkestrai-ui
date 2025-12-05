@@ -208,7 +208,7 @@ jobs:
               echo "⚠️  AVISO: NEXT_PUBLIC_API_BASE_URL não está configurado no GitHub Secrets!"
               echo "   Usando valor padrão: ${API_URL}"
               echo "   Configure o secret em: Settings → Secrets and variables → Actions"
-              echo "   Valor recomendado: http://136.111.4.62:8001 (ou o IP do seu servidor)"
+              echo "   Valor recomendado: http://34.42.168.19:8001 (IP do backend)"
             else
               echo "✅ NEXT_PUBLIC_API_BASE_URL configurado"
             fi
