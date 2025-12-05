@@ -243,7 +243,7 @@ class ApiClient {
       
       const formData = new FormData();
       formData.append('message', data.message || '');
-      if (data.agent_id) formData.append('agent_id', data.agent_id.toString());
+      if (data.agent_id) formData.append('agent_id', data.agent_id);  // Already a string (UUID)
       if (data.session_id) formData.append('session_id', data.session_id);
       if (data.model) formData.append('model', data.model);
       
@@ -353,7 +353,7 @@ export interface UserResponse {
 
 export interface ChatRequest {
   message: string;
-  agent_id?: number;
+  agent_id?: string;  // UUID
   session_id?: string;
   model?: string;
 }

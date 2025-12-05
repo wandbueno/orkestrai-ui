@@ -421,7 +421,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
           session_id: string;
           message_count: number;
           last_activity?: string | null;
-          agent_id?: number | null;
+          agent_id?: string | null;  // UUID
         }>(`/api/conversations/sessions/${sessionId}/info`);
         
         if (sessionInfo && sessionInfo.agent_id) {

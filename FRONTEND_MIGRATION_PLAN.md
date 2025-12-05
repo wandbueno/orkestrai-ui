@@ -125,7 +125,7 @@ Atualmente o frontend chama a OpenAI diretamente (via `utils/streams/chatStream.
   - Usar o endpoint já disponível no backend:
     - `POST {NEXT_PUBLIC_API_BASE_URL}/api/agents/chat`
       - Body esperado (simplificado):  
-        `{ "message": string, "agent_id"?: number, "session_id"?: string, "model"?: string }`
+        `{ "message": string, "agent_id"?: string, "session_id"?: string, "model"?: string }`
 - **Ajustes no frontend**
   - [ ] No componente de chat da dashboard, substituir a chamada à rota Next (`/api/chatAPI`) por:
     - Chamada direta a `{NEXT_PUBLIC_API_BASE_URL}/api/agents/chat` usando o client HTTP criado na Fase 1.
