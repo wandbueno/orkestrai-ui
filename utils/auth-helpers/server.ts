@@ -107,6 +107,12 @@ export async function signInWithPassword(formData: FormData) {
 
   try {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    
+    // Validate API URL is configured
+    if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
+      console.error('[SignIn] NEXT_PUBLIC_API_BASE_URL not configured, using default:', API_BASE_URL);
+    }
+    
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: {
@@ -170,10 +176,26 @@ export async function signInWithPassword(formData: FormData) {
       redirectPath = '/ai-chat';
     }
   } catch (error: any) {
+    // Better error handling for connection issues
+    let errorMessage = 'You could not be signed in.';
+    let errorTitle = 'Hmm... Something went wrong.';
+    
+    if (error.message && error.message.includes('fetch failed')) {
+      errorTitle = 'Connection Error';
+      errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
+      console.error('[SignIn] Connection error:', {
+        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001',
+        error: error.message,
+        cause: error.cause
+      });
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
     redirectPath = getErrorRedirect(
       '/signin',
-      'Hmm... Something went wrong.',
-      error.message || 'You could not be signed in.'
+      errorTitle,
+      errorMessage
     );
   }
 
@@ -199,6 +221,11 @@ export async function signUp(formData: FormData) {
 
   try {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    
+    // Validate API URL is configured
+    if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
+      console.error('[SignUp] NEXT_PUBLIC_API_BASE_URL not configured, using default:', API_BASE_URL);
+    }
     
     // Register user
     const registerResponse = await fetch(`${API_BASE_URL}/api/auth/register`, {
@@ -295,10 +322,26 @@ export async function signUp(formData: FormData) {
     
     redirectPath = '/ai-chat';
   } catch (error: any) {
+    // Better error handling for connection issues
+    let errorMessage = 'You could not be signed up.';
+    let errorTitle = 'Hmm... Something went wrong.';
+    
+    if (error.message && error.message.includes('fetch failed')) {
+      errorTitle = 'Connection Error';
+      errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
+      console.error('[SignUp] Connection error:', {
+        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001',
+        error: error.message,
+        cause: error.cause
+      });
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
     redirectPath = getErrorRedirect(
       '/signup',
-      'Hmm... Something went wrong.',
-      error.message || 'You could not be signed up.'
+      errorTitle,
+      errorMessage
     );
   }
 

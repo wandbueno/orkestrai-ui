@@ -203,6 +203,16 @@ jobs:
             API_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001' }}"
             SITE_URL="${{ secrets.NEXT_PUBLIC_SITE_URL || '' }}"
             
+            # Verificar se NEXT_PUBLIC_API_BASE_URL está configurado
+            if [ -z "${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" ]; then
+              echo "⚠️  AVISO: NEXT_PUBLIC_API_BASE_URL não está configurado no GitHub Secrets!"
+              echo "   Usando valor padrão: ${API_URL}"
+              echo "   Configure o secret em: Settings → Secrets and variables → Actions"
+              echo "   Valor recomendado: http://136.111.4.62:8001 (ou o IP do seu servidor)"
+            else
+              echo "✅ NEXT_PUBLIC_API_BASE_URL configurado"
+            fi
+            
             # Criar arquivo .env se não existir
             if [ ! -f ".env" ]; then
               echo "Criando arquivo .env..."
@@ -236,6 +246,20 @@ jobs:
             # Mostrar conteúdo do arquivo para debug (sem valores sensíveis)
             echo "=== Variáveis configuradas (valores sensíveis ocultos) ==="
             grep -E "^NEXT_PUBLIC_|^NODE_ENV=" .env | sed 's/=.*/=***/' || true
+            
+            # Verificar se backend está acessível (opcional, não bloqueia deploy)
+            echo "=== Verificando conectividade com backend ==="
+            BACKEND_URL="${API_URL}"
+            if command -v curl &> /dev/null; then
+              if curl -f -s --max-time 5 "${BACKEND_URL}/docs" > /dev/null 2>&1; then
+                echo "✅ Backend está acessível em ${BACKEND_URL}"
+              else
+                echo "⚠️  Backend não está acessível em ${BACKEND_URL}"
+                echo "   Verifique se o backend está rodando e acessível"
+              fi
+            else
+              echo "ℹ️  curl não disponível, pulando verificação de conectividade"
+            fi
             
             # Verificar e garantir que Docker está disponível
             echo "=== Verificando Docker ==="
