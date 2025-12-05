@@ -267,11 +267,11 @@ export default function EditAgent(props: Props) {
   const [selectedIcon, setSelectedIcon] = useState<string | null>(props.agent.icon || null);
   
   // Workflow config
-  const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<number[]>(
-    props.agent.workflow_config?.agents?.map((id: string) => parseInt(id)) || []
+  const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>(
+    props.agent.workflow_config?.agents || []
   );
-  const [selectedLoopAgent, setSelectedLoopAgent] = useState<number | null>(
-    props.agent.workflow_config?.agent ? parseInt(props.agent.workflow_config.agent) : null
+  const [selectedLoopAgent, setSelectedLoopAgent] = useState<string | null>(
+    props.agent.workflow_config?.agent || null
   );
   const [loopCondition, setLoopCondition] = useState(props.agent.workflow_config?.condition || '');
   const [maxIterations, setMaxIterations] = useState(
@@ -391,7 +391,7 @@ export default function EditAgent(props: Props) {
     );
   };
 
-  const handleWorkflowAgentToggle = (agentId: number) => {
+  const handleWorkflowAgentToggle = (agentId: string) => {
     setSelectedWorkflowAgents((prev) =>
       prev.includes(agentId)
         ? prev.filter((id) => id !== agentId)
@@ -399,7 +399,7 @@ export default function EditAgent(props: Props) {
     );
   };
 
-  const handleLoopAgentSelect = (agentId: number) => {
+  const handleLoopAgentSelect = (agentId: string) => {
     setSelectedLoopAgent(agentId);
   };
 
@@ -500,13 +500,13 @@ export default function EditAgent(props: Props) {
       // Sequential/Parallel Workflow
       else if (agentType === 'sequential' || agentType === 'parallel') {
         agentData.workflow_config = {
-          agents: selectedWorkflowAgents.map(id => String(id))
+          agents: selectedWorkflowAgents
         };
       }
       // Loop Workflow
       else if (agentType === 'loop') {
         agentData.workflow_config = {
-          agent: String(selectedLoopAgent),
+          agent: selectedLoopAgent,
           ...(loopCondition && { condition: loopCondition }),
           max_iterations: parseInt(maxIterations) || 5
         };

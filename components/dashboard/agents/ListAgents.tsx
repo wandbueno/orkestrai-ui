@@ -185,7 +185,7 @@ export default function ListAgents(props: Props) {
     }
   };
 
-  const handleToggleFavorite = async (agentId: number, currentFavorite: boolean) => {
+  const handleToggleFavorite = async (agentId: string, currentFavorite: boolean) => {
     try {
       await apiClient.put(`/api/agents/${agentId}`, {
         is_favorite: !currentFavorite,
@@ -211,7 +211,7 @@ export default function ListAgents(props: Props) {
     setConfigDialogOpen(true);
   };
 
-  const handleEditAgent = (agentId: number) => {
+  const handleEditAgent = (agentId: string) => {
     router.push(`/agents/${agentId}/edit`);
   };
 

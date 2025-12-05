@@ -209,7 +209,7 @@ export default function ListPublicAgents(props: Props) {
     setCurrentPage(1);
   };
 
-  const handleToggleFavorite = async (agentId: number, currentFavorite: boolean, e: React.MouseEvent) => {
+  const handleToggleFavorite = async (agentId: string, currentFavorite: boolean, e: React.MouseEvent) => {
     e.stopPropagation();
     
     try {
@@ -240,7 +240,7 @@ export default function ListPublicAgents(props: Props) {
     }
   };
 
-  const handleUseAgent = (agentId: number) => {
+  const handleUseAgent = (agentId: string) => {
     router.push(`/agents/${agentId}`);
   };
 

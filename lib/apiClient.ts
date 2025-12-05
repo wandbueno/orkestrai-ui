@@ -360,7 +360,7 @@ export interface ChatRequest {
 
 export interface ChatResponse {
   response: string;
-  agent_id: number;
+  agent_id: string;  // UUID
   agent_name: string;
   session_id?: string;
   model_used?: string;
