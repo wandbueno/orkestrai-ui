@@ -592,10 +592,15 @@ export default function Chat(props: Props) {
                         displayInterval = null;
                       }
                       wordBuffer = [];
+                      displayedContent = ''; // Clear displayed content to prevent showing JSON or partial text
                       isDisplaying = false;
                       
-                      // Remove placeholder assistant message - it will be loaded from history
-                      setMessages(prev => prev.slice(0, -1));
+                      // Remove placeholder assistant message completely - it will be loaded from history
+                      // This ensures no JSON or partial content is displayed
+                      setMessages(prev => {
+                        const filtered = prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1);
+                        return filtered;
+                      });
                       
                       // Stop loading state
                       setLoading(false);
