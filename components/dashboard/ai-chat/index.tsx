@@ -506,6 +506,8 @@ export default function Chat(props: Props) {
       
       // Pattern to match session metadata JSON (defined early to avoid hoisting issues)
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
+      // Pattern to match error JSON (especially token_limit errors)
+      const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
 
       // Function to display words progressively
       const displayNextWord = () => {
@@ -567,12 +569,52 @@ export default function Chat(props: Props) {
           // This prevents JSON from being displayed even if detection fails
           const jsonMatch = chunk.match(sessionJsonPattern);
           
+          // Check for error JSON first (may come after session JSON in same chunk)
+          // Look specifically for token_limit errors
+          const tokenLimitErrorPattern = /\{"type"\s*:\s*"error"[^}]*"code"\s*:\s*"token_limit"[^}]*\}/g;
+          const errorMatch = chunk.match(tokenLimitErrorPattern);
+          let errorData = null;
+          if (errorMatch) {
+            try {
+              errorData = JSON.parse(errorMatch[0].trim());
+            } catch (e) {
+              // Not valid JSON, ignore
+            }
+          }
+          
           // If JSON metadata is found in chunk, remove it and check if it's a new session
           if (jsonMatch && !sessionMetadataProcessed) {
             try {
               const metadata = JSON.parse(jsonMatch[0].trim());
               if (metadata.type === 'session' && metadata.is_new && !sessionId) {
-                // This is a new session - stop everything immediately
+                // Check if there's a token limit error in the same chunk
+                if (errorData && errorData.type === 'error' && errorData.code === 'token_limit') {
+                  // Token limit error - show toast and stop processing
+                  shouldStopProcessing = true;
+                  if (displayInterval) {
+                    clearInterval(displayInterval);
+                    displayInterval = null;
+                  }
+                  wordBuffer = [];
+                  displayedContent = '';
+                  isDisplaying = false;
+                  setMessages(prev => prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1));
+                  setLoading(false);
+                  
+                  // Show toast with error message
+                  toast.error('Limite de tokens atingido', {
+                    description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                    action: {
+                      label: 'Fazer Upgrade',
+                      onClick: () => router.push('/settings?tab=payment'),
+                    },
+                    duration: 10000,
+                  });
+                  
+                  return; // Stop processing - don't redirect
+                }
+                
+                // This is a new session without error - stop everything immediately
                 shouldStopProcessing = true;
                 if (displayInterval) {
                   clearInterval(displayInterval);
@@ -769,6 +811,75 @@ export default function Chat(props: Props) {
           contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
 
           // Check if this is an error JSON from the backend
+          // Look for error JSON that might be on its own line or mixed with other content
+          const errorJsonMatch = contentToProcess.match(errorJsonPattern);
+          
+          if (errorJsonMatch) {
+            // Try to parse each potential error JSON
+            for (const errorJsonStr of errorJsonMatch) {
+              try {
+                const errorData = JSON.parse(errorJsonStr.trim());
+                if (errorData.type === 'error') {
+                  // Handle token limit error specially
+                  if (errorData.code === 'token_limit') {
+                    // Stop processing immediately
+                    shouldStopProcessing = true;
+                    if (displayInterval) {
+                      clearInterval(displayInterval);
+                      displayInterval = null;
+                    }
+                    wordBuffer = [];
+                    displayedContent = '';
+                    isDisplaying = false;
+                    
+                    // Show toast with error message from backend
+                    toast.error('Limite de tokens atingido', {
+                      description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                      action: {
+                        label: 'Fazer Upgrade',
+                        onClick: () => router.push('/settings?tab=payment'),
+                      },
+                      duration: 10000,
+                    });
+                    
+                    // Remove the placeholder assistant message
+                    setMessages(prev => prev.slice(0, -1));
+                    
+                    // Stop loading state
+                    setLoading(false);
+                    return;
+                  } else {
+                    // Handle other errors
+                    shouldStopProcessing = true;
+                    if (displayInterval) {
+                      clearInterval(displayInterval);
+                      displayInterval = null;
+                    }
+                    wordBuffer = [];
+                    displayedContent = '';
+                    isDisplaying = false;
+                    
+                    toast.error('Erro', {
+                      description: errorData.message || errorData.error || 'Algo deu errado.',
+                      duration: 5000,
+                    });
+                    
+                    // Remove the placeholder assistant message
+                    setMessages(prev => prev.slice(0, -1));
+                    
+                    // Stop loading state
+                    setLoading(false);
+                    return;
+                  }
+                }
+              } catch (e) {
+                // Not valid error JSON, continue checking other matches
+                continue;
+              }
+            }
+          }
+          
+          // Also check if trimmed content is a complete error JSON (for single-line errors)
           const trimmedContent = contentToProcess.trim();
           if (trimmedContent.startsWith('{') && trimmedContent.includes('"type":"error"')) {
             try {
@@ -776,8 +887,18 @@ export default function Chat(props: Props) {
               if (errorData.type === 'error') {
                 // Handle token limit error specially
                 if (errorData.code === 'token_limit') {
+                  // Stop processing immediately
+                  shouldStopProcessing = true;
+                  if (displayInterval) {
+                    clearInterval(displayInterval);
+                    displayInterval = null;
+                  }
+                  wordBuffer = [];
+                  displayedContent = '';
+                  isDisplaying = false;
+                  
                   toast.error('Limite de tokens atingido', {
-                    description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                    description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
                     action: {
                       label: 'Fazer Upgrade',
                       onClick: () => router.push('/settings?tab=payment'),
@@ -787,8 +908,21 @@ export default function Chat(props: Props) {
                   
                   // Remove the placeholder assistant message
                   setMessages(prev => prev.slice(0, -1));
+                  
+                  // Stop loading state
+                  setLoading(false);
+                  return;
                 } else {
                   // Handle other errors
+                  shouldStopProcessing = true;
+                  if (displayInterval) {
+                    clearInterval(displayInterval);
+                    displayInterval = null;
+                  }
+                  wordBuffer = [];
+                  displayedContent = '';
+                  isDisplaying = false;
+                  
                   toast.error('Erro', {
                     description: errorData.message || errorData.error || 'Algo deu errado.',
                     duration: 5000,
@@ -796,14 +930,11 @@ export default function Chat(props: Props) {
                   
                   // Remove the placeholder assistant message
                   setMessages(prev => prev.slice(0, -1));
+                  
+                  // Stop loading state
+                  setLoading(false);
+                  return;
                 }
-                
-                // Stop streaming
-                if (displayInterval) {
-                  clearInterval(displayInterval);
-                }
-                setLoading(false);
-                return;
               }
             } catch (e) {
               // Not valid error JSON, continue processing as content
