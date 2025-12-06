@@ -655,6 +655,11 @@ export default function Chat(props: Props) {
             return;
           }
 
+          // Additional check: Remove any session metadata JSON that might be in the content
+          // This handles cases where JSON might be mixed with content
+          const sessionJsonPattern = /\{"type":"session"[^}]*"session_id"[^}]*"is_new"[^}]*\}\s*/g;
+          contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
+
           // Check if this is an error JSON from the backend
           const trimmedContent = contentToProcess.trim();
           if (trimmedContent.startsWith('{') && trimmedContent.includes('"type":"error"')) {
