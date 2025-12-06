@@ -181,8 +181,8 @@ jobs:
               git checkout main
             fi
             
-            # Atualizar código
-            echo "Atualizando código..."
+            # Atualizar código com reset completo
+            echo "Atualizando código com reset completo..."
             # Verificar se git está disponível
             if ! command -v git &> /dev/null; then
               echo "❌ Git não encontrado. Git deve ser instalado no step 'Setup server dependencies'"
@@ -194,9 +194,17 @@ jobs:
                 exit 1
               fi
             fi
-            git fetch origin
-            git reset --hard origin/main
-            git pull origin main
+            
+            # Se já existe repositório, fazer reset completo
+            if [ -d ".git" ]; then
+              echo "Resetando repositório para garantir código limpo..."
+              git fetch origin --prune
+              git reset --hard origin/main
+              git clean -fdx
+              git pull origin main
+            else
+              echo "Repositório não encontrado, será clonado no próximo passo"
+            fi
             
             # Criar/atualizar arquivo .env para docker-compose
             echo "Configurando variáveis de ambiente..."
@@ -343,13 +351,18 @@ jobs:
               echo "⚠️ Usando docker compose plugin"
             fi
             
-            # Parar container antigo se existir
-            echo "Parando containers antigos..."
-            $DOCKER_COMPOSE_CMD down || true
+            # Parar e remover containers antigos completamente
+            echo "Parando e removendo containers antigos..."
+            $DOCKER_COMPOSE_CMD down -v --remove-orphans || true
             
-            # Remover imagem antiga (opcional, para forçar rebuild)
-            echo "Removendo imagem antiga..."
+            # Remover todas as imagens relacionadas (forçar rebuild completo)
+            echo "Removendo todas as imagens relacionadas..."
             $DOCKER_CMD rmi orkestrai-ui:latest || true
+            $DOCKER_CMD images | grep orkestrai-ui | awk '{print $3}' | xargs -r $DOCKER_CMD rmi -f || true
+            
+            # Limpar cache de build do Docker
+            echo "Limpando cache de build do Docker..."
+            $DOCKER_CMD builder prune -af || true
             
             # Verificar novamente se o arquivo .env está presente antes do build
             echo "=== Verificando arquivo .env antes do build ==="
@@ -365,10 +378,11 @@ jobs:
               exit 1
             fi
             
-            # Build e iniciar com docker-compose
-            echo "Fazendo build e iniciando container..."
+            # Build e iniciar com docker-compose (sem cache para garantir rebuild completo)
+            echo "Fazendo build completo sem cache e iniciando container..."
             echo "Usando docker-compose com arquivo .env..."
-            $DOCKER_COMPOSE_CMD up -d --build
+            $DOCKER_COMPOSE_CMD build --no-cache --pull
+            $DOCKER_COMPOSE_CMD up -d
             
             # Aguardar alguns segundos para o container iniciar
             sleep 5
