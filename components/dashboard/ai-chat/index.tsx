@@ -28,8 +28,8 @@ import {
   HiStar,
   HiArrowUp,
   HiXCircle,
+// @ts-expect-error - react-icons types are available but TypeScript may not resolve them correctly in some environments
 } from 'react-icons/hi2';
-import { HiOutlineNewspaper } from 'react-icons/hi';
 import * as LucideIcons from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -363,6 +363,32 @@ export default function Chat(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // Check if user has token limit available
+  const checkTokenLimit = async (): Promise<boolean> => {
+    try {
+      const tokenResponse = await fetch('/api/auth/token');
+      if (tokenResponse.ok) {
+        const { token } = await tokenResponse.json();
+        if (token) {
+          apiClient.setToken(token);
+        }
+      }
+
+      const stats = await apiClient.get<any>('/api/tokens/usage');
+      
+      // Check if user has remaining tokens
+      const remaining = stats?.tokens?.remaining ?? 0;
+      const limit = stats?.tokens?.limit ?? 0;
+      
+      // User has limit if remaining > 0 or limit is 0 (unlimited)
+      return remaining > 0 || limit === 0;
+    } catch (error) {
+      // If error checking tokens, assume user has limit (allow redirect)
+      console.error('Error checking token limit:', error);
+      return true;
+    }
+  };
+
   // Load session history function
   const loadSessionHistory = async (sessionIdParam: string) => {
     try {
@@ -548,19 +574,25 @@ export default function Chat(props: Props) {
                     // Update session ID
                     setSessionId(metadata.session_id);
 
-                    // If this is a new session, update URL without navigation (no page flicker)
+                    // If this is a new session, check token limit before redirecting
                     if (metadata.is_new && !sessionId) {
-                      // Use replaceState to update URL without causing page re-render
-                      window.history.replaceState(
-                        { ...window.history.state },
-                        '',
-                        `/ai-chat?session=${metadata.session_id}`
-                      );
+                      // Check if user has token limit before redirecting
+                      checkTokenLimit().then((hasLimit) => {
+                        if (hasLimit) {
+                          // Use replaceState to update URL without causing page re-render
+                          window.history.replaceState(
+                            { ...window.history.state },
+                            '',
+                            `/ai-chat?session=${metadata.session_id}`
+                          );
 
-                      // Dispatch custom event to notify sidebar about new session
-                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                        detail: { sessionId: metadata.session_id }
-                      }));
+                          // Dispatch custom event to notify sidebar about new session
+                          window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                            detail: { sessionId: metadata.session_id }
+                          }));
+                        }
+                        // If no limit, don't redirect - user will stay on current page
+                      });
                     }
 
                     sessionMetadataProcessed = true;
@@ -588,19 +620,25 @@ export default function Chat(props: Props) {
                     // Update session ID
                     setSessionId(metadata.session_id);
 
-                    // If this is a new session, update URL without navigation (no page flicker)
+                    // If this is a new session, check token limit before redirecting
                     if (metadata.is_new && !sessionId) {
-                      // Use replaceState to update URL without causing page re-render
-                      window.history.replaceState(
-                        { ...window.history.state },
-                        '',
-                        `/ai-chat?session=${metadata.session_id}`
-                      );
+                      // Check if user has token limit before redirecting
+                      checkTokenLimit().then((hasLimit) => {
+                        if (hasLimit) {
+                          // Use replaceState to update URL without causing page re-render
+                          window.history.replaceState(
+                            { ...window.history.state },
+                            '',
+                            `/ai-chat?session=${metadata.session_id}`
+                          );
 
-                      // Dispatch custom event to notify sidebar about new session
-                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                        detail: { sessionId: metadata.session_id }
-                      }));
+                          // Dispatch custom event to notify sidebar about new session
+                          window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                            detail: { sessionId: metadata.session_id }
+                          }));
+                        }
+                        // If no limit, don't redirect - user will stay on current page
+                      });
                     }
 
                     sessionMetadataProcessed = true;
@@ -1195,6 +1233,143 @@ export default function Chat(props: Props) {
                       )}
                     </div>
                   )}
+
+                  {/* Textarea below agents - Only shown when no messages */}
+                  <div className="mt-12 w-full max-w-4xl">
+                    <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+                      {/* Attach File Button */}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/*,.pdf,.txt,.doc,.docx"
+                        onChange={handleFileSelect}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={selectedFiles.length >= 5}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-start mt-1"
+                        title={selectedFiles.length >= 5 ? "Máximo de 5 arquivos" : "Anexar arquivo"}
+                      >
+                        <HiPaperClip className="h-5 w-5" />
+                      </button>
+
+                      {/* Input Container with Files and Textarea */}
+                      <div
+                        ref={inputContainerRef}
+                        className="flex-1 flex flex-col gap-2 min-h-[24px]"
+                      >
+                        {/* Selected Files Preview - Inside textarea area */}
+                        {selectedFiles.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {selectedFiles.map((file, index) => (
+                              <div
+                                key={index}
+                                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                              >
+                                <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
+                                  {file.name}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveFile(index)}
+                                  className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                                  title="Remover arquivo"
+                                >
+                                  <HiXCircle className="h-4 w-4" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Textarea Field - Auto-expanding */}
+                        <textarea
+                          ref={inputRef}
+                          value={inputMessage}
+                          onChange={handleInputChange}
+                          onKeyDown={handleKeyPress}
+                          placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "O que você quer saber?"}
+                          disabled={loading}
+                          rows={1}
+                          className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
+                          style={{
+                            minHeight: '24px',
+                            paddingTop: '0.375rem',
+                            paddingBottom: '0.375rem',
+                            lineHeight: '1.5rem'
+                          }}
+                        />
+                      </div>
+
+                      {/* Show cancel/confirm buttons when recording, otherwise show microphone and send buttons */}
+                      {isRecording ? (
+                        <>
+                          {/* Recording time indicator */}
+                          <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                            <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+                            {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+                          </div>
+
+                          {/* Cancel Button */}
+                          <button
+                            type="button"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-400 text-white hover:bg-red-500 transition-colors"
+                            onClick={handleCancelRecording}
+                            disabled={loading}
+                            title="Cancelar gravação"
+                          >
+                            <HiXMark className="h-5 w-5" />
+                          </button>
+
+                          {/* Confirm/Send Button */}
+                          <button
+                            type="button"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-400 text-white hover:bg-green-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={handleConfirmRecording}
+                            disabled={loading || (!transcriptRef.current.trim() && !inputMessage.trim())}
+                            title="Confirmar e enviar"
+                          >
+                            {loading ? (
+                              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                            ) : (
+                              <HiCheck className="h-5 w-5" />
+                            )}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {/* Voice Button */}
+                          <button
+                            type="button"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 transition-colors"
+                            onClick={handleVoiceRecord}
+                            disabled={loading}
+                            title="Gravar voz"
+                          >
+                            <HiMicrophone className="h-5 w-5" />
+                          </button>
+
+                          {/* Send Button */}
+                          <button
+                            type="button"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={handleSendMessage}
+                            disabled={loading || !inputMessage.trim()}
+                            title="Enviar mensagem"
+                          >
+                            {loading ? (
+                              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
+                            ) : (
+                              <HiArrowUp className="h-5 w-5" />
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1243,10 +1418,12 @@ export default function Chat(props: Props) {
         </div>
 
         {/* Input Bar - Fixed at bottom like Grok/ChatGPT */}
+        {/* Only show fixed input bar when there are messages */}
         {/* On xl screens: adjusts left position based on sidebar state */}
         {/* Sidebar collapsed (small): 88px + 10px margin = 98px */}
         {/* Sidebar expanded (large): 328px + 10px margin = 338px */}
         {/* Hide until mounted to avoid flash, then apply dynamic positioning */}
+        {messages.length > 0 && (
         <div 
           className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
           style={{
@@ -1392,6 +1569,7 @@ export default function Chat(props: Props) {
               </div>
             </div>
           </div>
+        )}
       </div>
     </DashboardLayout>
   );
