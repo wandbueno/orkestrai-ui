@@ -12,6 +12,7 @@ import { useMounted } from '@/hooks/use-mounted';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { SidebarCollapsedContext } from '@/contexts/layout';
 import { useModel } from '@/contexts/ModelContext';
+// @ts-ignore - react-icons/hi2 types may not be available in some environments
 import {
   HiPaperClip,
   HiMicrophone,

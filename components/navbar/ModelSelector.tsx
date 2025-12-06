@@ -108,9 +108,9 @@ export default function ModelSelector() {
       </DropdownMenuTrigger>
       <DropdownMenuContent 
         align="start" 
+        side="bottom"
         sideOffset={8}
-        avoidCollisions={true}
-        collisionPadding={16}
+        avoidCollisions={false}
         className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 max-h-[400px] overflow-y-auto z-[9999]"
       >
         {loadingModels ? (
