@@ -54,31 +54,29 @@ jobs:
           script: |
             set -eux
 
-            # Criar chave para acesso ao Git dentro do servidor
-            mkdir -p ~/.ssh
-            chmod 700 ~/.ssh
-            echo "${{ secrets.ORKSTRAI_UI_DEPLOY_KEY }}" > ~/.ssh/id_rsa
-            chmod 600 ~/.ssh/id_rsa
-
             DEPLOY_DIR="$HOME/orkestrai-ui"
+            REPO_URL="https://github.com/${{ github.repository }}.git"
 
             mkdir -p "$DEPLOY_DIR"
             cd "$DEPLOY_DIR"
 
-            export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no"
-
+            # Clone ou atualizar código via HTTPS (repositório público)
             if [ ! -d ".git" ]; then
-              git clone git@github.com:${{ github.repository }}.git .
+              git clone "$REPO_URL" .
             else
-              CURRENT_URL=$(git remote get-url origin)
-              if [[ "$CURRENT_URL" == https://* ]]; then
-                git remote set-url origin git@github.com:${{ github.repository }}.git
-              fi
+              # Garantir que o remote usa HTTPS
+              git remote set-url origin "$REPO_URL" || git remote add origin "$REPO_URL"
             fi
 
             git fetch origin
             git reset --hard origin/main
             git clean -fdx
+
+            # Criar/atualizar .env se necessário
+            if [ ! -f ".env" ] || [ -n "${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" ]; then
+              echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env
+              echo "NODE_ENV=production" >> .env
+            fi
 
             docker compose pull
             docker compose up -d --build
