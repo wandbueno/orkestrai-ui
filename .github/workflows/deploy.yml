@@ -56,20 +56,24 @@ jobs:
           script: |
             set -eux
 
-            DEPLOY_DIR="${{ secrets.GCP_DEPLOY_PATH }}/orkestrai-ui"
+            # Caminho correto no servidor com permissão
+            DEPLOY_DIR="$HOME/orkestrai-ui"
+
+            # Criar diretório caso não exista
+            mkdir -p "$DEPLOY_DIR"
 
             # Clone or update code
             if [ ! -d "$DEPLOY_DIR/.git" ]; then
               git clone https://github.com/${{ github.repository }}.git "$DEPLOY_DIR"
             fi
+
             cd "$DEPLOY_DIR"
+
             git fetch origin
             git reset --hard origin/main
             git clean -fdx
 
-            # Build & run with Docker Compose
             docker compose pull
             docker compose up -d --build
 
-            # Show last lines for diagnostics
             docker compose logs --tail=50
