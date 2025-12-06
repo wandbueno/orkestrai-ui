@@ -75,6 +75,8 @@ jobs:
           debug: true
           timeout: 15m
           command_timeout: 15m
+          script_stop: true
+          envs: GCP_HOST,GCP_USERNAME
           script: |
             # Atualizar sistema
             sudo apt-get update
