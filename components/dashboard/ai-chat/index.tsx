@@ -503,6 +503,9 @@ export default function Chat(props: Props) {
 
       // Interval for word-by-word display
       let displayInterval: NodeJS.Timeout | null = null;
+      
+      // Pattern to match session metadata JSON (defined early to avoid hoisting issues)
+      const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
 
       // Function to display words progressively
       const displayNextWord = () => {
@@ -545,9 +548,6 @@ export default function Chat(props: Props) {
       let sessionMetadataProcessed = false;
       let pendingContent = ''; // Buffer for content that arrives with metadata
       let shouldStopProcessing = false; // Flag to stop processing when redirecting to new session
-      
-      // Pattern to match session metadata JSON (defined once to avoid redeclaration)
-      const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
 
       // Use streaming API
       await apiClient.postStream(
@@ -765,7 +765,7 @@ export default function Chat(props: Props) {
           // Additional check: Remove any session metadata JSON that might be in the content
           // This handles cases where JSON might be mixed with content or have different formatting
           // Pattern matches: {"type":"session","session_id":"...","is_new":true/false}
-          const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
+          // Note: sessionJsonPattern is already defined in outer scope
           contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
 
           // Check if this is an error JSON from the backend
