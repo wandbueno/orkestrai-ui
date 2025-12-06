@@ -6,6 +6,7 @@ services:
       args:
         # Essas variáveis serão passadas durante o build
         # Elas são necessárias porque NEXT_PUBLIC_* são embutidas no código no momento do build
+        # O Docker Compose lê automaticamente o arquivo .env na mesma pasta
         - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8001}
         - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-}
     image: orkestrai-ui:latest
@@ -13,9 +14,14 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    # Carregar variáveis de ambiente do arquivo .env
+    # O Docker Compose lê automaticamente o arquivo .env, mas é bom ser explícito
+    env_file:
+      - .env
     environment:
       # Variáveis de runtime (não NEXT_PUBLIC_*)
-      - NODE_ENV=production
+      # NODE_ENV pode ser sobrescrito aqui se necessário
+      - NODE_ENV=${NODE_ENV:-production}
     networks:
       - orkestrai-network
     healthcheck:

@@ -247,6 +247,25 @@ jobs:
             echo "=== Variáveis configuradas (valores sensíveis ocultos) ==="
             grep -E "^NEXT_PUBLIC_|^NODE_ENV=" .env | sed 's/=.*/=***/' || true
             
+            # Verificar se o arquivo .env existe e tem conteúdo
+            if [ ! -f ".env" ]; then
+              echo "❌ ERRO: Arquivo .env não foi criado!"
+              exit 1
+            fi
+            
+            if [ ! -s ".env" ]; then
+              echo "❌ ERRO: Arquivo .env está vazio!"
+              exit 1
+            fi
+            
+            echo "✅ Arquivo .env criado com sucesso"
+            echo "Localização: $(pwd)/.env"
+            
+            # Verificar se as variáveis necessárias estão no arquivo
+            if ! grep -q "^NEXT_PUBLIC_API_BASE_URL=" .env; then
+              echo "⚠️  AVISO: NEXT_PUBLIC_API_BASE_URL não encontrado no .env"
+            fi
+            
             # Verificar se backend está acessível (opcional, não bloqueia deploy)
             echo "=== Verificando conectividade com backend ==="
             BACKEND_URL="${API_URL}"
@@ -332,8 +351,23 @@ jobs:
             echo "Removendo imagem antiga..."
             $DOCKER_CMD rmi orkestrai-ui:latest || true
             
+            # Verificar novamente se o arquivo .env está presente antes do build
+            echo "=== Verificando arquivo .env antes do build ==="
+            if [ -f ".env" ]; then
+              echo "✅ Arquivo .env encontrado em: $(pwd)/.env"
+              echo "Conteúdo (valores ocultos):"
+              grep -E "^[^#]" .env | sed 's/=.*/=***/' || true
+            else
+              echo "❌ ERRO: Arquivo .env não encontrado antes do build!"
+              echo "Diretório atual: $(pwd)"
+              echo "Arquivos no diretório:"
+              ls -la | head -20
+              exit 1
+            fi
+            
             # Build e iniciar com docker-compose
             echo "Fazendo build e iniciando container..."
+            echo "Usando docker-compose com arquivo .env..."
             $DOCKER_COMPOSE_CMD up -d --build
             
             # Aguardar alguns segundos para o container iniciar
