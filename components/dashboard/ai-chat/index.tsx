@@ -559,6 +559,51 @@ export default function Chat(props: Props) {
           chunkCount++;
 
           let contentToProcess = chunk;
+          
+          // CRITICAL: Filter out session metadata JSON BEFORE any processing
+          // This prevents JSON from being displayed even if detection fails
+          const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
+          const originalChunk = contentToProcess;
+          contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
+          
+          // If JSON was found and removed, and this is a new session, stop processing immediately
+          if (originalChunk !== contentToProcess && !sessionMetadataProcessed) {
+            // Try to parse to confirm it's session metadata
+            const jsonMatch = originalChunk.match(sessionJsonPattern);
+            if (jsonMatch) {
+              try {
+                const metadata = JSON.parse(jsonMatch[0].trim());
+                if (metadata.type === 'session' && metadata.is_new && !sessionId) {
+                  // This is a new session - stop everything immediately
+                  shouldStopProcessing = true;
+                  if (displayInterval) {
+                    clearInterval(displayInterval);
+                    displayInterval = null;
+                  }
+                  wordBuffer = [];
+                  displayedContent = '';
+                  isDisplaying = false;
+                  setMessages(prev => prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1));
+                  setLoading(false);
+                  
+                  checkTokenLimit().then((hasLimit) => {
+                    if (hasLimit) {
+                      router.push(`/ai-chat?session=${metadata.session_id}`);
+                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                        detail: { sessionId: metadata.session_id }
+                      }));
+                    } else {
+                      shouldStopProcessing = false;
+                    }
+                  });
+                  
+                  return; // Stop processing this chunk completely
+                }
+              } catch (e) {
+                // Not valid JSON, continue processing
+              }
+            }
+          }
 
           // Check if this is the first chunk with session metadata
           // The metadata line starts with {"type": "session" (with possible spaces)
