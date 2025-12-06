@@ -565,7 +565,6 @@ export default function Chat(props: Props) {
           
           // CRITICAL: Filter out session metadata JSON BEFORE any processing
           // This prevents JSON from being displayed even if detection fails
-          const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
           const jsonMatch = chunk.match(sessionJsonPattern);
           
           // If JSON metadata is found in chunk, remove it and check if it's a new session
