@@ -47,23 +47,76 @@ jobs:
             echo "❌ GCP_SSH_KEY está vazio!"
             exit 1
           fi
-          # Verificar se começa com BEGIN (usando arquivo temporário para evitar expor a chave)
-          echo "${{ secrets.GCP_SSH_KEY }}" > /tmp/ssh_key_check
-          if ! grep -q "BEGIN.*PRIVATE KEY" /tmp/ssh_key_check; then
+          if [ -z "${{ secrets.GCP_HOST }}" ]; then
+            echo "❌ GCP_HOST está vazio!"
+            exit 1
+          fi
+          if [ -z "${{ secrets.GCP_USERNAME }}" ]; then
+            echo "❌ GCP_USERNAME está vazio!"
+            exit 1
+          fi
+          # Criar diretório .ssh temporário para validação
+          mkdir -p /tmp/.ssh
+          chmod 700 /tmp/.ssh
+          
+          # Salvar chave privada temporariamente
+          echo "${{ secrets.GCP_SSH_KEY }}" > /tmp/.ssh/deploy_key
+          chmod 600 /tmp/.ssh/deploy_key
+          
+          # Verificar formato da chave
+          if ! grep -q "BEGIN.*PRIVATE KEY" /tmp/.ssh/deploy_key; then
             echo "❌ Chave SSH não começa com BEGIN PRIVATE KEY"
-            rm -f /tmp/ssh_key_check
+            echo "Primeira linha: $(head -1 /tmp/.ssh/deploy_key)"
+            rm -rf /tmp/.ssh
             exit 1
           fi
-          # Verificar se termina com END
-          if ! grep -q "END.*PRIVATE KEY" /tmp/ssh_key_check; then
+          if ! grep -q "END.*PRIVATE KEY" /tmp/.ssh/deploy_key; then
             echo "❌ Chave SSH não termina com END PRIVATE KEY"
-            rm -f /tmp/ssh_key_check
+            echo "Última linha: $(tail -1 /tmp/.ssh/deploy_key)"
+            rm -rf /tmp/.ssh
             exit 1
           fi
-          KEY_LINES=$(wc -l < /tmp/ssh_key_check)
-          rm -f /tmp/ssh_key_check
+          
+          # Tentar extrair chave pública para validação
+          if command -v ssh-keygen &> /dev/null; then
+            if ssh-keygen -y -f /tmp/.ssh/deploy_key > /tmp/.ssh/deploy_key.pub 2>/dev/null; then
+              echo "✅ Chave privada válida - chave pública extraída:"
+              echo "$(cat /tmp/.ssh/deploy_key.pub | cut -d' ' -f1-2)"
+            else
+              echo "⚠️  Não foi possível extrair chave pública (pode ser normal)"
+            fi
+          fi
+          
+          KEY_LINES=$(wc -l < /tmp/.ssh/deploy_key)
+          rm -rf /tmp/.ssh
           echo "✅ Formato da chave SSH está correto"
           echo "Total de linhas: $KEY_LINES"
+          echo "Host: ${{ secrets.GCP_HOST }}"
+          echo "Username: ${{ secrets.GCP_USERNAME }}"
+          echo "Port: ${{ secrets.GCP_SSH_PORT || 22 }}"
+
+      - name: Test SSH connection
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USERNAME }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: ${{ secrets.GCP_SSH_PORT || 22 }}
+          debug: true
+          timeout: 2m
+          command_timeout: 1m
+          script: |
+            echo "✅ Conexão SSH estabelecida com sucesso!"
+            echo "Usuário: $(whoami)"
+            echo "Hostname: $(hostname)"
+            echo "Diretório atual: $(pwd)"
+            echo ""
+            echo "🔍 Verificando configuração SSH no servidor:"
+            echo "Permissões do .ssh: $(ls -ld ~/.ssh 2>/dev/null || echo 'Diretório .ssh não existe')"
+            echo "Permissões do authorized_keys: $(ls -l ~/.ssh/authorized_keys 2>/dev/null || echo 'Arquivo authorized_keys não existe')"
+            echo "Número de chaves autorizadas: $(wc -l < ~/.ssh/authorized_keys 2>/dev/null || echo '0')"
+            echo "Chaves contendo 'github-actions' ou 'deploy':"
+            grep -iE "(github-actions|deploy|gcp)" ~/.ssh/authorized_keys 2>/dev/null || echo "Nenhuma chave encontrada com essas palavras-chave"
 
       - name: Setup server dependencies
         uses: appleboy/ssh-action@v1.0.3
@@ -76,7 +129,6 @@ jobs:
           timeout: 15m
           command_timeout: 15m
           script_stop: true
-          envs: GCP_HOST,GCP_USERNAME
           script: |
             # Atualizar sistema
             sudo apt-get update
@@ -147,6 +199,7 @@ jobs:
           debug: true
           timeout: 30m
           command_timeout: 30m
+          script_stop: true
           script: |
             DEPLOY_PATH="${{ secrets.GCP_DEPLOY_PATH || '/var/www/orkestrai-ui' }}"
             
