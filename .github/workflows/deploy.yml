@@ -43,6 +43,8 @@ jobs:
 
       - name: Deploy to server via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GITHUB_DEPLOY_KEY: ${{ secrets.GITHUB_DEPLOY_KEY }}
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USERNAME }}
@@ -51,32 +53,45 @@ jobs:
           timeout: 20m
           command_timeout: 15m
           debug: true
+          envs: GITHUB_DEPLOY_KEY
           script: |
             set -eux
 
             DEPLOY_DIR="$HOME/orkestrai-ui"
-            REPO_URL="https://github.com/${{ github.repository }}.git"
+
+            # Configurar chave SSH para acessar GitHub (repositório privado)
+            mkdir -p ~/.ssh
+            chmod 700 ~/.ssh
+            echo "$GITHUB_DEPLOY_KEY" > ~/.ssh/github_deploy_key
+            chmod 600 ~/.ssh/github_deploy_key
+
+            # Configurar SSH para usar a chave correta no GitHub
+            cat > ~/.ssh/config << 'EOF'
+            Host github.com
+              HostName github.com
+              User git
+              IdentityFile ~/.ssh/github_deploy_key
+              StrictHostKeyChecking no
+            EOF
+            chmod 600 ~/.ssh/config
 
             mkdir -p "$DEPLOY_DIR"
             cd "$DEPLOY_DIR"
 
-            # Clone ou atualizar código via HTTPS (repositório público)
+            # Clone ou atualizar código via SSH (repositório privado)
             if [ ! -d ".git" ]; then
-              git clone "$REPO_URL" .
+              git clone git@github.com:${{ github.repository }}.git .
             else
-              # Garantir que o remote usa HTTPS
-              git remote set-url origin "$REPO_URL" || git remote add origin "$REPO_URL"
+              git remote set-url origin git@github.com:${{ github.repository }}.git || true
             fi
 
             git fetch origin
             git reset --hard origin/main
             git clean -fdx
 
-            # Criar/atualizar .env se necessário
-            if [ ! -f ".env" ] || [ -n "${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" ]; then
-              echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env
-              echo "NODE_ENV=production" >> .env
-            fi
+            # Criar/atualizar .env
+            echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env
+            echo "NODE_ENV=production" >> .env
 
             docker compose pull
             docker compose up -d --build
