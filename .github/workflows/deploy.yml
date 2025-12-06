@@ -44,7 +44,7 @@ jobs:
       - name: Deploy to server via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
-          GITHUB_DEPLOY_KEY: ${{ secrets.GITHUB_DEPLOY_KEY }}
+          ORKESTRAI_DEPLOY_KEY: ${{ secrets.ORKESTRAI_DEPLOY_KEY }}
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USERNAME }}
@@ -53,7 +53,7 @@ jobs:
           timeout: 20m
           command_timeout: 15m
           debug: true
-          envs: GITHUB_DEPLOY_KEY
+          envs: ORKESTRAI_DEPLOY_KEY
           script: |
             set -eux
 
@@ -62,7 +62,7 @@ jobs:
             # Configurar chave SSH para acessar GitHub (repositório privado)
             mkdir -p ~/.ssh
             chmod 700 ~/.ssh
-            echo "$GITHUB_DEPLOY_KEY" > ~/.ssh/github_deploy_key
+            echo "$ORKESTRAI_DEPLOY_KEY" > ~/.ssh/github_deploy_key
             chmod 600 ~/.ssh/github_deploy_key
 
             # Configurar SSH para usar a chave correta no GitHub
