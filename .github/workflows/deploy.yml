@@ -2,24 +2,21 @@ name: Deploy to GCP
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
   pull_request:
-    types:
-      - closed
-    branches:
-      - main
+    types: [ closed ]
+    branches: [ main ]
 
 jobs:
   deploy:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
     runs-on: ubuntu-latest
-    
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js & cache npm
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -27,511 +24,52 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [ -f "package-lock.json" ]; then
-            echo "package-lock.json encontrado, usando npm ci"
+          if [ -f package-lock.json ]; then
             npm ci
           else
-            echo "package-lock.json não encontrado, usando npm install"
             npm install
           fi
 
-      - name: Build application (test)
+      - name: Build frontend (production)
         run: npm run build
         env:
           NODE_ENV: production
-          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL || '' }}
+          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
 
-      - name: Validate SSH key format
+      - name: Setup SSH for deploy
         run: |
-          if [ -z "${{ secrets.GCP_SSH_KEY }}" ]; then
-            echo "❌ GCP_SSH_KEY está vazio!"
-            exit 1
-          fi
-          if [ -z "${{ secrets.GCP_HOST }}" ]; then
-            echo "❌ GCP_HOST está vazio!"
-            exit 1
-          fi
-          if [ -z "${{ secrets.GCP_USERNAME }}" ]; then
-            echo "❌ GCP_USERNAME está vazio!"
-            exit 1
-          fi
-          # Criar diretório .ssh temporário para validação
-          mkdir -p /tmp/.ssh
-          chmod 700 /tmp/.ssh
-          
-          # Salvar chave privada temporariamente
-          echo "${{ secrets.GCP_SSH_KEY }}" > /tmp/.ssh/deploy_key
-          chmod 600 /tmp/.ssh/deploy_key
-          
-          # Verificar formato da chave
-          if ! grep -q "BEGIN.*PRIVATE KEY" /tmp/.ssh/deploy_key; then
-            echo "❌ Chave SSH não começa com BEGIN PRIVATE KEY"
-            echo "Primeira linha: $(head -1 /tmp/.ssh/deploy_key)"
-            rm -rf /tmp/.ssh
-            exit 1
-          fi
-          if ! grep -q "END.*PRIVATE KEY" /tmp/.ssh/deploy_key; then
-            echo "❌ Chave SSH não termina com END PRIVATE KEY"
-            echo "Última linha: $(tail -1 /tmp/.ssh/deploy_key)"
-            rm -rf /tmp/.ssh
-            exit 1
-          fi
-          
-          # Tentar extrair chave pública para validação
-          if command -v ssh-keygen &> /dev/null; then
-            if ssh-keygen -y -f /tmp/.ssh/deploy_key > /tmp/.ssh/deploy_key.pub 2>/dev/null; then
-              echo "✅ Chave privada válida - chave pública extraída:"
-              echo "$(cat /tmp/.ssh/deploy_key.pub | cut -d' ' -f1-2)"
-            else
-              echo "⚠️  Não foi possível extrair chave pública (pode ser normal)"
-            fi
-          fi
-          
-          KEY_LINES=$(wc -l < /tmp/.ssh/deploy_key)
-          rm -rf /tmp/.ssh
-          echo "✅ Formato da chave SSH está correto"
-          echo "Total de linhas: $KEY_LINES"
-          echo "Host: ${{ secrets.GCP_HOST }}"
-          echo "Username: ${{ secrets.GCP_USERNAME }}"
-          echo "Port: ${{ secrets.GCP_SSH_PORT || 22 }}"
+          mkdir -p ~/.ssh
+          echo "${{ secrets.ORKSTRAI_UI_DEPLOY_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.GCP_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Extract public key from private key
-        id: extract_pubkey
-        continue-on-error: true
-        run: |
-          mkdir -p /tmp/.ssh
-          chmod 700 /tmp/.ssh
-          
-          # Validar se a chave foi fornecida
-          if [ -z "${{ secrets.GCP_SSH_KEY }}" ]; then
-            echo "❌ Erro: GCP_SSH_KEY secret não está configurado"
-            exit 1
-          fi
-          
-          # Salvar chave privada preservando quebras de linha
-          # Usar printf para evitar problemas com echo e variáveis
-          printf '%s\n' "${{ secrets.GCP_SSH_KEY }}" > /tmp/.ssh/deploy_key
-          chmod 600 /tmp/.ssh/deploy_key
-          
-          # Validar formato básico da chave
-          if ! grep -q "BEGIN.*PRIVATE KEY" /tmp/.ssh/deploy_key; then
-            echo "⚠️  Aviso: Chave privada pode estar em formato incorreto"
-            echo "Primeiras 3 linhas da chave:"
-            head -3 /tmp/.ssh/deploy_key
-            echo ""
-          fi
-          
-          # Verificar tipo de chave
-          KEY_TYPE=$(head -1 /tmp/.ssh/deploy_key | grep -o "BEGIN [A-Z ]*PRIVATE KEY" | sed 's/BEGIN //;s/ PRIVATE KEY//')
-          echo "🔍 Tipo de chave detectado: ${KEY_TYPE:-desconhecido}"
-          
-          # Tentar extrair chave pública com diagnóstico detalhado
-          echo "🔍 Tentando extrair chave pública..."
-          ERROR_OUTPUT=$(ssh-keygen -y -f /tmp/.ssh/deploy_key 2>&1)
-          EXIT_CODE=$?
-          
-          if [ $EXIT_CODE -eq 0 ]; then
-            PUBLIC_KEY=$(ssh-keygen -y -f /tmp/.ssh/deploy_key)
-            echo "✅ Chave pública extraída com sucesso"
-            echo "Primeiros 50 caracteres: ${PUBLIC_KEY:0:50}..."
-            echo ""
-            echo "📋 INSTRUÇÕES (se a conexão SSH falhar):"
-            echo "1. Copie a chave pública abaixo"
-            echo "2. Conecte-se ao servidor: ssh ${{ secrets.GCP_USERNAME }}@${{ secrets.GCP_HOST }}"
-            echo "3. Execute no servidor:"
-            echo "   mkdir -p ~/.ssh"
-            echo "   chmod 700 ~/.ssh"
-            echo "   echo 'COLE_A_CHAVE_PUBLICA_AQUI' >> ~/.ssh/authorized_keys"
-            echo "   chmod 600 ~/.ssh/authorized_keys"
-            echo ""
-            echo "🔑 CHAVE PÚBLICA (copie tudo abaixo):"
-            echo "---"
-            echo "$PUBLIC_KEY"
-            echo "---"
-            rm -rf /tmp/.ssh
-          else
-            echo "⚠️  Não foi possível extrair chave pública automaticamente"
-            echo ""
-            echo "🔍 Diagnóstico do erro:"
-            echo "$ERROR_OUTPUT"
-            echo ""
-            echo "📊 Informações da chave:"
-            echo "Tamanho: $(wc -c < /tmp/.ssh/deploy_key) bytes"
-            echo "Linhas: $(wc -l < /tmp/.ssh/deploy_key)"
-            echo "Primeira linha: $(head -1 /tmp/.ssh/deploy_key)"
-            echo "Última linha: $(tail -1 /tmp/.ssh/deploy_key)"
-            echo ""
-            echo "💡 Nota:"
-            echo "Se a chave pública já está no servidor (~/.ssh/authorized_keys),"
-            echo "este passo pode ser ignorado. O deploy continuará normalmente."
-            echo ""
-            echo "✅ Para obter a chave pública manualmente, execute no seu computador:"
-            echo "   ssh-keygen -y -f ~/.ssh/gcp_deploy_key"
-            rm -rf /tmp/.ssh
-            exit 0  # Não falhar o workflow, apenas avisar
-          fi
-
-      - name: Test SSH connection
-        uses: appleboy/ssh-action@v1.0.3
-        continue-on-error: true
-        with:
-          host: ${{ secrets.GCP_HOST }}
-          username: ${{ secrets.GCP_USERNAME }}
-          key: ${{ secrets.GCP_SSH_KEY }}
-          port: ${{ secrets.GCP_SSH_PORT || 22 }}
-          debug: true
-          timeout: 2m
-          command_timeout: 1m
-          script: |
-            echo "✅ Conexão SSH estabelecida com sucesso!"
-            echo "Usuário: $(whoami)"
-            echo "Hostname: $(hostname)"
-            echo "Diretório atual: $(pwd)"
-            echo ""
-            echo "🔍 Verificando configuração SSH no servidor:"
-            echo "Permissões do .ssh: $(ls -ld ~/.ssh 2>/dev/null || echo 'Diretório .ssh não existe')"
-            echo "Permissões do authorized_keys: $(ls -l ~/.ssh/authorized_keys 2>/dev/null || echo 'Arquivo authorized_keys não existe')"
-            echo "Número de chaves autorizadas: $(wc -l < ~/.ssh/authorized_keys 2>/dev/null || echo '0')"
-            echo "Chaves contendo 'github-actions' ou 'deploy':"
-            grep -iE "(github-actions|deploy|gcp)" ~/.ssh/authorized_keys 2>/dev/null || echo "Nenhuma chave encontrada com essas palavras-chave"
-
-      - name: Setup server dependencies
+      - name: Deploy to server via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USERNAME }}
-          key: ${{ secrets.GCP_SSH_KEY }}
+          key: ${{ secrets.ORKSTRAI_UI_DEPLOY_KEY }}
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
-          debug: true
-          timeout: 15m
+          timeout: 20m
           command_timeout: 15m
-          script_stop: true
-          script: |
-            # Atualizar sistema
-            sudo apt-get update
-            
-            # Instalar dependências básicas
-            sudo apt-get install -y \
-              apt-transport-https \
-              ca-certificates \
-              curl \
-              gnupg \
-              lsb-release \
-              git
-            
-            # Instalar Docker se não estiver instalado
-            if ! command -v docker &> /dev/null; then
-              echo "Instalando Docker..."
-              # Adicionar repositório oficial do Docker
-              curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
-              echo \
-                "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu \
-                $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-              
-              sudo apt-get update
-              sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-              
-              # Adicionar usuário ao grupo docker (para não precisar de sudo)
-              sudo usermod -aG docker $USER
-              
-              # Iniciar e habilitar Docker
-              sudo systemctl start docker
-              sudo systemctl enable docker
-              
-              # Aguardar Docker iniciar
-              sleep 3
-              
-              # Verificar se Docker está funcionando
-              sudo docker --version || echo "Aviso: Docker instalado, mas pode precisar de logout/login para funcionar sem sudo"
-              
-              # Verificar se usuário foi adicionado ao grupo
-              echo "Grupos do usuário: $(groups)"
-              echo "Usuários no grupo docker: $(getent group docker | cut -d: -f4)"
-            fi
-            
-            # Instalar Docker Compose standalone (se não estiver instalado via plugin)
-            if ! command -v docker-compose &> /dev/null && ! docker compose version &> /dev/null; then
-              echo "Instalando Docker Compose standalone..."
-              DOCKER_COMPOSE_VERSION=$(curl -s https://api.github.com/repos/docker/compose/releases/latest | grep 'tag_name' | cut -d\" -f4)
-              sudo curl -L "https://github.com/docker/compose/releases/download/${DOCKER_COMPOSE_VERSION}/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-              sudo chmod +x /usr/local/bin/docker-compose
-            fi
-            
-            # Verificar instalações
-            echo "=== Versões Instaladas ==="
-            docker --version
-            docker compose version || docker-compose --version
-            git --version
-            
-            # Verificar se Docker está rodando
-            sudo systemctl status docker --no-pager || true
-
-      - name: Deploy to GCP server
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.GCP_HOST }}
-          username: ${{ secrets.GCP_USERNAME }}
-          key: ${{ secrets.GCP_SSH_KEY }}
-          port: ${{ secrets.GCP_SSH_PORT || 22 }}
           debug: true
-          timeout: 30m
-          command_timeout: 30m
-          script_stop: true
           script: |
-            DEPLOY_PATH="${{ secrets.GCP_DEPLOY_PATH || '/var/www/orkestrai-ui' }}"
-            
-            # Criar diretório se não existir
-            # Tentar criar sem sudo primeiro (se for em diretório home)
-            if [ ! -d "$DEPLOY_PATH" ]; then
-              echo "Criando diretório de deploy: $DEPLOY_PATH"
-              # Tentar criar sem sudo primeiro
-              mkdir -p "$DEPLOY_PATH" 2>/dev/null || {
-                # Se falhar, tentar com sudo (pode precisar de senha)
-                echo "Tentando criar com sudo..."
-                sudo mkdir -p "$DEPLOY_PATH" 2>/dev/null || {
-                  # Se ainda falhar, usar diretório home do usuário
-                  echo "⚠️ Não foi possível criar $DEPLOY_PATH, usando diretório home"
-                  DEPLOY_PATH="$HOME/orkestrai-ui"
-                  mkdir -p "$DEPLOY_PATH"
-                }
-              }
-              # Tentar ajustar permissões (pode falhar se não tiver sudo)
-              sudo chown -R $USER:$USER "$DEPLOY_PATH" 2>/dev/null || chown -R $USER:$USER "$DEPLOY_PATH" 2>/dev/null || true
+            set -eux
+
+            DEPLOY_DIR="${{ secrets.GCP_DEPLOY_PATH }}/orkestrai-ui"
+
+            # Clone or update code
+            if [ ! -d "$DEPLOY_DIR/.git" ]; then
+              git clone https://github.com/${{ github.repository }}.git "$DEPLOY_DIR"
             fi
-            
-            cd "$DEPLOY_PATH"
-            echo "Diretório de deploy: $(pwd)"
-            
-            # Clonar repositório se não existir
-            if [ ! -d ".git" ]; then
-              echo "Clonando repositório..."
-              REPO_URL="${{ secrets.GCP_REPO_URL }}"
-              if [ -z "$REPO_URL" ]; then
-                REPO_URL="https://github.com/${{ github.repository }}.git"
-              fi
-              git clone "$REPO_URL" .
-              git checkout main
-            fi
-            
-            # Atualizar código com reset completo
-            echo "Atualizando código com reset completo..."
-            # Verificar se git está disponível
-            if ! command -v git &> /dev/null; then
-              echo "❌ Git não encontrado. Git deve ser instalado no step 'Setup server dependencies'"
-              echo "Verificando se git está em outro local..."
-              if [ -f /usr/bin/git ]; then
-                export PATH="/usr/bin:$PATH"
-              else
-                echo "Erro: Git não está instalado. Execute o step 'Setup server dependencies' primeiro."
-                exit 1
-              fi
-            fi
-            
-            # Se já existe repositório, fazer reset completo
-            if [ -d ".git" ]; then
-              echo "Resetando repositório para garantir código limpo..."
-              git fetch origin --prune
-              git reset --hard origin/main
-              git clean -fdx
-              git pull origin main
-            else
-              echo "Repositório não encontrado, será clonado no próximo passo"
-            fi
-            
-            # Criar/atualizar arquivo .env para docker-compose
-            echo "Configurando variáveis de ambiente..."
-            API_URL="${{ secrets.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001' }}"
-            SITE_URL="${{ secrets.NEXT_PUBLIC_SITE_URL || '' }}"
-            
-            # Verificar se NEXT_PUBLIC_API_BASE_URL está configurado
-            if [ -z "${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" ]; then
-              echo "⚠️  AVISO: NEXT_PUBLIC_API_BASE_URL não está configurado no GitHub Secrets!"
-              echo "   Usando valor padrão: ${API_URL}"
-              echo "   Configure o secret em: Settings → Secrets and variables → Actions"
-              echo "   Valor recomendado: http://34.42.168.19:8001 (IP do backend)"
-            else
-              echo "✅ NEXT_PUBLIC_API_BASE_URL configurado"
-            fi
-            
-            # Criar arquivo .env se não existir
-            if [ ! -f ".env" ]; then
-              echo "Criando arquivo .env..."
-              {
-                echo "# Variáveis de Build (NEXT_PUBLIC_* são embutidas no código durante o build)"
-                echo "NEXT_PUBLIC_API_BASE_URL=${API_URL}"
-                echo "NEXT_PUBLIC_SITE_URL=${SITE_URL}"
-                echo ""
-                echo "# Variáveis de Runtime (não NEXT_PUBLIC_*)"
-                echo "NODE_ENV=production"
-              } > .env
-            else
-              echo "Atualizando arquivo .env..."
-              # Atualizar NEXT_PUBLIC_API_BASE_URL
-              if grep -q "^NEXT_PUBLIC_API_BASE_URL=" .env; then
-                sed -i "s|^NEXT_PUBLIC_API_BASE_URL=.*|NEXT_PUBLIC_API_BASE_URL=${API_URL}|" .env
-              else
-                echo "NEXT_PUBLIC_API_BASE_URL=${API_URL}" >> .env
-              fi
-              
-              # Atualizar NEXT_PUBLIC_SITE_URL
-              if [ -n "${SITE_URL}" ]; then
-                if grep -q "^NEXT_PUBLIC_SITE_URL=" .env; then
-                  sed -i "s|^NEXT_PUBLIC_SITE_URL=.*|NEXT_PUBLIC_SITE_URL=${SITE_URL}|" .env
-                else
-                  echo "NEXT_PUBLIC_SITE_URL=${SITE_URL}" >> .env
-                fi
-              fi
-            fi
-            
-            # Mostrar conteúdo do arquivo para debug (sem valores sensíveis)
-            echo "=== Variáveis configuradas (valores sensíveis ocultos) ==="
-            grep -E "^NEXT_PUBLIC_|^NODE_ENV=" .env | sed 's/=.*/=***/' || true
-            
-            # Verificar se o arquivo .env existe e tem conteúdo
-            if [ ! -f ".env" ]; then
-              echo "❌ ERRO: Arquivo .env não foi criado!"
-              exit 1
-            fi
-            
-            if [ ! -s ".env" ]; then
-              echo "❌ ERRO: Arquivo .env está vazio!"
-              exit 1
-            fi
-            
-            echo "✅ Arquivo .env criado com sucesso"
-            echo "Localização: $(pwd)/.env"
-            
-            # Verificar se as variáveis necessárias estão no arquivo
-            if ! grep -q "^NEXT_PUBLIC_API_BASE_URL=" .env; then
-              echo "⚠️  AVISO: NEXT_PUBLIC_API_BASE_URL não encontrado no .env"
-            fi
-            
-            # Verificar se backend está acessível (opcional, não bloqueia deploy)
-            echo "=== Verificando conectividade com backend ==="
-            BACKEND_URL="${API_URL}"
-            if command -v curl &> /dev/null; then
-              if curl -f -s --max-time 5 "${BACKEND_URL}/docs" > /dev/null 2>&1; then
-                echo "✅ Backend está acessível em ${BACKEND_URL}"
-              else
-                echo "⚠️  Backend não está acessível em ${BACKEND_URL}"
-                echo "   Verifique se o backend está rodando e acessível"
-              fi
-            else
-              echo "ℹ️  curl não disponível, pulando verificação de conectividade"
-            fi
-            
-            # Verificar e garantir que Docker está disponível
-            echo "=== Verificando Docker ==="
-            
-            # Verificar se docker está instalado
-            if ! command -v docker &> /dev/null && [ ! -f /usr/bin/docker ]; then
-              echo "❌ Docker não está instalado"
-              echo "Docker deve ser instalado no step 'Setup server dependencies'"
-              echo "Verificando se Docker está em outro local..."
-              if [ -f /usr/bin/docker ]; then
-                export PATH="/usr/bin:$PATH"
-              else
-                echo "Erro: Docker não está instalado. Execute o step 'Setup server dependencies' primeiro."
-                exit 1
-              fi
-            fi
-            
-            # Verificar se usuário está no grupo docker
-            IN_DOCKER_GROUP=false
-            if groups | grep -q docker || getent group docker | grep -q "$USER"; then
-              IN_DOCKER_GROUP=true
-              echo "✅ Usuário está no grupo docker"
-            else
-              echo "⚠️ Usuário não está no grupo docker"
-            fi
-            
-            # Tentar usar docker diretamente primeiro
-            DOCKER_CMD="docker"
-            if ! docker --version &> /dev/null 2>&1; then
-              # Docker não funciona, pode ser problema de permissão
-              if [ "$IN_DOCKER_GROUP" = true ]; then
-                # Usuário está no grupo mas grupo não foi ativado ainda
-                # Ajustar permissões do socket temporariamente (se possível)
-                if [ -S /var/run/docker.sock ]; then
-                  echo "⚠️ Ajustando permissões do socket Docker temporariamente..."
-                  sudo chmod 666 /var/run/docker.sock 2>/dev/null || echo "Não foi possível ajustar permissões do socket"
-                fi
-                # Tentar novamente
-                if ! docker --version &> /dev/null 2>&1; then
-                  echo "❌ Docker ainda não funciona. Pode ser necessário logout/login."
-                  echo "Grupos ativos: $(groups)"
-                  echo "Usuários no grupo docker: $(getent group docker | cut -d: -f4)"
-                  exit 1
-                fi
-              else
-                echo "❌ Docker não funciona e usuário não está no grupo docker"
-                exit 1
-              fi
-            fi
-            
-            echo "✅ Docker disponível: $(docker --version)"
-            
-            # Verificar docker compose
-            if docker compose version &> /dev/null 2>&1; then
-              DOCKER_COMPOSE_CMD="docker compose"
-              echo "✅ Docker Compose disponível: $(docker compose version 2>&1 | head -1)"
-            elif command -v docker-compose &> /dev/null; then
-              DOCKER_COMPOSE_CMD="docker-compose"
-              echo "✅ Docker Compose standalone disponível: $(docker-compose --version)"
-            else
-              DOCKER_COMPOSE_CMD="docker compose"
-              echo "⚠️ Usando docker compose plugin"
-            fi
-            
-            # Parar containers antigos (mantém volumes para cache)
-            echo "Parando containers antigos..."
-            $DOCKER_COMPOSE_CMD down || true
-            
-            # Remover apenas a imagem específica (mantém cache de layers)
-            echo "Removendo imagem antiga..."
-            $DOCKER_CMD rmi orkestrai-ui:latest || true
-            
-            # Verificar novamente se o arquivo .env está presente antes do build
-            echo "=== Verificando arquivo .env antes do build ==="
-            if [ -f ".env" ]; then
-              echo "✅ Arquivo .env encontrado em: $(pwd)/.env"
-              echo "Conteúdo (valores ocultos):"
-              grep -E "^[^#]" .env | sed 's/=.*/=***/' || true
-            else
-              echo "❌ ERRO: Arquivo .env não encontrado antes do build!"
-              echo "Diretório atual: $(pwd)"
-              echo "Arquivos no diretório:"
-              ls -la | head -20
-              exit 1
-            fi
-            
-            # Build com cache inteligente (só rebuild se necessário)
-            echo "Fazendo build com cache otimizado..."
-            echo "Usando docker-compose com arquivo .env..."
-            # Usar cache de layers, mas forçar pull de imagens base atualizadas
-            $DOCKER_COMPOSE_CMD build --pull
-            $DOCKER_COMPOSE_CMD up -d
-            
-            # Aguardar alguns segundos para o container iniciar
-            sleep 5
-            
-            # Verificar status
-            echo "=== Status dos Containers ==="
-            $DOCKER_COMPOSE_CMD ps || $DOCKER_CMD ps
-            
-            # Verificar logs
-            echo "=== Últimas linhas dos logs ==="
-            $DOCKER_COMPOSE_CMD logs --tail=50 || $DOCKER_CMD logs --tail=50 orkestrai-ui || true
-            
-            # Verificar saúde do container
-            echo "=== Verificando saúde do container ==="
-            if $DOCKER_COMPOSE_CMD ps 2>/dev/null | grep -q "Up" || $DOCKER_CMD ps 2>/dev/null | grep -q "orkestrai-ui"; then
-              echo "✅ Container está rodando!"
-            else
-              echo "❌ Container não está rodando. Verifique os logs acima."
-              exit 1
-            fi
-            
-            # Limpar imagens não utilizadas (opcional)
-            echo "Limpando imagens não utilizadas..."
-            $DOCKER_CMD image prune -f || true
+            cd "$DEPLOY_DIR"
+            git fetch origin
+            git reset --hard origin/main
+            git clean -fdx
+
+            # Build & run with Docker Compose
+            docker compose pull
+            docker compose up -d --build
+
+            # Show last lines for diagnostics
+            docker compose logs --tail=50
