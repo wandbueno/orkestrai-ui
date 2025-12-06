@@ -351,18 +351,13 @@ jobs:
               echo "⚠️ Usando docker compose plugin"
             fi
             
-            # Parar e remover containers antigos completamente
-            echo "Parando e removendo containers antigos..."
-            $DOCKER_COMPOSE_CMD down -v --remove-orphans || true
+            # Parar containers antigos (mantém volumes para cache)
+            echo "Parando containers antigos..."
+            $DOCKER_COMPOSE_CMD down || true
             
-            # Remover todas as imagens relacionadas (forçar rebuild completo)
-            echo "Removendo todas as imagens relacionadas..."
+            # Remover apenas a imagem específica (mantém cache de layers)
+            echo "Removendo imagem antiga..."
             $DOCKER_CMD rmi orkestrai-ui:latest || true
-            $DOCKER_CMD images | grep orkestrai-ui | awk '{print $3}' | xargs -r $DOCKER_CMD rmi -f || true
-            
-            # Limpar cache de build do Docker
-            echo "Limpando cache de build do Docker..."
-            $DOCKER_CMD builder prune -af || true
             
             # Verificar novamente se o arquivo .env está presente antes do build
             echo "=== Verificando arquivo .env antes do build ==="
@@ -378,10 +373,11 @@ jobs:
               exit 1
             fi
             
-            # Build e iniciar com docker-compose (sem cache para garantir rebuild completo)
-            echo "Fazendo build completo sem cache e iniciando container..."
+            # Build com cache inteligente (só rebuild se necessário)
+            echo "Fazendo build com cache otimizado..."
             echo "Usando docker-compose com arquivo .env..."
-            $DOCKER_COMPOSE_CMD build --no-cache --pull
+            # Usar cache de layers, mas forçar pull de imagens base atualizadas
+            $DOCKER_COMPOSE_CMD build --pull
             $DOCKER_COMPOSE_CMD up -d
             
             # Aguardar alguns segundos para o container iniciar
