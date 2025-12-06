@@ -28,7 +28,6 @@ import {
   HiStar,
   HiArrowUp,
   HiXCircle,
-// @ts-expect-error - react-icons types are available but TypeScript may not resolve them correctly in some environments
 } from 'react-icons/hi2';
 import * as LucideIcons from 'lucide-react';
 import { toast } from 'sonner';
