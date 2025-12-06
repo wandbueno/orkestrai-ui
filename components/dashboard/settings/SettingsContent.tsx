@@ -790,42 +790,6 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                     Gerencie como seus dados são usados e armazenados
                   </p>
                 </div>
-
-                <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6 space-y-6">
-                  <div className="flex flex-col sm:flex-row items-start justify-between gap-4 p-4 rounded-lg border border-zinc-200 dark:border-zinc-800">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-semibold text-zinc-950 dark:text-white mb-1">
-                        Referenciar memórias salvas
-                      </h3>
-                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                        Permitir que o ChatGPT salve e use memórias ao responder
-                      </p>
-                    </div>
-                    <button className="relative inline-flex h-6 w-11 items-center rounded-full bg-zinc-950 dark:bg-white transition-colors flex-shrink-0">
-                      <span className="inline-block h-4 w-4 translate-x-6 transform rounded-full bg-white dark:bg-zinc-950 transition-transform" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-start justify-between gap-4 p-4 rounded-lg border border-zinc-200 dark:border-zinc-800">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-semibold text-zinc-950 dark:text-white mb-1">
-                        Referenciar histórico de chats
-                      </h3>
-                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                        Permitir que o ChatGPT referencie todas as conversas anteriores ao responder
-                      </p>
-                    </div>
-                    <button className="relative inline-flex h-6 w-11 items-center rounded-full bg-zinc-950 dark:bg-white transition-colors flex-shrink-0">
-                      <span className="inline-block h-4 w-4 translate-x-6 transform rounded-full bg-white dark:bg-zinc-950 transition-transform" />
-                    </button>
-                  </div>
-
-                  <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
-                      As configurações de controle de dados serão implementadas em breve.
-                    </p>
-                  </div>
-                </div>
               </div>
             )}
           </div>
