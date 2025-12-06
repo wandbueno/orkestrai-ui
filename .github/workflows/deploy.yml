@@ -108,22 +108,30 @@ jobs:
             exit 1
           fi
           
-          # Salvar chave privada, removendo espaços extras no início/fim
-          echo "${{ secrets.GCP_SSH_KEY }}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' > /tmp/.ssh/deploy_key
+          # Salvar chave privada preservando quebras de linha
+          # Usar printf para evitar problemas com echo e variáveis
+          printf '%s\n' "${{ secrets.GCP_SSH_KEY }}" > /tmp/.ssh/deploy_key
           chmod 600 /tmp/.ssh/deploy_key
           
           # Validar formato básico da chave
           if ! grep -q "BEGIN.*PRIVATE KEY" /tmp/.ssh/deploy_key; then
             echo "⚠️  Aviso: Chave privada pode estar em formato incorreto"
-            echo "Primeiros 100 caracteres da chave:"
-            head -c 100 /tmp/.ssh/deploy_key
+            echo "Primeiras 3 linhas da chave:"
+            head -3 /tmp/.ssh/deploy_key
             echo ""
           fi
           
+          # Verificar tipo de chave
+          KEY_TYPE=$(head -1 /tmp/.ssh/deploy_key | grep -o "BEGIN [A-Z ]*PRIVATE KEY" | sed 's/BEGIN //;s/ PRIVATE KEY//')
+          echo "🔍 Tipo de chave detectado: ${KEY_TYPE:-desconhecido}"
+          
           # Tentar extrair chave pública com diagnóstico detalhado
           echo "🔍 Tentando extrair chave pública..."
-          if ssh-keygen -y -f /tmp/.ssh/deploy_key > /tmp/.ssh/deploy_key.pub 2>&1; then
-            PUBLIC_KEY=$(cat /tmp/.ssh/deploy_key.pub)
+          ERROR_OUTPUT=$(ssh-keygen -y -f /tmp/.ssh/deploy_key 2>&1)
+          EXIT_CODE=$?
+          
+          if [ $EXIT_CODE -eq 0 ]; then
+            PUBLIC_KEY=$(ssh-keygen -y -f /tmp/.ssh/deploy_key)
             echo "✅ Chave pública extraída com sucesso"
             echo "Primeiros 50 caracteres: ${PUBLIC_KEY:0:50}..."
             echo ""
@@ -138,26 +146,27 @@ jobs:
             echo ""
             echo "🔑 CHAVE PÚBLICA (copie tudo abaixo):"
             echo "---"
-            cat /tmp/.ssh/deploy_key.pub
+            echo "$PUBLIC_KEY"
             echo "---"
             rm -rf /tmp/.ssh
           else
-            echo "❌ Erro ao extrair chave pública"
+            echo "⚠️  Não foi possível extrair chave pública automaticamente"
             echo ""
-            echo "🔍 Diagnóstico:"
-            echo "Tamanho da chave privada: $(wc -c < /tmp/.ssh/deploy_key) bytes"
-            echo "Primeiras linhas da chave:"
-            head -3 /tmp/.ssh/deploy_key | sed 's/./&/g' | head -c 200
+            echo "🔍 Diagnóstico do erro:"
+            echo "$ERROR_OUTPUT"
             echo ""
+            echo "📊 Informações da chave:"
+            echo "Tamanho: $(wc -c < /tmp/.ssh/deploy_key) bytes"
+            echo "Linhas: $(wc -l < /tmp/.ssh/deploy_key)"
+            echo "Primeira linha: $(head -1 /tmp/.ssh/deploy_key)"
+            echo "Última linha: $(tail -1 /tmp/.ssh/deploy_key)"
             echo ""
-            echo "💡 Possíveis causas:"
-            echo "1. Chave privada mal formatada (espaços extras, quebras de linha incorretas)"
-            echo "2. Chave privada não corresponde ao formato OpenSSH"
-            echo "3. Chave privada corrompida ou incompleta"
+            echo "💡 Nota:"
+            echo "Se a chave pública já está no servidor (~/.ssh/authorized_keys),"
+            echo "este passo pode ser ignorado. O deploy continuará normalmente."
             echo ""
-            echo "✅ Solução:"
-            echo "Se a chave pública já está no servidor, este erro pode ser ignorado."
-            echo "O deploy continuará e tentará conectar usando a chave privada diretamente."
+            echo "✅ Para obter a chave pública manualmente, execute no seu computador:"
+            echo "   ssh-keygen -y -f ~/.ssh/gcp_deploy_key"
             rm -rf /tmp/.ssh
             exit 0  # Não falhar o workflow, apenas avisar
           fi
