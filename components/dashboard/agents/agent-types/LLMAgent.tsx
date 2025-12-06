@@ -530,11 +530,38 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     };
   }, [messages, loading]);
 
+  // Check if user has token limit available
+  const checkTokenLimit = async (): Promise<boolean> => {
+    try {
+      const tokenResponse = await fetch('/api/auth/token');
+      if (tokenResponse.ok) {
+        const { token } = await tokenResponse.json();
+        if (token) {
+          apiClient.setToken(token);
+        }
+      }
+
+      const stats = await apiClient.get<any>('/api/tokens/usage');
+      
+      // Check if user has remaining tokens
+      const remaining = stats?.tokens?.remaining ?? 0;
+      const limit = stats?.tokens?.limit ?? 0;
+      
+      // User has limit if remaining > 0 or limit is 0 (unlimited)
+      return remaining > 0 || limit === 0;
+    } catch (error) {
+      // If error checking tokens, assume user has limit (allow redirect)
+      console.error('Error checking token limit:', error);
+      return true;
+    }
+  };
+
   // Handle send message
   const handleSendMessage = useCallback(async () => {
     const messageText = inputMessage;
     
-    if (!messageText || !messageText.trim()) {
+    // Allow sending if there's text OR files selected
+    if ((!messageText || !messageText.trim()) && selectedFiles.length === 0) {
       return;
     }
 
@@ -617,54 +644,122 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       displayInterval = setInterval(displayNextWord, 30);
       
       let chunkCount = 0;
-      
-      // Log file information before sending
-      if (selectedFiles.length > 0) {
-        selectedFiles.forEach((file, idx) => {
-        });
-      } else {
-      }
-      
       let sessionMetadataProcessed = false;
+      let shouldStopProcessing = false; // Flag to stop processing when redirecting to new session
+      
+      // Pattern to match session metadata JSON
+      const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
+      // Pattern to match error JSON (especially token_limit errors)
+      const tokenLimitErrorPattern = /\{"type"\s*:\s*"error"[^}]*"code"\s*:\s*"token_limit"[^}]*\}/g;
       
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
+          // Stop processing if redirect is in progress
+          if (shouldStopProcessing) {
+            return;
+          }
+          
           chunkCount++;
           
           let contentToProcess = chunk;
           
-          // Check if this is the first chunk with session metadata
+          // CRITICAL: Filter out session metadata JSON BEFORE any processing
+          const jsonMatch = chunk.match(sessionJsonPattern);
+          
+          // Check for token_limit errors
+          const errorMatch = chunk.match(tokenLimitErrorPattern);
+          let errorData = null;
+          if (errorMatch) {
+            try {
+              errorData = JSON.parse(errorMatch[0].trim());
+            } catch (e) {
+              // Not valid JSON, ignore
+            }
+          }
+          
+          // If JSON metadata is found in chunk, handle new session creation
+          if (jsonMatch && !sessionMetadataProcessed) {
+            try {
+              const metadata = JSON.parse(jsonMatch[0].trim());
+              if (metadata.type === 'session' && metadata.is_new && !sessionId) {
+                // Check if there's a token limit error in the same chunk
+                if (errorData && errorData.type === 'error' && errorData.code === 'token_limit') {
+                  // Token limit error - show toast and stop processing
+                  shouldStopProcessing = true;
+                  if (displayInterval) {
+                    clearInterval(displayInterval);
+                    displayInterval = null;
+                  }
+                  wordBuffer = [];
+                  displayedContent = '';
+                  isDisplaying = false;
+                  setMessages(prev => prev.slice(0, -1));
+                  setLoading(false);
+                  
+                  // Show toast with error message
+                  toast.error('Limite de tokens atingido', {
+                    description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                    action: {
+                      label: 'Fazer Upgrade',
+                      onClick: () => router.push('/settings?tab=payment'),
+                    },
+                    duration: 10000,
+                  });
+                  
+                  return; // Stop processing - don't redirect
+                }
+                
+                // This is a new session without error - stop everything immediately
+                shouldStopProcessing = true;
+                if (displayInterval) {
+                  clearInterval(displayInterval);
+                  displayInterval = null;
+                }
+                wordBuffer = [];
+                displayedContent = '';
+                isDisplaying = false;
+                setMessages(prev => prev.slice(0, -1));
+                setLoading(false);
+                
+                // Check token limit before redirecting
+                checkTokenLimit().then((hasLimit) => {
+                  if (hasLimit) {
+                    // Use router.push for full navigation
+                    router.push(`/agents/${agent.id}?session=${metadata.session_id}`);
+                    
+                    // Dispatch custom event to notify sidebar about new session
+                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                      detail: { sessionId: metadata.session_id }
+                    }));
+                  } else {
+                    shouldStopProcessing = false;
+                  }
+                });
+                
+                return; // Stop processing this chunk completely
+              }
+            } catch (e) {
+              // Not valid JSON, continue with normal processing
+            }
+          }
+          
+          // Remove session JSON from content even if not a new session (cleanup)
+          contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
+          
+          // Check if this is the first chunk with session metadata (existing session)
           if (!sessionMetadataProcessed) {
             const newlineIndex = chunk.indexOf('\n');
             
             if (newlineIndex !== -1) {
               const firstLine = chunk.substring(0, newlineIndex).trim();
               
-              // Check if first line looks like session metadata JSON
               if (firstLine.startsWith('{') && firstLine.includes('"type"') && firstLine.includes('session')) {
                 try {
                   const metadata = JSON.parse(firstLine);
                   if (metadata.type === 'session' && metadata.session_id) {
-                    // Update session ID
                     setSessionId(metadata.session_id);
-                    
-                    // If this is a new session, update URL without navigation (no page flicker)
-                    if (metadata.is_new && !sessionId) {
-                      // Use replaceState to update URL without causing page re-render
-                      window.history.replaceState(
-                        { ...window.history.state },
-                        '',
-                        `/agents/${agent.id}?session=${metadata.session_id}`
-                      );
-                      
-                      // Dispatch custom event to notify sidebar about new session
-                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                        detail: { sessionId: metadata.session_id }
-                      }));
-                    }
-                    
                     sessionMetadataProcessed = true;
                     contentToProcess = chunk.substring(newlineIndex + 1);
                     
@@ -677,30 +772,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 }
               }
             } else {
-              // Check if entire chunk is session metadata
               const trimmedChunk = chunk.trim();
               if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type"') && trimmedChunk.includes('session')) {
                 try {
                   const metadata = JSON.parse(trimmedChunk);
                   if (metadata.type === 'session' && metadata.session_id) {
-                    // Update session ID
                     setSessionId(metadata.session_id);
-                    
-                    // If this is a new session, update URL without navigation (no page flicker)
-                    if (metadata.is_new && !sessionId) {
-                      // Use replaceState to update URL without causing page re-render
-                      window.history.replaceState(
-                        { ...window.history.state },
-                        '',
-                        `/agents/${agent.id}?session=${metadata.session_id}`
-                      );
-                      
-                      // Dispatch custom event to notify sidebar about new session
-                      window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                        detail: { sessionId: metadata.session_id }
-                      }));
-                    }
-                    
                     sessionMetadataProcessed = true;
                     return; // Skip this chunk entirely
                   }
@@ -831,7 +908,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         inputRef.current?.focus();
       }, 0);
     }
-  }, [inputMessage, sessionId, model, agent.id]);
+  }, [inputMessage, sessionId, model, agent.id, selectedFiles, router]);
   
   // Update ref when function changes
   useEffect(() => {
@@ -1432,7 +1509,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     type="button"
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     onClick={handleSendMessage}
-                    disabled={loading || !inputMessage.trim()}
+                    disabled={loading || (!inputMessage.trim() && selectedFiles.length === 0)}
                     title="Enviar mensagem"
                   >
                     {loading ? (
