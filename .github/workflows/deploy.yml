@@ -61,19 +61,55 @@ jobs:
 
             # Criar diretório caso não exista
             mkdir -p "$DEPLOY_DIR"
-
-            # Clone or update code
-            if [ ! -d "$DEPLOY_DIR/.git" ]; then
-              git clone https://github.com/${{ github.repository }}.git "$DEPLOY_DIR"
-            fi
-
             cd "$DEPLOY_DIR"
 
+            # Configurar Git para usar SSH
+            export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no"
+
+            # Clone ou atualizar código usando SSH
+            if [ ! -d ".git" ]; then
+              echo "Clonando repositório via SSH..."
+              git clone git@github.com:${{ github.repository }}.git .
+            else
+              echo "Repositório já existe, atualizando..."
+              # Verificar se o remote está configurado corretamente
+              if ! git remote get-url origin > /dev/null 2>&1; then
+                echo "Configurando remote origin..."
+                git remote add origin git@github.com:${{ github.repository }}.git
+              else
+                # Atualizar remote para SSH se estiver usando HTTPS
+                CURRENT_URL=$(git remote get-url origin)
+                if [[ "$CURRENT_URL" == https://* ]]; then
+                  echo "Convertendo remote de HTTPS para SSH..."
+                  git remote set-url origin git@github.com:${{ github.repository }}.git
+                fi
+              fi
+            fi
+
+            # Atualizar código
+            echo "Atualizando código do repositório..."
             git fetch origin
             git reset --hard origin/main
             git clean -fdx
 
+            # Verificar se docker-compose.yml existe
+            if [ ! -f "docker-compose.yml" ]; then
+              echo "❌ Erro: docker-compose.yml não encontrado!"
+              exit 1
+            fi
+
+            # Deploy com Docker Compose
+            echo "Fazendo deploy com Docker Compose..."
             docker compose pull
             docker compose up -d --build
 
+            # Aguardar alguns segundos para containers iniciarem
+            sleep 5
+
+            # Mostrar logs
+            echo "=== Logs dos containers ==="
             docker compose logs --tail=50
+
+            # Verificar status
+            echo "=== Status dos containers ==="
+            docker compose ps
