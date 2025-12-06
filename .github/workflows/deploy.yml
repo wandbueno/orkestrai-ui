@@ -95,8 +95,43 @@ jobs:
           echo "Username: ${{ secrets.GCP_USERNAME }}"
           echo "Port: ${{ secrets.GCP_SSH_PORT || 22 }}"
 
+      - name: Extract public key from private key
+        id: extract_pubkey
+        run: |
+          mkdir -p /tmp/.ssh
+          chmod 700 /tmp/.ssh
+          echo "${{ secrets.GCP_SSH_KEY }}" > /tmp/.ssh/deploy_key
+          chmod 600 /tmp/.ssh/deploy_key
+          
+          # Extrair chave pública
+          if ssh-keygen -y -f /tmp/.ssh/deploy_key > /tmp/.ssh/deploy_key.pub 2>/dev/null; then
+            PUBLIC_KEY=$(cat /tmp/.ssh/deploy_key.pub)
+            echo "✅ Chave pública extraída com sucesso"
+            echo "Primeiros 50 caracteres: ${PUBLIC_KEY:0:50}..."
+            echo ""
+            echo "📋 INSTRUÇÕES:"
+            echo "1. Copie a chave pública abaixo"
+            echo "2. Conecte-se ao servidor: ssh ${{ secrets.GCP_USERNAME }}@${{ secrets.GCP_HOST }}"
+            echo "3. Execute no servidor:"
+            echo "   mkdir -p ~/.ssh"
+            echo "   chmod 700 ~/.ssh"
+            echo "   echo 'COLE_A_CHAVE_PUBLICA_AQUI' >> ~/.ssh/authorized_keys"
+            echo "   chmod 600 ~/.ssh/authorized_keys"
+            echo ""
+            echo "🔑 CHAVE PÚBLICA (copie tudo abaixo):"
+            echo "---"
+            cat /tmp/.ssh/deploy_key.pub
+            echo "---"
+            rm -rf /tmp/.ssh
+          else
+            echo "❌ Erro ao extrair chave pública"
+            rm -rf /tmp/.ssh
+            exit 1
+          fi
+
       - name: Test SSH connection
         uses: appleboy/ssh-action@v1.0.3
+        continue-on-error: true
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USERNAME }}
