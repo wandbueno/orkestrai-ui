@@ -581,21 +581,28 @@ export default function Chat(props: Props) {
 
                     // If this is a new session, check token limit before redirecting
                     if (metadata.is_new && !sessionId) {
+                      // Set flag to stop processing chunks IMMEDIATELY
+                      // This must happen before any async operations
+                      shouldStopProcessing = true;
+                      
+                      // Stop processing chunks - content will be loaded after redirect
+                      // Clear any pending content immediately
+                      if (displayInterval) {
+                        clearInterval(displayInterval);
+                        displayInterval = null;
+                      }
+                      wordBuffer = [];
+                      isDisplaying = false;
+                      
+                      // Remove placeholder assistant message - it will be loaded from history
+                      setMessages(prev => prev.slice(0, -1));
+                      
+                      // Stop loading state
+                      setLoading(false);
+                      
                       // Check if user has token limit before redirecting
                       checkTokenLimit().then((hasLimit) => {
                         if (hasLimit) {
-                          // Stop processing chunks - content will be loaded after redirect
-                          // Clear any pending content
-                          if (displayInterval) {
-                            clearInterval(displayInterval);
-                            displayInterval = null;
-                          }
-                          wordBuffer = [];
-                          isDisplaying = false;
-                          
-                          // Remove placeholder assistant message - it will be loaded from history
-                          setMessages(prev => prev.slice(0, -1));
-                          
                           // Use router.push for full navigation (component will remount)
                           // This ensures content is only displayed after redirect
                           router.push(`/ai-chat?session=${metadata.session_id}`);
@@ -604,15 +611,15 @@ export default function Chat(props: Props) {
                           window.dispatchEvent(new CustomEvent('newSessionCreated', {
                             detail: { sessionId: metadata.session_id }
                           }));
-                          
-                          // Stop loading state
-                          setLoading(false);
+                        } else {
+                          // If no limit, don't redirect - user will stay on current page
+                          // Reset flag if redirect didn't happen
+                          shouldStopProcessing = false;
                         }
-                        // If no limit, don't redirect - user will stay on current page
                       });
                       
-                      // Return early to prevent processing any content in this chunk
-                      // The redirect will cause component remount and content will load from history
+                      // Return IMMEDIATELY to prevent processing ANY content in this chunk
+                      // Do NOT process the remaining content after metadata - it will be loaded from history after redirect
                       return;
                     }
 
