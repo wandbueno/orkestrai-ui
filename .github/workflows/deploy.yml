@@ -62,8 +62,29 @@ jobs:
             # Configurar chave SSH para acessar GitHub (repositório privado)
             mkdir -p ~/.ssh
             chmod 700 ~/.ssh
-            echo "$ORKESTRAI_DEPLOY_KEY" > ~/.ssh/github_deploy_key
+            
+            # Verificar se a variável está definida
+            if [ -z "$ORKESTRAI_DEPLOY_KEY" ]; then
+              echo "ERROR: ORKESTRAI_DEPLOY_KEY is not set!"
+              exit 1
+            fi
+            
+            # Escrever chave SSH preservando quebras de linha e caracteres especiais
+            # Usar printf para garantir que todas as linhas sejam preservadas
+            printf '%s' "$ORKESTRAI_DEPLOY_KEY" > ~/.ssh/github_deploy_key
+            # Garantir que termine com newline se não tiver
+            [ -s ~/.ssh/github_deploy_key ] && [ "$(tail -c 1 ~/.ssh/github_deploy_key)" != "" ] && echo >> ~/.ssh/github_deploy_key
             chmod 600 ~/.ssh/github_deploy_key
+            
+            # Verificar se a chave foi escrita corretamente (primeira linha deve começar com -----BEGIN)
+            if ! head -n 1 ~/.ssh/github_deploy_key | grep -q "BEGIN"; then
+              echo "ERROR: SSH key file does not appear to be valid!"
+              echo "First line: $(head -n 1 ~/.ssh/github_deploy_key)"
+              exit 1
+            fi
+
+            # Adicionar GitHub aos known_hosts antes de tentar conectar
+            ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
 
             # Configurar SSH para usar a chave correta no GitHub
             cat > ~/.ssh/config << 'EOF'
@@ -72,8 +93,12 @@ jobs:
               User git
               IdentityFile ~/.ssh/github_deploy_key
               StrictHostKeyChecking no
+              UserKnownHostsFile ~/.ssh/known_hosts
             EOF
             chmod 600 ~/.ssh/config
+
+            # Testar conexão SSH com GitHub antes de prosseguir
+            ssh -T git@github.com -o StrictHostKeyChecking=no || true
 
             mkdir -p "$DEPLOY_DIR"
             cd "$DEPLOY_DIR"
