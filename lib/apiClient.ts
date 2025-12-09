@@ -219,6 +219,25 @@ class ApiClient {
   }
 
   /**
+   * Make a POST request with FormData (for file uploads)
+   */
+  async postForm<T>(endpoint: string, formData: FormData, requireAuth: boolean = true): Promise<T> {
+    const config: AxiosRequestConfig = {};
+    
+    // Don't set Content-Type header - browser will set it with boundary for multipart/form-data
+    // Setting it manually can cause issues with file uploads
+    
+    if (!requireAuth) {
+      config.headers = { ...config.headers };
+      delete config.headers['Authorization'];
+    }
+
+    // Token is automatically added by the request interceptor
+    const response = await this.axiosInstance.post<T>(endpoint, formData, config);
+    return response.data;
+  }
+
+  /**
    * Make a streaming POST request (for chat)
    * Supports both JSON and multipart/form-data (for file uploads)
    * Note: Axios doesn't handle streams as well as fetch, so we'll use fetch for this

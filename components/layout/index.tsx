@@ -50,9 +50,11 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
     }
   }, [isCollapsed, mounted]);
   
-  // Hide footer on AI Chat page and Agent pages
+  // Hide footer on AI Chat page, Agent pages, Library page, and Files page
   const isChatPage = pathname?.includes('/ai-chat');
   const isAgentPage = pathname?.includes('/agents/') && /\/agents\/\d+/.test(pathname || '');
+  const isLibraryPage = pathname?.includes('/library');
+  const isFilesPage = pathname?.includes('/files');
 
   return (
     <UserContext.Provider value={props.user}>
@@ -63,17 +65,19 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
               <div className="dark:bg-background-900 flex h-full w-full bg-white overflow-x-hidden">
                 <Toaster />
                 <Sidebar routes={routes} open={open} setOpen={setOpen} />
-                <div className="h-full w-full dark:bg-zinc-950 overflow-hidden">
+                <div className={`h-full w-full dark:bg-zinc-950 ${isLibraryPage || isFilesPage ? 'overflow-y-auto' : 'overflow-hidden'}`}>
                   <main
                     className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 overflow-x-hidden ${
                       isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
                     }`}
                   >
-                  <div className="mx-auto h-screen md:min-h-screen p-2 !pt-[90px] md:p-2 md:!pt-[118px] md:h-full overflow-x-hidden max-w-full overflow-y-hidden md:overflow-y-auto">
+                  <div className={`mx-auto ${isLibraryPage || isFilesPage ? 'min-h-screen' : 'h-screen md:min-h-screen'} p-2 !pt-[90px] md:p-2 md:!pt-[118px] ${isLibraryPage || isFilesPage ? '' : 'md:h-full'} overflow-x-hidden max-w-full ${
+                    isLibraryPage || isFilesPage ? 'overflow-y-auto' : 'overflow-y-hidden md:overflow-y-auto'
+                  }`}>
                     {props.children}
                   </div>
                   <Navbar brandText={getActiveRoute(routes, pathname)} />
-                  {!isChatPage && !isAgentPage && (
+                  {!isChatPage && !isAgentPage && !isLibraryPage && !isFilesPage && (
                     <div className="p-3">
                       <Footer />
                     </div>

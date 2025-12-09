@@ -3,7 +3,8 @@ import { IRoute } from '@/types/types';
 import {
   HiOutlineChatBubbleLeftRight,
   HiPencilSquare,
-  HiBookOpen
+  HiBookOpen,
+  HiFolder
 } from 'react-icons/hi2';
 
 export const routes: IRoute[] = [
@@ -20,6 +21,14 @@ export const routes: IRoute[] = [
     path: '/library',
     icon: (
       <HiBookOpen className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Arquivos',
+    path: '/files',
+    icon: (
+      <HiFolder className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },
