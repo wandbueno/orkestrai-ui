@@ -72,7 +72,6 @@ const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
         alignOffset={0}
         className="w-40 !bg-white dark:!bg-zinc-900 !border !border-zinc-200 dark:!border-zinc-800 !shadow-lg z-[9999]"
         onCloseAutoFocus={(e) => e.preventDefault()}
-        onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DropdownMenuItem
           onSelect={(e) => {
