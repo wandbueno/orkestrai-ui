@@ -1,0 +1,35 @@
+# ============================================
+# COMANDO RÁPIDO PARA EXECUTAR NO SERVIDOR
+# ============================================
+# Copie e cole este bloco completo no servidor
+
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+touch ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+
+# Adicionar todas as chaves públicas encontradas (exceto as do Google)
+for pubkey in ~/.ssh/*.pub; do
+  if [ -f "$pubkey" ]; then
+    KEY_CONTENT=$(cat "$pubkey")
+    # Pular chaves do Google (já estão lá)
+    if [[ ! "$KEY_CONTENT" =~ "google-ssh" ]]; then
+      if ! grep -qF "$KEY_CONTENT" ~/.ssh/authorized_keys 2>/dev/null; then
+        echo "$KEY_CONTENT" >> ~/.ssh/authorized_keys
+        echo "✅ Adicionada: $(basename "$pubkey")"
+      else
+        echo "⚠️  Já existe: $(basename "$pubkey")"
+      fi
+    fi
+  fi
+done
+
+# Verificar resultado
+echo ""
+echo "📋 Chaves autorizadas:"
+cat ~/.ssh/authorized_keys
+
+# Verificar permissões
+echo ""
+echo "📊 Permissões:"
+ls -la ~/.ssh/ | grep -E "authorized_keys|^d"

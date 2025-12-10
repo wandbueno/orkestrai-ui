@@ -322,9 +322,9 @@ export default function CreateAgent(props: Props) {
 
       try {
         setLoadingUserAgents(true);
-        const response = await apiClient.get<UserAgent[]>('/api/agents?limit=100', true);
-        if (response && Array.isArray(response)) {
-          setUserAgents(response);
+        const response = await apiClient.get<{ items: UserAgent[]; total: number; limit: number; offset: number }>('/api/agents?limit=100', true);
+        if (response && response.items && Array.isArray(response.items)) {
+          setUserAgents(response.items);
         }
       } catch (error) {
         toast.error('Falha ao carregar agentes. Tente novamente.');

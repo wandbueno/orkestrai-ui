@@ -156,18 +156,20 @@ export default function ListAgents(props: Props) {
         setLoadingMore(true);
       }
 
-      const agentsData = await apiClient.get<Agent[]>(
+      const response = await apiClient.get<{ items: Agent[]; total: number; limit: number; offset: number }>(
         `/api/agents?limit=${AGENTS_PER_PAGE}&offset=${currentOffset}&is_public=false`
       );
 
+      const agentsData = response?.items || [];
+
       if (reset) {
-        setAgents(agentsData || []);
+        setAgents(agentsData);
       } else {
-        setAgents((prev) => [...prev, ...(agentsData || [])]);
+        setAgents((prev) => [...prev, ...agentsData]);
       }
 
       setHasMore(agentsData.length >= AGENTS_PER_PAGE);
-      setOffset(currentOffset + (agentsData?.length || 0));
+      setOffset(currentOffset + agentsData.length);
     } catch (error) {
     } finally {
       setLoading(false);

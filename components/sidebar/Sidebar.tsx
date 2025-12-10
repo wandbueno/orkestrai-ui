@@ -106,9 +106,12 @@ function Sidebar(props: SidebarProps) {
       });
     } catch (error) {
     }
-    // Remove token from localStorage
+    // Remove token and sessions cache from localStorage
     if (typeof window !== 'undefined') {
       localStorage.removeItem('auth_token');
+      // Clear sessions cache on logout
+      localStorage.removeItem('orkestrai_sessions_cache');
+      localStorage.removeItem('orkestrai_sessions_cache_timestamp');
     }
     // Redirect to sign in
     router.push('/signin');

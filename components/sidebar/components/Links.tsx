@@ -23,6 +23,82 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
+// Session Actions Menu Component
+interface SessionActionsMenuProps {
+  sessionId: string;
+  sessionTitle: string;
+  onRename: () => void;
+  onDelete: () => void;
+}
+
+const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
+  sessionId,
+  sessionTitle,
+  onRename,
+  onDelete,
+}) => {
+  const handleRenameClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onRename();
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete();
+  };
+
+  const handleTriggerClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+  };
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        asChild
+      >
+        <button
+          type="button"
+          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 flex-shrink-0 ml-2 focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:ring-offset-1"
+          onClick={handleTriggerClick}
+          aria-label={`Ações da sessão ${sessionTitle}`}
+          aria-haspopup="true"
+        >
+          <MoreHorizontal className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent 
+        align="end"
+        sideOffset={4}
+        alignOffset={0}
+        className="w-40 !bg-white dark:!bg-zinc-900 !border !border-zinc-200 dark:!border-zinc-800 !shadow-lg z-[9999]"
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault();
+            handleRenameClick(e as unknown as React.MouseEvent);
+          }}
+          className="cursor-pointer !text-zinc-900 dark:!text-zinc-100 hover:!bg-zinc-100 dark:hover:!bg-zinc-800 focus:!bg-zinc-100 dark:focus:!bg-zinc-800 focus:!text-zinc-900 dark:focus:!text-zinc-100"
+        >
+          <Pencil className="h-4 w-4 mr-2 !text-zinc-600 dark:!text-zinc-400 flex-shrink-0" />
+          <span className="!text-zinc-900 dark:!text-zinc-100">Renomear</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault();
+            handleDeleteClick(e as unknown as React.MouseEvent);
+          }}
+          className="cursor-pointer !text-red-600 dark:!text-red-400 hover:!bg-red-50 dark:hover:!bg-red-900/20 focus:!bg-red-50 dark:focus:!bg-red-900/20 focus:!text-red-600 dark:focus:!text-red-400"
+        >
+          <Trash2 className="h-4 w-4 mr-2 !text-red-600 dark:!text-red-400 flex-shrink-0" />
+          <span className="!text-red-600 dark:!text-red-400">Deletar</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
 interface SidebarLinksProps extends PropsWithChildren {
   routes: IRoute[];
   isCollapsed?: boolean;
@@ -35,6 +111,65 @@ const globalHasMountedRef = { current: false };
 const globalHasInitialLoadAttemptedRef = { current: false };
 const globalIsLoadingRef = { current: false };
 const globalLastLoadTimeRef = { current: 0 };
+
+// Cache key for localStorage
+const SESSIONS_CACHE_KEY = 'orkestrai_sessions_cache';
+const SESSIONS_CACHE_TIMESTAMP_KEY = 'orkestrai_sessions_cache_timestamp';
+const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes cache expiry
+
+// Helper functions for cache management
+const getCachedSessions = (): Array<{ 
+  id: string; 
+  title: string; 
+  lastActivity?: string | null;
+  dateLabel?: string;
+}> | null => {
+  if (typeof window === 'undefined') return null;
+  
+  try {
+    const cached = localStorage.getItem(SESSIONS_CACHE_KEY);
+    const timestamp = localStorage.getItem(SESSIONS_CACHE_TIMESTAMP_KEY);
+    
+    if (!cached || !timestamp) return null;
+    
+    const cacheAge = Date.now() - parseInt(timestamp, 10);
+    if (cacheAge > CACHE_EXPIRY_MS) {
+      // Cache expired, clear it
+      localStorage.removeItem(SESSIONS_CACHE_KEY);
+      localStorage.removeItem(SESSIONS_CACHE_TIMESTAMP_KEY);
+      return null;
+    }
+    
+    return JSON.parse(cached);
+  } catch (e) {
+    return null;
+  }
+};
+
+const setCachedSessions = (sessions: Array<{ 
+  id: string; 
+  title: string; 
+  lastActivity?: string | null;
+  dateLabel?: string;
+}>): void => {
+  if (typeof window === 'undefined') return;
+  
+  try {
+    localStorage.setItem(SESSIONS_CACHE_KEY, JSON.stringify(sessions));
+    localStorage.setItem(SESSIONS_CACHE_TIMESTAMP_KEY, Date.now().toString());
+  } catch (e) {
+    // Ignore errors (e.g., quota exceeded)
+  }
+};
+
+const invalidateSessionsCache = (): void => {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(SESSIONS_CACHE_KEY);
+  localStorage.removeItem(SESSIONS_CACHE_TIMESTAMP_KEY);
+};
+
+// Export for use in other components (e.g., logout)
+export { invalidateSessionsCache };
 
 export function SidebarLinks(props: SidebarLinksProps) {
   const pathname = usePathname();
@@ -148,10 +283,20 @@ export function SidebarLinks(props: SidebarLinksProps) {
       }
     };
 
-    const loadSessions = async (reset: boolean = false) => {
+    const loadSessions = async (reset: boolean = false, useCache: boolean = true) => {
       // Prevent concurrent requests using global ref
       if (isLoadingRef.current) {
         return;
+      }
+      
+      // If reset and we have cached sessions, load from cache first (instant display)
+      if (reset && useCache) {
+        const cachedSessions = getCachedSessions();
+        if (cachedSessions && cachedSessions.length > 0) {
+          setSessions(cachedSessions);
+          setHasLoaded(true);
+          // Continue to load fresh data in background
+        }
       }
       
       // Prevent loading if we just loaded recently (cooldown) - but allow initial load
@@ -165,7 +310,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
       }
       
       // Prevent duplicate initial loads using global ref
-      if (reset && hasLoaded && !loading && hasInitialLoadAttemptedRef.current) {
+      // But allow if we're loading from cache (useCache = false means force refresh)
+      if (reset && hasLoaded && !loading && hasInitialLoadAttemptedRef.current && useCache) {
         return;
       }
 
@@ -196,6 +342,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
           if (reset) {
             setSessions([]);
             setHasLoaded(true);
+            // Clear cache if no sessions
+            invalidateSessionsCache();
           }
           setHasMore(false);
           return;
@@ -219,6 +367,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
         if (reset) {
           setSessions(sessionsWithInfo);
           setHasLoaded(true);
+          // Save to cache
+          setCachedSessions(sessionsWithInfo);
           // Mark that initial load was attempted (using global ref)
           if (!hasInitialLoadAttemptedRef.current) {
             hasInitialLoadAttemptedRef.current = true;
@@ -236,6 +386,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
               if (!b.lastActivity) return -1;
               return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
             });
+            // Update cache with combined list
+            setCachedSessions(combined);
             return combined;
           });
         }
@@ -272,6 +424,13 @@ export function SidebarLinks(props: SidebarLinksProps) {
     
     // Load sessions on initial mount - only once (using global refs)
     useEffect(() => {
+      // Try to load from cache first
+      const cachedSessions = getCachedSessions();
+      if (cachedSessions && cachedSessions.length > 0) {
+        setSessions(cachedSessions);
+        setHasLoaded(true);
+      }
+      
       // Only run once globally (across all component recreations)
       if (hasMountedRef.current || hasInitialLoadAttemptedRef.current) {
         return;
@@ -286,7 +445,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
         setTimeout(() => {
           // Double-check conditions before loading
           if (!hasLoaded && !isLoadingRef.current && getToken()) {
-            loadSessions(true);
+            loadSessions(true, true); // Load with cache
           }
         }, 100);
       }
@@ -338,7 +497,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             if (!hasInitialLoadAttemptedRef.current) {
               hasInitialLoadAttemptedRef.current = true;
             }
-            loadSessions(true);
+            loadSessions(true, true); // Load with cache
           }
         }
       };
@@ -379,30 +538,156 @@ export function SidebarLinks(props: SidebarLinksProps) {
       if (isOpen && !hasLoaded && !loading && !isLoadingRef.current && hasInitialLoadAttemptedRef.current) {
         const timeSinceLastLoad = Date.now() - lastLoadTimeRef.current;
         if (timeSinceLastLoad >= LOAD_COOLDOWN) {
-          loadSessions(true);
+          loadSessions(true, true); // Load with cache
         }
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
 
+    // Debounce ref to prevent multiple rapid calls
+    const newSessionDebounceRef = useRef<NodeJS.Timeout | null>(null);
+    const pendingSessionIdsRef = useRef<Set<string>>(new Set());
+
+    // Function to add new session locally without full reload
+    const addNewSessionLocally = async (sessionId: string) => {
+      // Check if session already exists in the list
+      setSessions(prev => {
+        if (prev.some(s => s.id === sessionId)) {
+          return prev; // Session already exists, no need to add
+        }
+        return prev; // Will be updated after fetching title
+      });
+
+      try {
+        // Fetch only session info to get title and last_activity
+        const sessionInfo = await apiClient.get<{
+          session_id: string;
+          message_count: number;
+          last_activity?: string | null;
+          title?: string | null;
+        }>(`/api/conversations/sessions/${sessionId}/info`);
+
+        // If no title in metadata, try to get from first message
+        let title = sessionInfo.title;
+        if (!title) {
+          try {
+            const history: ConversationHistory = await apiClient.get(
+              `/api/conversations/sessions/${sessionId}?limit=1`
+            );
+            const firstUserMessage = history.messages.find((m) => m.role === 'user');
+            title = firstUserMessage?.content?.substring(0, 50) || 'Nova conversa';
+          } catch (e) {
+            title = 'Nova conversa';
+          }
+        }
+
+        // Capitalize first letter
+        const rawTitle = title || 'Nova conversa';
+        const formattedTitle = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
+        const displayTitle = formattedTitle.length > 40 ? formattedTitle.substring(0, 40) + '...' : formattedTitle;
+
+        // Add session to the top of the list
+        setSessions(prev => {
+          // Check if already exists
+          if (prev.some(s => s.id === sessionId)) {
+            // Update existing session
+            return prev.map(s => 
+              s.id === sessionId 
+                ? { ...s, title: displayTitle, lastActivity: sessionInfo.last_activity, dateLabel: getDateLabel(sessionInfo.last_activity || null) }
+                : s
+            );
+          }
+          
+          // Add new session at the top
+          const newSession = {
+            id: sessionId,
+            title: displayTitle,
+            lastActivity: sessionInfo.last_activity || new Date().toISOString(),
+            dateLabel: getDateLabel(sessionInfo.last_activity || null)
+          };
+          
+          // Insert at the top and sort by last_activity
+          const updated = [newSession, ...prev];
+          updated.sort((a, b) => {
+            if (!a.lastActivity && !b.lastActivity) return 0;
+            if (!a.lastActivity) return 1;
+            if (!b.lastActivity) return -1;
+            return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+          });
+          
+          // Update cache
+          setCachedSessions(updated);
+          return updated;
+        });
+
+        // Mark as loaded if this was the first session
+        if (!hasLoaded) {
+          setHasLoaded(true);
+        }
+      } catch (error) {
+        // If error, fallback to placeholder session
+        setSessions(prev => {
+          if (prev.some(s => s.id === sessionId)) {
+            return prev;
+          }
+          const newSession = {
+            id: sessionId,
+            title: 'Nova conversa',
+            lastActivity: new Date().toISOString(),
+            dateLabel: getDateLabel(new Date().toISOString())
+          };
+          const updated = [newSession, ...prev];
+          updated.sort((a, b) => {
+            if (!a.lastActivity && !b.lastActivity) return 0;
+            if (!a.lastActivity) return 1;
+            if (!b.lastActivity) return -1;
+            return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+          });
+          return updated;
+        });
+        if (!hasLoaded) {
+          setHasLoaded(true);
+        }
+      }
+    };
+
     // Listen for new session creation events
     useEffect(() => {
       const handleNewSession = (event: Event) => {
         const customEvent = event as CustomEvent<{ sessionId: string }>;
+        const sessionId = customEvent.detail?.sessionId;
+        
+        if (!sessionId) return;
+
         // Open menu if not already open
         setIsOpen(true);
-        // Reset loaded state to force reload
-        setHasLoaded(false);
-        setCurrentOffset(0);
-        // Small delay to ensure state is updated before loading
-        setTimeout(() => {
-          loadSessions(true);
-        }, 100);
+
+        // Add to pending set
+        pendingSessionIdsRef.current.add(sessionId);
+
+        // Clear existing debounce
+        if (newSessionDebounceRef.current) {
+          clearTimeout(newSessionDebounceRef.current);
+        }
+
+        // Debounce: wait a bit to collect multiple events, then process all at once
+        newSessionDebounceRef.current = setTimeout(() => {
+          const pendingIds = Array.from(pendingSessionIdsRef.current);
+          pendingSessionIdsRef.current.clear();
+
+          // Process all pending sessions
+          pendingIds.forEach(id => {
+            addNewSessionLocally(id);
+          });
+        }, 300); // 300ms debounce
       };
 
       window.addEventListener('newSessionCreated', handleNewSession);
       return () => {
         window.removeEventListener('newSessionCreated', handleNewSession);
+        if (newSessionDebounceRef.current) {
+          clearTimeout(newSessionDebounceRef.current);
+        }
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -438,13 +723,16 @@ export function SidebarLinks(props: SidebarLinksProps) {
     };
 
     // Handle delete session
-    const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      
+    const handleDeleteSession = async (sessionId: string) => {
       try {
         await apiClient.delete(`/api/conversations/sessions/${sessionId}`);
         // Remove from local state
-        setSessions(prev => prev.filter(s => s.id !== sessionId));
+        setSessions(prev => {
+          const filtered = prev.filter(s => s.id !== sessionId);
+          // Update cache
+          setCachedSessions(filtered);
+          return filtered;
+        });
         // If deleted session was active, redirect to new chat
         if (currentSessionId === sessionId) {
           router.push('/ai-chat');
@@ -485,11 +773,16 @@ export function SidebarLinks(props: SidebarLinksProps) {
         // Update local state
         const trimmedTitle = newTitle.trim();
         const displayTitle = trimmedTitle.length > 40 ? trimmedTitle.substring(0, 40) + '...' : trimmedTitle;
-        setSessions(prev => prev.map(s => 
-          s.id === sessionId 
-            ? { ...s, title: displayTitle }
-            : s
-        ));
+        setSessions(prev => {
+          const updated = prev.map(s => 
+            s.id === sessionId 
+              ? { ...s, title: displayTitle }
+              : s
+          );
+          // Update cache
+          setCachedSessions(updated);
+          return updated;
+        });
         setEditingSessionId(null);
         setEditingTitle('');
       } catch (error: any) {
@@ -694,42 +987,12 @@ export function SidebarLinks(props: SidebarLinksProps) {
                                 }`}>
                                   {session.title}
                                 </div>
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger
-                                    data-dropdown-trigger
-                                    asChild
-                                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 flex-shrink-0 ml-2"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <MoreHorizontal className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
-                                    </button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent 
-                                    align="end" 
-                                    className="w-40 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
-                                  >
-                                    <DropdownMenuItem
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        startEditing(session.id, session.title);
-                                      }}
-                                      className="cursor-pointer text-zinc-900 dark:text-zinc-100 focus:bg-zinc-100 dark:focus:bg-zinc-800 focus:text-zinc-900 dark:focus:text-zinc-100"
-                                    >
-                                      <Pencil className="h-4 w-4 mr-2 text-zinc-600 dark:text-zinc-400" />
-                                      Renomear
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      onClick={(e) => handleDeleteSession(session.id, e)}
-                                      className="cursor-pointer text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-900/20 focus:text-red-600 dark:focus:text-red-400"
-                                    >
-                                      <Trash2 className="h-4 w-4 mr-2 text-red-600 dark:text-red-400" />
-                                      Deletar
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
+                                <SessionActionsMenu
+                                  sessionId={session.id}
+                                  sessionTitle={session.title}
+                                  onRename={() => startEditing(session.id, session.title)}
+                                  onDelete={() => handleDeleteSession(session.id)}
+                                />
                               </>
                             )}
                           </div>

@@ -325,9 +325,10 @@ export default function Chat(props: Props) {
     try {
       setLoadingAgents(true);
       // Fetch more agents to ensure we get 3 favorites
-      const agentsData = await apiClient.get<Agent[]>('/api/agents?limit=20&offset=0');
+      const response = await apiClient.get<{ items: Agent[]; total: number; limit: number; offset: number }>('/api/agents?limit=20&offset=0');
       // Filter only favorites and take first 3
-      const favoriteAgents = (agentsData || []).filter(agent => agent.is_favorite).slice(0, 3);
+      const agentsData = response?.items || [];
+      const favoriteAgents = agentsData.filter(agent => agent.is_favorite).slice(0, 3);
       setAgents(favoriteAgents);
     } catch (error) {
       setAgents([]);
@@ -349,16 +350,20 @@ export default function Chat(props: Props) {
     if (sessionParam && getToken()) {
       // Skip loading if we already have this session loaded with messages
       // This prevents clearing messages when redirecting after sending the first message
-      if (sessionId === sessionParam && messages.length > 0) {
+      // Also skip if we're currently loading (streaming) to avoid race conditions
+      if ((sessionId === sessionParam && messages.length > 0) || loading) {
         return;
       }
       // Load history for new/different session
       loadSessionHistory(sessionParam);
     } else {
       // Clear messages and session when no session param (new chat)
-      setMessages([]);
-      setSessionId(null);
-      setLoadingHistory(false);
+      // But only if not currently loading (streaming)
+      if (!loading) {
+        setMessages([]);
+        setSessionId(null);
+        setLoadingHistory(false);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -615,30 +620,43 @@ export default function Chat(props: Props) {
                   return; // Stop processing - don't redirect
                 }
                 
-                // This is a new session without error - stop everything immediately
-                shouldStopProcessing = true;
-                if (displayInterval) {
-                  clearInterval(displayInterval);
-                  displayInterval = null;
-                }
-                wordBuffer = [];
-                displayedContent = '';
-                isDisplaying = false;
-                setMessages(prev => prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1));
-                setLoading(false);
+                // This is a new session without error
+                // Update sessionId and redirect, but CONTINUE processing content
+                setSessionId(metadata.session_id);
+                sessionMetadataProcessed = true;
                 
+                // Schedule redirect (but don't stop processing)
                 checkTokenLimit().then((hasLimit) => {
                   if (hasLimit) {
-                    router.push(`/ai-chat?session=${metadata.session_id}`);
+                    // Use replace instead of push to avoid adding to history
+                    router.replace(`/ai-chat?session=${metadata.session_id}`);
                     window.dispatchEvent(new CustomEvent('newSessionCreated', {
                       detail: { sessionId: metadata.session_id }
                     }));
-                  } else {
-                    shouldStopProcessing = false;
                   }
                 });
                 
-                return; // Stop processing this chunk completely - no content should be displayed
+                // Continue processing - extract content after JSON and process it
+                // Remove JSON from content but keep the rest
+                contentToProcess = contentToProcess.replace(sessionJsonPattern, '').trim();
+                // If there's content after the JSON, continue processing it
+                if (contentToProcess) {
+                  // Fall through to normal content processing below
+                } else {
+                  // No content yet, just return to wait for next chunk
+                  return;
+                }
+              } else {
+                // Existing session or not a new session - just update sessionId if needed
+                if (metadata.type === 'session' && metadata.session_id) {
+                  setSessionId(metadata.session_id);
+                  sessionMetadataProcessed = true;
+                  // Remove JSON and continue processing
+                  contentToProcess = contentToProcess.replace(sessionJsonPattern, '').trim();
+                  if (!contentToProcess) {
+                    return; // No content yet, wait for next chunk
+                  }
+                }
               }
             } catch (e) {
               // Not valid JSON, continue with normal processing
@@ -666,57 +684,23 @@ export default function Chat(props: Props) {
                   if (metadata.type === 'session' && metadata.session_id) {
                     // Update session ID
                     setSessionId(metadata.session_id);
+                    sessionMetadataProcessed = true;
 
-                    // If this is a new session, check token limit before redirecting
+                    // If this is a new session, redirect but continue processing content
                     if (metadata.is_new && !sessionId) {
-                      // Set flag to stop processing chunks IMMEDIATELY
-                      // This must happen before any async operations
-                      shouldStopProcessing = true;
-                      
-                      // Stop processing chunks - content will be loaded after redirect
-                      // Clear any pending content immediately
-                      if (displayInterval) {
-                        clearInterval(displayInterval);
-                        displayInterval = null;
-                      }
-                      wordBuffer = [];
-                      displayedContent = ''; // Clear displayed content to prevent showing JSON or partial text
-                      isDisplaying = false;
-                      
-                      // Remove placeholder assistant message completely - it will be loaded from history
-                      // This ensures no JSON or partial content is displayed
-                      setMessages(prev => {
-                        const filtered = prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1);
-                        return filtered;
-                      });
-                      
-                      // Stop loading state
-                      setLoading(false);
-                      
-                      // Check if user has token limit before redirecting
+                      // Schedule redirect (but don't stop processing)
                       checkTokenLimit().then((hasLimit) => {
                         if (hasLimit) {
-                          // Use router.push for full navigation (component will remount)
-                          // This ensures content is only displayed after redirect
-                          router.push(`/ai-chat?session=${metadata.session_id}`);
+                          // Use replace instead of push to avoid adding to history
+                          router.replace(`/ai-chat?session=${metadata.session_id}`);
 
                           // Dispatch custom event to notify sidebar about new session
                           window.dispatchEvent(new CustomEvent('newSessionCreated', {
                             detail: { sessionId: metadata.session_id }
                           }));
-                        } else {
-                          // If no limit, don't redirect - user will stay on current page
-                          // Reset flag if redirect didn't happen
-                          shouldStopProcessing = false;
                         }
                       });
-                      
-                      // Return IMMEDIATELY to prevent processing ANY content in this chunk
-                      // Do NOT process the remaining content after metadata - it will be loaded from history after redirect
-                      return;
                     }
-
-                    sessionMetadataProcessed = true;
 
                     // Get remaining content after metadata line
                     contentToProcess = chunk.substring(newlineIndex + 1);
@@ -725,6 +709,7 @@ export default function Chat(props: Props) {
                     if (!contentToProcess.trim()) {
                       return;
                     }
+                    // Otherwise, continue processing the content below
                   }
                 } catch (e) {
                   // Not valid JSON metadata, treat entire chunk as regular content
@@ -740,57 +725,25 @@ export default function Chat(props: Props) {
                   if (metadata.type === 'session' && metadata.session_id) {
                     // Update session ID
                     setSessionId(metadata.session_id);
+                    sessionMetadataProcessed = true;
 
-                    // If this is a new session, check token limit before redirecting
+                    // If this is a new session, redirect but continue processing
                     if (metadata.is_new && !sessionId) {
-                      // Set flag to stop processing chunks immediately
-                      shouldStopProcessing = true;
-                      
-                      // Stop processing chunks - content will be loaded after redirect
-                      // Clear any pending content
-                      if (displayInterval) {
-                        clearInterval(displayInterval);
-                        displayInterval = null;
-                      }
-                      wordBuffer = [];
-                      displayedContent = ''; // Clear displayed content to prevent showing JSON or partial text
-                      isDisplaying = false;
-                      
-                      // Remove placeholder assistant message completely - it will be loaded from history
-                      // This ensures no JSON or partial content is displayed
-                      setMessages(prev => {
-                        const filtered = prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1);
-                        return filtered;
-                      });
-                      
-                      // Check if user has token limit before redirecting
+                      // Schedule redirect (but don't stop processing)
                       checkTokenLimit().then((hasLimit) => {
                         if (hasLimit) {
-                          // Use router.push for full navigation (component will remount)
-                          // This ensures content is only displayed after redirect
-                          router.push(`/ai-chat?session=${metadata.session_id}`);
+                          // Use replace instead of push to avoid adding to history
+                          router.replace(`/ai-chat?session=${metadata.session_id}`);
 
                           // Dispatch custom event to notify sidebar about new session
                           window.dispatchEvent(new CustomEvent('newSessionCreated', {
                             detail: { sessionId: metadata.session_id }
                           }));
                         }
-                        // If no limit, don't redirect - user will stay on current page
-                        // Reset flag if redirect didn't happen
-                        if (!hasLimit) {
-                          shouldStopProcessing = false;
-                        }
                       });
-                      
-                      // Stop loading state
-                      setLoading(false);
-                      
-                      // Return early to prevent processing any content in this chunk
-                      // The redirect will cause component remount and content will load from history
-                      return;
                     }
-
-                    sessionMetadataProcessed = true;
+                    
+                    // This chunk is only metadata, no content yet
                     return; // Skip this chunk entirely - it's only metadata
                   }
                 } catch (e) {
@@ -1366,7 +1319,7 @@ export default function Chat(props: Props) {
           )}
           {!loadingHistory && messages.length === 0 ? (
             /* Empty State - Grok Style */
-            <div className="px-4 py-8">
+            <div className="px-2 py-8">
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center pt-20 w-full overflow-x-hidden">
                 {/* Logo/Brand */}
                 <div className="mb-12 flex items-center gap-3">
@@ -1535,7 +1488,7 @@ export default function Chat(props: Props) {
                           value={inputMessage}
                           onChange={handleInputChange}
                           onKeyDown={handleKeyPress}
-                          placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "O que você quer saber?"}
+                          placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Pergunte algo..."}
                           disabled={loading}
                           rows={1}
                           className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
@@ -1732,7 +1685,7 @@ export default function Chat(props: Props) {
                       value={inputMessage}
                       onChange={handleInputChange}
                       onKeyDown={handleKeyPress}
-                      placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "O que você quer saber?"}
+                      placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Pergunte algo..."}
                       disabled={loading}
                       rows={1}
                       className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
