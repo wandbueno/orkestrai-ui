@@ -223,18 +223,21 @@ EONG
               echo "⚠️  Please verify .env file configuration!"
             fi
             
-            # Salvar imagem atual para rollback
-            CURRENT_IMAGE=$(docker inspect --format='{{.Config.Image}}' orkestrai-ui 2>/dev/null | tr -d '\n\r' | xargs || echo "none")
+            # Salvar imagem atual para rollback (usar DOCKER_CMD se definido, senão docker)
+            DOCKER_INSPECT_CMD="${DOCKER_CMD:-docker}"
+            CURRENT_IMAGE=$($DOCKER_INSPECT_CMD inspect --format='{{.Config.Image}}' orkestrai-ui 2>/dev/null | tr -d '\n\r' | xargs || echo "none")
             echo "📦 Current image: '$CURRENT_IMAGE'"
             
             # Função de rollback
             rollback() {
               echo "❌ Deployment failed! Starting rollback..."
+              ROLLBACK_DOCKER_CMD="${DOCKER_CMD:-docker}"
+              ROLLBACK_COMPOSE_CMD="${DOCKER_COMPOSE_CMD:-docker compose}"
               if [ "$CURRENT_IMAGE" != "none" ] && [ -n "$CURRENT_IMAGE" ]; then
                 echo "🔄 Restoring previous image: '$CURRENT_IMAGE'"
-                docker stop orkestrai-ui 2>/dev/null || true
-                docker rm orkestrai-ui 2>/dev/null || true
-                docker compose -f docker-compose.prod.yml up -d --no-deps ui 2>/dev/null || true
+                $ROLLBACK_DOCKER_CMD stop orkestrai-ui 2>/dev/null || true
+                $ROLLBACK_DOCKER_CMD rm orkestrai-ui 2>/dev/null || true
+                $ROLLBACK_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps ui 2>/dev/null || true
                 echo "✅ Rollback completed"
               else
                 echo "⚠️  No previous image to rollback to"
@@ -247,23 +250,23 @@ EONG
             
             # Login no GitHub Container Registry
             echo "🔐 Logging in to GitHub Container Registry..."
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ steps.vars.outputs.actor }} --password-stdin
+            echo "${{ secrets.GITHUB_TOKEN }}" | $DOCKER_CMD login ghcr.io -u ${{ steps.vars.outputs.actor }} --password-stdin
             
             # Pull da nova imagem
             echo "📥 Pulling new Docker image..."
-            docker pull "${REGISTRY_IMAGE}:${SHORT_SHA}"
-            docker tag "${REGISTRY_IMAGE}:${SHORT_SHA}" "${REGISTRY_IMAGE}:latest"
+            $DOCKER_CMD pull "${REGISTRY_IMAGE}:${SHORT_SHA}"
+            $DOCKER_CMD tag "${REGISTRY_IMAGE}:${SHORT_SHA}" "${REGISTRY_IMAGE}:latest"
             
             # Criar tag local para compatibilidade com docker-compose
-            docker tag "${REGISTRY_IMAGE}:latest" "${IMAGE_NAME}:latest"
+            $DOCKER_CMD tag "${REGISTRY_IMAGE}:latest" "${IMAGE_NAME}:latest"
             
             echo "✅ Docker image pulled successfully"
             
             # Parar e remover container antigo (se existir)
             echo "🛑 Stopping old container..."
-            if docker ps -a | grep -q orkestrai-ui; then
-              docker stop orkestrai-ui 2>/dev/null || true
-              docker rm orkestrai-ui 2>/dev/null || true
+            if $DOCKER_CMD ps -a | grep -q orkestrai-ui; then
+              $DOCKER_CMD stop orkestrai-ui 2>/dev/null || true
+              $DOCKER_CMD rm orkestrai-ui 2>/dev/null || true
               echo "✅ Old container removed"
             else
               echo "ℹ️  No old container to remove"
@@ -271,19 +274,20 @@ EONG
             
             # Iniciar novo container
             echo "🚀 Starting new application container..."
-            docker compose -f docker-compose.prod.yml up -d --no-deps ui
+            $DOCKER_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps ui
             
             # Aguardar novo container ficar saudável
             echo "🏥 Waiting for new container health check..."
             HEALTH_TIMEOUT=60
             HEALTH_ELAPSED=0
-            until [ "$(docker inspect --format='{{.State.Health.Status}}' orkestrai-ui 2>/dev/null)" = "healthy" ]; do
+            HEALTH_DOCKER_CMD="${DOCKER_CMD:-docker}"
+            until [ "$($HEALTH_DOCKER_CMD inspect --format='{{.State.Health.Status}}' orkestrai-ui 2>/dev/null)" = "healthy" ]; do
               if [ $HEALTH_ELAPSED -ge $HEALTH_TIMEOUT ]; then
                 echo "❌ Health check timeout"
-                docker logs --tail 50 orkestrai-ui
+                $HEALTH_DOCKER_CMD logs --tail 50 orkestrai-ui
                 exit 1
               fi
-              CONTAINER_STATUS=$(docker inspect --format='{{.State.Status}}' orkestrai-ui 2>/dev/null || echo "unknown")
+              CONTAINER_STATUS=$($HEALTH_DOCKER_CMD inspect --format='{{.State.Status}}' orkestrai-ui 2>/dev/null || echo "unknown")
               echo "  Container status: $CONTAINER_STATUS (${HEALTH_ELAPSED}s/${HEALTH_TIMEOUT}s)"
               sleep 3
               HEALTH_ELAPSED=$((HEALTH_ELAPSED + 3))
@@ -294,10 +298,11 @@ EONG
             
             # Limpar containers e imagens antigas
             echo "🧹 Cleaning up old resources..."
-            docker image prune -f
+            CLEANUP_DOCKER_CMD="${DOCKER_CMD:-docker}"
+            $CLEANUP_DOCKER_CMD image prune -f
             
             # Manter apenas últimas 3 versões
-            docker images "${IMAGE_NAME}" --format "{{.Tag}}" | grep -v "latest" | tail -n +4 | xargs -r -I {} docker rmi "${IMAGE_NAME}:{}" 2>/dev/null || true
+            $CLEANUP_DOCKER_CMD images "${IMAGE_NAME}" --format "{{.Tag}}" | grep -v "latest" | tail -n +4 | xargs -r -I {} $CLEANUP_DOCKER_CMD rmi "${IMAGE_NAME}:{}" 2>/dev/null || true
             
             echo "================================================"
             echo "✅ Deployment completed successfully!"
