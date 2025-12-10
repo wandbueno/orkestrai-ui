@@ -112,6 +112,45 @@ jobs:
             GIT_SHA="${{ github.sha }}"
             SHORT_SHA="${GIT_SHA:0:7}"
             
+            # Verificar e configurar SSH automaticamente (fallback para cloud-init)
+            echo "🔐 Verificando configuração SSH..."
+            SSH_DIR="$HOME/.ssh"
+            AUTH_KEYS="$SSH_DIR/authorized_keys"
+            
+            # Criar diretório se não existir
+            mkdir -p "$SSH_DIR"
+            chmod 700 "$SSH_DIR"
+            
+            # Criar authorized_keys se não existir ou estiver vazio
+            if [ ! -f "$AUTH_KEYS" ] || [ ! -s "$AUTH_KEYS" ]; then
+              echo "⚠️  authorized_keys está vazio, configurando automaticamente..."
+              touch "$AUTH_KEYS"
+              
+              # Adicionar chaves públicas encontradas
+              for pubkey in "$SSH_DIR"/*.pub; do
+                if [ -f "$pubkey" ]; then
+                  KEY_CONTENT=$(cat "$pubkey")
+                  if ! grep -qF "$KEY_CONTENT" "$AUTH_KEYS" 2>/dev/null; then
+                    echo "$KEY_CONTENT" >> "$AUTH_KEYS"
+                    echo "  ✅ Adicionada: $(basename "$pubkey")"
+                  fi
+                fi
+              done
+              
+              # Ajustar permissões
+              chmod 600 "$AUTH_KEYS"
+              chmod 700 "$SSH_DIR"
+              echo "✅ SSH configurado automaticamente"
+            else
+              echo "✅ SSH já configurado"
+            fi
+            
+            # Executar script de setup se existir (criado pelo cloud-init)
+            if [ -f /usr/local/bin/setup-ssh-keys.sh ]; then
+              echo "🔄 Executando script de setup SSH..."
+              sudo /usr/local/bin/setup-ssh-keys.sh || true
+            fi
+            
             cd "$DEPLOY_DIR"
             
             echo "================================================"

@@ -1,0 +1,116 @@
+#cloud-config
+# Configuração Cloud-init para GCP - Setup Automático de SSH
+# Este arquivo configura automaticamente as chaves SSH quando a instância é criada ou reiniciada
+
+# Configurar usuário
+users:
+  - name: ignitor
+    groups: [sudo, docker]
+    shell: /bin/bash
+    sudo: ['ALL=(ALL) NOPASSWD:ALL']
+
+# Scripts de inicialização
+runcmd:
+  # Criar diretório .ssh se não existir
+  - |
+    mkdir -p /home/ignitor/.ssh
+    chmod 700 /home/ignitor/.ssh
+    chown -R ignitor:ignitor /home/ignitor/.ssh
+
+  # Configurar authorized_keys se existirem chaves públicas no diretório
+  - |
+    if [ -f /home/ignitor/.ssh/gcp_deploy_key.pub ]; then
+      # Adicionar chave pública ao authorized_keys (sem duplicar)
+      if ! grep -q "$(cat /home/ignitor/.ssh/gcp_deploy_key.pub)" /home/ignitor/.ssh/authorized_keys 2>/dev/null; then
+        cat /home/ignitor/.ssh/gcp_deploy_key.pub >> /home/ignitor/.ssh/authorized_keys
+      fi
+    fi
+
+  - |
+    if [ -f /home/ignitor/.ssh/github_deploy_key.pub ]; then
+      if ! grep -q "$(cat /home/ignitor/.ssh/github_deploy_key.pub)" /home/ignitor/.ssh/authorized_keys 2>/dev/null; then
+        cat /home/ignitor/.ssh/github_deploy_key.pub >> /home/ignitor/.ssh/authorized_keys
+      fi
+    fi
+
+  - |
+    if [ -f /home/ignitor/.ssh/orkestrai_ui_key.pub ]; then
+      if ! grep -q "$(cat /home/ignitor/.ssh/orkestrai_ui_key.pub)" /home/ignitor/.ssh/authorized_keys 2>/dev/null; then
+        cat /home/ignitor/.ssh/orkestrai_ui_key.pub >> /home/ignitor/.ssh/authorized_keys
+      fi
+    fi
+
+  # Ajustar permissões finais
+  - chmod 600 /home/ignitor/.ssh/authorized_keys
+  - chmod 700 /home/ignitor/.ssh
+  - chown -R ignitor:ignitor /home/ignitor/.ssh
+
+  # Log da configuração
+  - echo "$(date): SSH configured via cloud-init" >> /var/log/cloud-init-ssh.log
+
+# Configurar write_files para garantir que o script de setup seja executado sempre
+write_files:
+  - path: /usr/local/bin/setup-ssh-keys.sh
+    owner: root:root
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # Script de setup automático de SSH keys
+      # Executado via cloud-init e pode ser chamado manualmente
+      
+      SSH_DIR="/home/ignitor/.ssh"
+      AUTH_KEYS="$SSH_DIR/authorized_keys"
+      
+      # Criar diretório se não existir
+      mkdir -p "$SSH_DIR"
+      chmod 700 "$SSH_DIR"
+      chown ignitor:ignitor "$SSH_DIR"
+      
+      # Criar authorized_keys se não existir
+      touch "$AUTH_KEYS"
+      chmod 600 "$AUTH_KEYS"
+      chown ignitor:ignitor "$AUTH_KEYS"
+      
+      # Adicionar chaves públicas encontradas
+      for pubkey in "$SSH_DIR"/*.pub; do
+        if [ -f "$pubkey" ]; then
+          KEY_CONTENT=$(cat "$pubkey")
+          if ! grep -qF "$KEY_CONTENT" "$AUTH_KEYS" 2>/dev/null; then
+            echo "$KEY_CONTENT" >> "$AUTH_KEYS"
+            echo "Added: $(basename "$pubkey")"
+          fi
+        fi
+      done
+      
+      # Ajustar permissões finais
+      chmod 600 "$AUTH_KEYS"
+      chmod 700 "$SSH_DIR"
+      chown -R ignitor:ignitor "$SSH_DIR"
+      
+      echo "SSH keys configured: $(date)" >> /var/log/setup-ssh.log
+
+# Executar o script de setup após write_files
+runcmd:
+  - /usr/local/bin/setup-ssh-keys.sh
+
+# Configurar sistema para executar setup em cada boot (fallback)
+bootcmd:
+  - |
+    if [ ! -f /etc/systemd/system/setup-ssh.service ]; then
+      cat > /etc/systemd/system/setup-ssh.service << 'EOF'
+[Unit]
+Description=Setup SSH authorized_keys on boot
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/setup-ssh-keys.sh
+RemainAfterExit=yes
+User=root
+
+[Install]
+WantedBy=multi-user.target
+EOF
+      systemctl enable setup-ssh.service
+      systemctl start setup-ssh.service
+    fi
