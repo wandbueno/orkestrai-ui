@@ -278,11 +278,36 @@ jobs:
               echo "ℹ️  No old container to remove"
             fi
             
-            # Iniciar novo container
+            # Iniciar novo container usando docker run diretamente
+            # Isso evita que docker-compose tente fazer pull da tag latest do registry
             echo "🚀 Starting new application container..."
-            # O pull_policy: if_not_present no docker-compose.prod.yml evita pull desnecessário
-            # A imagem já foi baixada e taggeada como 'latest' localmente
-            $DOCKER_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps ui
+            
+            # Carregar variáveis de ambiente do .env se existir
+            if [ -f .env ]; then
+              set -a
+              source .env
+              set +a
+            fi
+            
+            # Criar network se não existir
+            $DOCKER_CMD network create orkestrai-network 2>/dev/null || true
+            
+            # Iniciar container usando docker run (evita pull do registry)
+            $DOCKER_CMD run -d \
+              --name orkestrai-ui \
+              --restart unless-stopped \
+              -p 3000:3000 \
+              --network orkestrai-network \
+              --env-file .env \
+              -e NODE_ENV=production \
+              --health-cmd="wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1" \
+              --health-interval=30s \
+              --health-timeout=10s \
+              --health-retries=3 \
+              --health-start-period=40s \
+              --memory=1G \
+              --cpus="1.0" \
+              "${REGISTRY_IMAGE}:latest"
             
             # Aguardar novo container ficar saudável
             echo "🏥 Waiting for new container health check..."
