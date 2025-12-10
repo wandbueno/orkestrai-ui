@@ -24,10 +24,25 @@ if ! command -v gcloud &> /dev/null; then
     exit 1
 fi
 
+# Tentar detectar projeto atual do gcloud
+CURRENT_PROJECT=$(gcloud config get-value project 2>/dev/null || echo "")
+
 # Solicitar informações
-read -p "Nome da instância GCP: " INSTANCE_NAME
-read -p "Zona da instância (ex: us-central1-a): " ZONE
-read -p "Projeto GCP: " PROJECT
+read -p "Nome da instância GCP [orkestrai-ui-vm]: " INSTANCE_NAME
+INSTANCE_NAME=${INSTANCE_NAME:-orkestrai-ui-vm}
+
+read -p "Zona da instância [us-central1-a]: " ZONE
+ZONE=${ZONE:-us-central1-a}
+
+if [ -n "$CURRENT_PROJECT" ]; then
+    echo ""
+    echo -e "${BLUE}ℹ️  Projeto detectado no gcloud: $CURRENT_PROJECT${NC}"
+    read -p "Projeto GCP [$CURRENT_PROJECT]: " PROJECT
+    PROJECT=${PROJECT:-$CURRENT_PROJECT}
+else
+    read -p "Projeto GCP [chat-ui-478300]: " PROJECT
+    PROJECT=${PROJECT:-chat-ui-478300}
+fi
 
 # Verificar se arquivo cloud-init existe
 CLOUD_INIT_FILE="cloud-init.yaml"
@@ -49,6 +64,21 @@ if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
     exit 0
 fi
 
+echo ""
+echo -e "${BLUE}🔄 Verificando instância...${NC}"
+
+# Verificar se instância existe antes de aplicar
+if ! gcloud compute instances describe "$INSTANCE_NAME" \
+    --zone="$ZONE" \
+    --project="$PROJECT" &>/dev/null; then
+    echo -e "${RED}❌ Instância '$INSTANCE_NAME' não encontrada no projeto '$PROJECT'${NC}"
+    echo ""
+    echo "Instâncias disponíveis no projeto '$PROJECT':"
+    gcloud compute instances list --project="$PROJECT" --format="table(name,zone,status)" || true
+    exit 1
+fi
+
+echo -e "${GREEN}✅ Instância encontrada${NC}"
 echo ""
 echo -e "${BLUE}🔄 Aplicando configuração Cloud-init...${NC}"
 
