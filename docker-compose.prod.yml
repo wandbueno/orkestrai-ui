@@ -5,6 +5,7 @@ services:
   ui:
     image: ghcr.io/eliasantiago/orkestrai-ui:latest
     container_name: orkestrai-ui
+    pull_policy: if_not_present
     restart: unless-stopped
     ports:
       - "3000:3000"

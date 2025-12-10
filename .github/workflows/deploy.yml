@@ -252,10 +252,19 @@ jobs:
             # Pull da nova imagem
             echo "📥 Pulling new Docker image..."
             $DOCKER_CMD pull "${REGISTRY_IMAGE}:${SHORT_SHA}"
+            
+            # Criar tag latest local a partir da imagem baixada
             $DOCKER_CMD tag "${REGISTRY_IMAGE}:${SHORT_SHA}" "${REGISTRY_IMAGE}:latest"
             
             # Criar tag local para compatibilidade com docker-compose
             $DOCKER_CMD tag "${REGISTRY_IMAGE}:latest" "${IMAGE_NAME}:latest"
+            
+            # Verificar se a tag latest foi criada corretamente
+            if $DOCKER_CMD images | grep -q "${REGISTRY_IMAGE}.*latest"; then
+              echo "✅ Tag latest criada localmente"
+            else
+              echo "⚠️  Tag latest não encontrada após criação"
+            fi
             
             echo "✅ Docker image pulled successfully"
             
