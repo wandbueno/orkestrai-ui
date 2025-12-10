@@ -323,8 +323,20 @@ EONG
             
             echo "🔍 Running post-deployment verification..."
             
-            # Verificar se container está rodando (usar docker padrão ou DOCKER_CMD se disponível)
-            VERIFY_DOCKER_CMD="${DOCKER_CMD:-docker}"
+            # Verificar Docker e definir comando
+            if ! command -v docker &> /dev/null; then
+              echo "❌ Docker não encontrado!"
+              exit 1
+            fi
+            
+            # Verificar se precisa de sudo
+            if ! docker ps &> /dev/null; then
+              VERIFY_DOCKER_CMD="sudo docker"
+            else
+              VERIFY_DOCKER_CMD="docker"
+            fi
+            
+            # Verificar se container está rodando
             if ! $VERIFY_DOCKER_CMD ps | grep -q orkestrai-ui; then
               echo "❌ Container is not running!"
               $VERIFY_DOCKER_CMD logs --tail 100 orkestrai-ui
