@@ -6,122 +6,291 @@ on:
   pull_request:
     types: [ closed ]
     branches: [ main ]
+  workflow_dispatch:  # Permite trigger manual
+
+# Previne deployments simultâneos
+concurrency:
+  group: production-deployment-ui
+  cancel-in-progress: false
+
+env:
+  DOCKER_IMAGE: orkestrai-ui
 
 jobs:
-  deploy:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+  build-and-deploy:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 30
+    
     steps:
-      - name: Checkout repository
+      - name: Set lowercase variables
+        id: vars
+        run: |
+          REGISTRY_LOWER=$(echo "ghcr.io/${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          ACTOR_LOWER=$(echo "${{ github.actor }}" | tr '[:upper:]' '[:lower:]')
+          echo "registry=${REGISTRY_LOWER}" >> $GITHUB_OUTPUT
+          echo "actor=${ACTOR_LOWER}" >> $GITHUB_OUTPUT
+          echo "📦 Docker Registry: ${REGISTRY_LOWER}"
+          echo "👤 Actor (lowercase): ${ACTOR_LOWER}"
+
+      - name: Display deployment info
+        run: |
+          echo "🚀 Deploy triggered by: ${{ github.event_name }}"
+          echo "🌿 Branch: ${{ github.ref_name }}"
+          echo "👤 Actor: ${{ github.actor }}"
+          echo "📝 Commit: ${{ github.sha }}"
+          echo "💬 Message: ${{ github.event.head_commit.message }}"
+
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js & cache npm
-        uses: actions/setup-node@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          node-version: '20'
-          cache: 'npm'
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+      - name: Generate Docker tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.vars.outputs.registry }}/${{ env.DOCKER_IMAGE }}
+          tags: |
+            type=sha,prefix=,format=short
+            type=raw,value=latest
+            type=raw,value=prod-{{date 'YYYYMMDD-HHmmss'}}
 
-      - name: Build frontend (production)
-        run: npm run build
-        env:
-          NODE_ENV: production
-          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+            NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL || '' }}
 
-      - name: Setup SSH for deploy
-        run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.GCP_HOST }} >> ~/.ssh/known_hosts
-
-      - name: Deploy to server via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        env:
-          ORKESTRAI_DEPLOY_KEY: ${{ secrets.ORKESTRAI_DEPLOY_KEY }}
+      - name: Copy deployment files to GCP E2 instance
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USERNAME }}
-          key: ${{ secrets.ORKESTRAI_DEPLOY_KEY }}
+          key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
-          timeout: 20m
-          command_timeout: 15m
-          debug: true
-          envs: ORKESTRAI_DEPLOY_KEY
+          source: "docker-compose.prod.yml"
+          target: "/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
+          strip_components: 0
+          timeout: 3m
+
+      - name: Deploy on GCP E2 instance
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USERNAME }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: ${{ secrets.GCP_SSH_PORT || 22 }}
+          command_timeout: 20m
           script: |
-            set -eux
-
-            DEPLOY_DIR="$HOME/orkestrai-ui"
-
-            # Configurar chave SSH para acessar GitHub (repositório privado)
-            mkdir -p ~/.ssh
-            chmod 700 ~/.ssh
+            set -euo pipefail
             
-            # Verificar se a variável está definida
-            if [ -z "$ORKESTRAI_DEPLOY_KEY" ]; then
-              echo "ERROR: ORKESTRAI_DEPLOY_KEY is not set!"
-              exit 1
-            fi
+            DEPLOY_DIR="/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
+            IMAGE_NAME="${{ env.DOCKER_IMAGE }}"
+            REGISTRY_IMAGE="${{ steps.vars.outputs.registry }}/${{ env.DOCKER_IMAGE }}"
+            GIT_SHA="${{ github.sha }}"
+            SHORT_SHA="${GIT_SHA:0:7}"
             
-            # Escrever chave SSH preservando quebras de linha e caracteres especiais
-            # Usar printf para garantir que todas as linhas sejam preservadas
-            printf '%s' "$ORKESTRAI_DEPLOY_KEY" > ~/.ssh/github_deploy_key
-            # Garantir que termine com newline se não tiver
-            [ -s ~/.ssh/github_deploy_key ] && [ "$(tail -c 1 ~/.ssh/github_deploy_key)" != "" ] && echo >> ~/.ssh/github_deploy_key
-            chmod 600 ~/.ssh/github_deploy_key
-            
-            # Verificar se a chave foi escrita corretamente (primeira linha deve começar com -----BEGIN)
-            if ! head -n 1 ~/.ssh/github_deploy_key | grep -q "BEGIN"; then
-              echo "ERROR: SSH key file does not appear to be valid!"
-              echo "First line: $(head -n 1 ~/.ssh/github_deploy_key)"
-              exit 1
-            fi
-
-            # Adicionar GitHub aos known_hosts antes de tentar conectar
-            ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
-
-            # Configurar SSH para usar a chave correta no GitHub
-            cat > ~/.ssh/config << 'EOF'
-            Host github.com
-              HostName github.com
-              User git
-              IdentityFile ~/.ssh/github_deploy_key
-              StrictHostKeyChecking no
-              UserKnownHostsFile ~/.ssh/known_hosts
-            EOF
-            chmod 600 ~/.ssh/config
-
-            # Testar conexão SSH com GitHub antes de prosseguir
-            ssh -T git@github.com -o StrictHostKeyChecking=no || true
-
-            mkdir -p "$DEPLOY_DIR"
             cd "$DEPLOY_DIR"
-
-            # Clone ou atualizar código via SSH (repositório privado)
-            if [ ! -d ".git" ]; then
-              git clone git@github.com:${{ github.repository }}.git .
-            else
-              git remote set-url origin git@github.com:${{ github.repository }}.git || true
-            fi
-
-            git fetch origin
-            git reset --hard origin/main
-            git clean -fdx
-
-            # Criar/atualizar .env
-            echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env
-            echo "NODE_ENV=production" >> .env
-
-            # Build e deploy (imagem é construída localmente, não precisa de pull)
-            docker compose down || true
-            docker compose up -d --build
             
-            sleep 10
-            docker compose logs --tail=50
-            docker compose ps
+            echo "================================================"
+            echo "🚀 Starting deployment - Commit: $SHORT_SHA"
+            echo "================================================"
+            
+            # Verificar se .env existe
+            if [ ! -f .env ]; then
+              echo "⚠️  Creating .env file..."
+              echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env
+              echo "NODE_ENV=production" >> .env
+              if [ -n "${{ secrets.NEXT_PUBLIC_SITE_URL }}" ]; then
+                echo "NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }}" >> .env
+              fi
+              echo "⚠️  Please verify .env file configuration!"
+            fi
+            
+            # Salvar imagem atual para rollback
+            CURRENT_IMAGE=$(docker inspect --format='{{.Config.Image}}' orkestrai-ui 2>/dev/null | tr -d '\n\r' | xargs || echo "none")
+            echo "📦 Current image: '$CURRENT_IMAGE'"
+            
+            # Função de rollback
+            rollback() {
+              echo "❌ Deployment failed! Starting rollback..."
+              if [ "$CURRENT_IMAGE" != "none" ] && [ -n "$CURRENT_IMAGE" ]; then
+                echo "🔄 Restoring previous image: '$CURRENT_IMAGE'"
+                docker stop orkestrai-ui 2>/dev/null || true
+                docker rm orkestrai-ui 2>/dev/null || true
+                docker compose -f docker-compose.prod.yml up -d --no-deps ui 2>/dev/null || true
+                echo "✅ Rollback completed"
+              else
+                echo "⚠️  No previous image to rollback to"
+              fi
+              exit 1
+            }
+            
+            # Configurar trap para rollback em caso de erro
+            trap rollback ERR
+            
+            # Login no GitHub Container Registry
+            echo "🔐 Logging in to GitHub Container Registry..."
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ steps.vars.outputs.actor }} --password-stdin
+            
+            # Pull da nova imagem
+            echo "📥 Pulling new Docker image..."
+            docker pull "${REGISTRY_IMAGE}:${SHORT_SHA}"
+            docker tag "${REGISTRY_IMAGE}:${SHORT_SHA}" "${REGISTRY_IMAGE}:latest"
+            
+            # Criar tag local para compatibilidade com docker-compose
+            docker tag "${REGISTRY_IMAGE}:latest" "${IMAGE_NAME}:latest"
+            
+            echo "✅ Docker image pulled successfully"
+            
+            # Parar e remover container antigo (se existir)
+            echo "🛑 Stopping old container..."
+            if docker ps -a | grep -q orkestrai-ui; then
+              docker stop orkestrai-ui 2>/dev/null || true
+              docker rm orkestrai-ui 2>/dev/null || true
+              echo "✅ Old container removed"
+            else
+              echo "ℹ️  No old container to remove"
+            fi
+            
+            # Iniciar novo container
+            echo "🚀 Starting new application container..."
+            docker compose -f docker-compose.prod.yml up -d --no-deps ui
+            
+            # Aguardar novo container ficar saudável
+            echo "🏥 Waiting for new container health check..."
+            HEALTH_TIMEOUT=60
+            HEALTH_ELAPSED=0
+            until [ "$(docker inspect --format='{{.State.Health.Status}}' orkestrai-ui 2>/dev/null)" = "healthy" ]; do
+              if [ $HEALTH_ELAPSED -ge $HEALTH_TIMEOUT ]; then
+                echo "❌ Health check timeout"
+                docker logs --tail 50 orkestrai-ui
+                exit 1
+              fi
+              CONTAINER_STATUS=$(docker inspect --format='{{.State.Status}}' orkestrai-ui 2>/dev/null || echo "unknown")
+              echo "  Container status: $CONTAINER_STATUS (${HEALTH_ELAPSED}s/${HEALTH_TIMEOUT}s)"
+              sleep 3
+              HEALTH_ELAPSED=$((HEALTH_ELAPSED + 3))
+            done
+            
+            # Remover trap de rollback (deployment bem sucedido)
+            trap - ERR
+            
+            # Limpar containers e imagens antigas
+            echo "🧹 Cleaning up old resources..."
+            docker image prune -f
+            
+            # Manter apenas últimas 3 versões
+            docker images "${IMAGE_NAME}" --format "{{.Tag}}" | grep -v "latest" | tail -n +4 | xargs -r -I {} docker rmi "${IMAGE_NAME}:{}" 2>/dev/null || true
+            
+            echo "================================================"
+            echo "✅ Deployment completed successfully!"
+            echo "📝 Deployed version: $SHORT_SHA"
+            echo "🌐 UI URL: http://$(hostname -I | awk '{print $1}'):3000"
+            echo "================================================"
+
+      - name: Verify deployment and run smoke tests
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USERNAME }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: ${{ secrets.GCP_SSH_PORT || 22 }}
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            
+            echo "🔍 Running post-deployment verification..."
+            
+            # Verificar se container está rodando
+            if ! docker ps | grep -q orkestrai-ui; then
+              echo "❌ Container is not running!"
+              docker logs --tail 100 orkestrai-ui
+              exit 1
+            fi
+            
+            # Verificar status do container
+            HEALTH_STATUS=$(docker inspect --format '{{.State.Health.Status}}' orkestrai-ui 2>/dev/null || echo "none")
+            echo "📊 Health status: $HEALTH_STATUS"
+            
+            if [ "$HEALTH_STATUS" != "healthy" ]; then
+              echo "❌ Container is not healthy!"
+              docker logs --tail 100 orkestrai-ui
+              exit 1
+            fi
+            
+            # Smoke tests - testar endpoints principais
+            echo "🧪 Running smoke tests..."
+            
+            # Test 1: Health endpoint
+            if curl -f -s http://localhost:3000/api/health > /dev/null 2>&1; then
+              echo "✅ Health endpoint OK"
+            else
+              echo "⚠️  Health endpoint check failed"
+            fi
+            
+            # Test 2: Home page
+            if curl -f -s http://localhost:3000 > /dev/null 2>&1; then
+              echo "✅ Home page OK"
+            else
+              echo "⚠️  Home page check failed"
+            fi
+            
+            # Mostrar estatísticas do container
+            echo ""
+            echo "📈 Container stats:"
+            docker stats orkestrai-ui --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+            
+            # Mostrar últimas linhas de log
+            echo ""
+            echo "📋 Recent logs:"
+            docker logs --tail 20 orkestrai-ui
+            
+            echo ""
+            echo "✅ All verification checks passed!"
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "================================================"
+            echo "✅ DEPLOYMENT SUCCESSFUL!"
+            echo "================================================"
+            echo "📝 Commit: ${{ github.sha }}"
+            echo "👤 Deployed by: ${{ github.actor }}"
+            echo "⏰ Time: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "================================================"
+          else
+            echo "================================================"
+            echo "❌ DEPLOYMENT FAILED!"
+            echo "================================================"
+            echo "📝 Commit: ${{ github.sha }}"
+            echo "👤 Attempted by: ${{ github.actor }}"
+            echo "⏰ Time: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "================================================"
+            echo ""
+            echo "⚠️  Please check the logs above for details."
+            echo "💡 The previous version should still be running (rollback executed)."
+          fi

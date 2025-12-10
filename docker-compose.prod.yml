@@ -1,0 +1,40 @@
+# Docker Compose para Produção - Frontend
+# Este arquivo usa a imagem pré-buildada do GHCR
+
+services:
+  ui:
+    image: ghcr.io/eliasantiago/orkestrai-ui:latest
+    container_name: orkestrai-ui
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+    networks:
+      - orkestrai-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+networks:
+  orkestrai-network:
+    driver: bridge
+    name: orkestrai-network
