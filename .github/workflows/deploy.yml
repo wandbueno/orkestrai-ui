@@ -195,10 +195,7 @@ jobs:
             if ! groups | grep -q docker; then
               echo "⚠️  Usuário não está no grupo docker. Tentando adicionar..."
               sudo usermod -aG docker "$USER" || true
-              # Tentar usar newgrp para aplicar grupo sem relogin
-              newgrp docker << EONG || true
-                echo "Grupo docker aplicado"
-EONG
+              echo "⚠️  Grupo docker adicionado (pode precisar de relogin para aplicar)"
             fi
             
             # Verificar se consegue executar docker sem sudo
