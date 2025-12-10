@@ -17,15 +17,30 @@ echo ""
 
 # Verificar se gcloud está instalado
 if ! command -v gcloud &> /dev/null; then
-    echo -e "${RED}❌ gcloud CLI não está instalado${NC}"
-    echo ""
-    echo "Instale o Google Cloud SDK:"
-    echo "  https://cloud.google.com/sdk/docs/install"
-    exit 1
+    # Tentar usar caminho completo
+    if [ -f "$HOME/google-cloud-sdk/bin/gcloud" ]; then
+        export PATH="$HOME/google-cloud-sdk/bin:$PATH"
+    else
+        echo -e "${RED}❌ gcloud CLI não está instalado${NC}"
+        echo ""
+        echo "Instale o Google Cloud SDK:"
+        echo "  https://cloud.google.com/sdk/docs/install"
+        exit 1
+    fi
 fi
 
 # Tentar detectar projeto atual do gcloud
 CURRENT_PROJECT=$(gcloud config get-value project 2>/dev/null || echo "")
+
+echo -e "${BLUE}📋 Informações da Instância${NC}"
+echo ""
+
+# Listar instâncias disponíveis para ajudar o usuário
+if [ -n "$CURRENT_PROJECT" ]; then
+    echo -e "${YELLOW}Instâncias disponíveis no projeto '$CURRENT_PROJECT':${NC}"
+    gcloud compute instances list --project="$CURRENT_PROJECT" --format="table(name,zone,status)" 2>/dev/null || true
+    echo ""
+fi
 
 # Solicitar informações
 read -p "Nome da instância GCP [orkestrai-ui-vm]: " INSTANCE_NAME
