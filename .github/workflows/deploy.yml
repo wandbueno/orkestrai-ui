@@ -191,11 +191,25 @@ jobs:
               echo "✅ Docker Compose disponível"
             fi
             
-            # Verificar se usuário está no grupo docker (pode precisar de relogin)
+            # Verificar se usuário está no grupo docker
             if ! groups | grep -q docker; then
               echo "⚠️  Usuário não está no grupo docker. Tentando adicionar..."
               sudo usermod -aG docker "$USER" || true
-              echo "⚠️  Pode ser necessário relogar para aplicar grupo docker"
+              # Tentar usar newgrp para aplicar grupo sem relogin
+              newgrp docker << EONG || true
+                echo "Grupo docker aplicado"
+EONG
+            fi
+            
+            # Verificar se consegue executar docker sem sudo
+            if ! docker ps &> /dev/null; then
+              echo "⚠️  Docker requer sudo. Configurando permissões..."
+              # Tentar executar com sudo se necessário (fallback)
+              DOCKER_CMD="sudo docker"
+              DOCKER_COMPOSE_CMD="sudo docker compose"
+            else
+              DOCKER_CMD="docker"
+              DOCKER_COMPOSE_CMD="docker compose"
             fi
             
             # Verificar se .env existe
