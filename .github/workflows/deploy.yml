@@ -280,8 +280,9 @@ jobs:
             
             # Iniciar novo container
             echo "🚀 Starting new application container..."
-            # Usar --no-pull para evitar tentar fazer pull da tag latest que não existe no registry
-            $DOCKER_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps --no-pull ui
+            # O pull_policy: if_not_present no docker-compose.prod.yml evita pull desnecessário
+            # A imagem já foi baixada e taggeada como 'latest' localmente
+            $DOCKER_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps ui
             
             # Aguardar novo container ficar saudável
             echo "🏥 Waiting for new container health check..."
