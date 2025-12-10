@@ -46,8 +46,26 @@ fi
 read -p "Nome da instância GCP [orkestrai-ui-vm]: " INSTANCE_NAME
 INSTANCE_NAME=${INSTANCE_NAME:-orkestrai-ui-vm}
 
+# Listar zonas disponíveis se projeto estiver configurado
+if [ -n "$CURRENT_PROJECT" ]; then
+    echo ""
+    echo -e "${YELLOW}Zonas disponíveis no projeto '$CURRENT_PROJECT':${NC}"
+    gcloud compute zones list --project="$CURRENT_PROJECT" --filter="name~us-central" --format="value(name)" 2>/dev/null | head -5 || echo "us-central1-a"
+    echo ""
+fi
+
 read -p "Zona da instância [us-central1-a]: " ZONE
 ZONE=${ZONE:-us-central1-a}
+
+# Validar formato da zona (deve conter números)
+if [[ ! "$ZONE" =~ [0-9] ]]; then
+    echo -e "${YELLOW}⚠️  Aviso: A zona '$ZONE' parece estar incorreta (deve conter números, ex: us-central1-a)${NC}"
+    read -p "Deseja continuar mesmo assim? [y/N]: " confirm_zone
+    if [[ ! "$confirm_zone" =~ ^[Yy]$ ]]; then
+        echo "Cancelado. Use uma zona válida como: us-central1-a"
+        exit 1
+    fi
+fi
 
 if [ -n "$CURRENT_PROJECT" ]; then
     echo ""
@@ -83,13 +101,16 @@ echo ""
 echo -e "${BLUE}🔄 Verificando instância...${NC}"
 
 # Verificar se instância existe antes de aplicar
+echo -e "${BLUE}🔍 Verificando instância '$INSTANCE_NAME' na zona '$ZONE'...${NC}"
 if ! gcloud compute instances describe "$INSTANCE_NAME" \
     --zone="$ZONE" \
     --project="$PROJECT" &>/dev/null; then
-    echo -e "${RED}❌ Instância '$INSTANCE_NAME' não encontrada no projeto '$PROJECT'${NC}"
+    echo -e "${RED}❌ Instância '$INSTANCE_NAME' não encontrada na zona '$ZONE' do projeto '$PROJECT'${NC}"
     echo ""
-    echo "Instâncias disponíveis no projeto '$PROJECT':"
+    echo -e "${YELLOW}Instâncias disponíveis no projeto '$PROJECT':${NC}"
     gcloud compute instances list --project="$PROJECT" --format="table(name,zone,status)" || true
+    echo ""
+    echo -e "${YELLOW}💡 Dica: Verifique se a zona está correta. Exemplo: us-central1-a (com o número 1)${NC}"
     exit 1
 fi
 
