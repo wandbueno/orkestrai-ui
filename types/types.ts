@@ -103,7 +103,7 @@ export interface IRoute {
   exact?: boolean;
   component?: ComponentType;
   disabled?: boolean;
-  icon?: JSX.Element;
+  icon?: React.ReactElement;
   secondary?: boolean;
   collapse?: boolean;
   items?: IRoute[];

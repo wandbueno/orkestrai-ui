@@ -10,7 +10,7 @@ import { HiBolt } from 'react-icons/hi2';
 import { IoMoon, IoSunny } from 'react-icons/io5';
 
 interface DefaultAuthLayoutProps extends PropsWithChildren {
-  children: JSX.Element;
+  children: React.ReactElement;
   viewProp: any;
 }
 

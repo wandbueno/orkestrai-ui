@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Skip middleware for API routes (except auth routes that need special handling)
+  // Skip proxy for API routes (except auth routes that need special handling)
   if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/clear-invalid-token')) {
     return NextResponse.next();
   }
