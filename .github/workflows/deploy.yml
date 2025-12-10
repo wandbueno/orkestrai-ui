@@ -323,20 +323,21 @@ EONG
             
             echo "🔍 Running post-deployment verification..."
             
-            # Verificar se container está rodando
-            if ! docker ps | grep -q orkestrai-ui; then
+            # Verificar se container está rodando (usar docker padrão ou DOCKER_CMD se disponível)
+            VERIFY_DOCKER_CMD="${DOCKER_CMD:-docker}"
+            if ! $VERIFY_DOCKER_CMD ps | grep -q orkestrai-ui; then
               echo "❌ Container is not running!"
-              docker logs --tail 100 orkestrai-ui
+              $VERIFY_DOCKER_CMD logs --tail 100 orkestrai-ui
               exit 1
             fi
             
             # Verificar status do container
-            HEALTH_STATUS=$(docker inspect --format '{{.State.Health.Status}}' orkestrai-ui 2>/dev/null || echo "none")
+            HEALTH_STATUS=$($VERIFY_DOCKER_CMD inspect --format '{{.State.Health.Status}}' orkestrai-ui 2>/dev/null || echo "none")
             echo "📊 Health status: $HEALTH_STATUS"
             
             if [ "$HEALTH_STATUS" != "healthy" ]; then
               echo "❌ Container is not healthy!"
-              docker logs --tail 100 orkestrai-ui
+              $VERIFY_DOCKER_CMD logs --tail 100 orkestrai-ui
               exit 1
             fi
             
@@ -360,12 +361,13 @@ EONG
             # Mostrar estatísticas do container
             echo ""
             echo "📈 Container stats:"
-            docker stats orkestrai-ui --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+            STATS_DOCKER_CMD="${DOCKER_CMD:-docker}"
+            $STATS_DOCKER_CMD stats orkestrai-ui --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}"
             
             # Mostrar últimas linhas de log
             echo ""
             echo "📋 Recent logs:"
-            docker logs --tail 20 orkestrai-ui
+            $STATS_DOCKER_CMD logs --tail 20 orkestrai-ui
             
             echo ""
             echo "✅ All verification checks passed!"
