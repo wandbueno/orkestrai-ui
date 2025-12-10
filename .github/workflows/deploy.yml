@@ -280,7 +280,8 @@ jobs:
             
             # Iniciar novo container
             echo "🚀 Starting new application container..."
-            $DOCKER_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps ui
+            # Usar --no-pull para evitar tentar fazer pull da tag latest que não existe no registry
+            $DOCKER_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps --no-pull ui
             
             # Aguardar novo container ficar saudável
             echo "🏥 Waiting for new container health check..."
