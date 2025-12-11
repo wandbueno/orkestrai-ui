@@ -574,6 +574,9 @@ export function SidebarLinks(props: SidebarLinksProps) {
       });
 
       try {
+        // Wait a bit for backend to save the message and set the title
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
         // Fetch only session info to get title and last_activity
         const sessionInfo = await apiClient.get<{
           session_id: string;
@@ -585,15 +588,27 @@ export function SidebarLinks(props: SidebarLinksProps) {
         // Use title from session info (backend should provide it from first message if not in metadata)
         let title = sessionInfo.title;
         
-        // If still no title, try to get from first message as fallback
+        // If still no title, wait a bit more and try again (message might still be saving)
         if (!title || title.trim() === '' || title === 'Nova conversa') {
           try {
-            const history: ConversationHistory = await apiClient.get(
-              `/api/conversations/sessions/${sessionId}?limit=1`
-            );
-            const firstUserMessage = history.messages.find((m) => m.role === 'user');
-            if (firstUserMessage?.content) {
-              title = firstUserMessage.content.trim().substring(0, 50);
+            await new Promise(resolve => setTimeout(resolve, 500));
+            const sessionInfoRetry = await apiClient.get<{
+              session_id: string;
+              message_count: number;
+              last_activity?: string | null;
+              title?: string | null;
+            }>(`/api/conversations/sessions/${sessionId}/info`);
+            title = sessionInfoRetry.title;
+            
+            // If still no title, try fetching from history as last resort
+            if (!title || title.trim() === '' || title === 'Nova conversa') {
+              const history: ConversationHistory = await apiClient.get(
+                `/api/conversations/sessions/${sessionId}?limit=1`
+              );
+              const firstUserMessage = history.messages.find((m) => m.role === 'user');
+              if (firstUserMessage?.content) {
+                title = firstUserMessage.content.trim().substring(0, 50);
+              }
             }
           } catch (e) {
             // Silently fail, will use fallback below
