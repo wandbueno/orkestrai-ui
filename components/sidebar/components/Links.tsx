@@ -575,8 +575,9 @@ export function SidebarLinks(props: SidebarLinksProps) {
       });
 
       try {
-        // Wait a bit for backend to save the message and set the title
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Wait for backend to save the message and set the title
+        // Increased delay to ensure database commit is complete
+        await new Promise(resolve => setTimeout(resolve, 1000));
         
         // Fetch only session info to get title and last_activity
         const sessionInfo = await apiClient.get<{
@@ -592,7 +593,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
         // If still no title, wait a bit more and try again (message might still be saving)
         if (!title || title.trim() === '') {
           try {
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await new Promise(resolve => setTimeout(resolve, 1000));
             const sessionInfoRetry = await apiClient.get<{
               session_id: string;
               message_count: number;
@@ -603,6 +604,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             
             // If still no title, try fetching from history as last resort
             if (!title || title.trim() === '') {
+              await new Promise(resolve => setTimeout(resolve, 500));
               const history: ConversationHistory = await apiClient.get(
                 `/api/conversations/sessions/${sessionId}?limit=1`
               );
