@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { apiClient } from '@/lib/apiClient';
 import { HiFolder, HiDocument, HiCheckCircle } from 'react-icons/hi2';
 import { toast } from 'sonner';

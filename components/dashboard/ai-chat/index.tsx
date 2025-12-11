@@ -344,7 +344,7 @@ export default function Chat(props: Props) {
     }
   }, []);
 
-  // Check if default agent or any favorite agent has RAG enabled
+  // Check if any agent has RAG enabled and user has stores available
   const checkDefaultAgentRAG = useCallback(async () => {
     if (!getToken()) {
       setCurrentAgentHasRAG(false);
@@ -352,23 +352,24 @@ export default function Chat(props: Props) {
     }
 
     try {
-      // Check if any favorite agent has RAG enabled
-      // Since chat uses default agent, we'll check if any agent has RAG
-      // If user has stores available, we'll show the selector
-      // Backend will validate if the actual agent being used supports RAG
+      // Check if user has stores available and if any agent has RAG enabled
+      // The selector will be shown if user has stores - backend will validate
+      // if the actual agent being used (default or selected) supports RAG
       const [storesResponse, agentsResponse] = await Promise.all([
         apiClient.get<any[]>('/api/file-search/stores/available').catch(() => []),
-        apiClient.get<{ items: Agent[] }>('/api/agents?limit=20&offset=0').catch(() => ({ items: [] }))
+        apiClient.get<{ items: Agent[] }>('/api/agents?limit=50&offset=0').catch(() => ({ items: [] }))
       ]);
       
       const stores = storesResponse || [];
       const agents = agentsResponse?.items || [];
       
       // Check if any agent has RAG enabled
+      // Note: Default agent typically doesn't have RAG, but user agents might
       const hasRAGAgent = agents.some(agent => agent.use_file_search === true);
       
-      // Show selector if: user has stores AND (any agent has RAG OR we assume default might have it)
-      // Backend will handle the actual validation
+      // Show selector if user has stores available
+      // Backend will handle validation if the agent actually supports RAG
+      // If user selects stores but agent doesn't support RAG, backend will ignore it
       setCurrentAgentHasRAG(stores.length > 0 && hasRAGAgent);
     } catch (error) {
       console.error('Error checking agent RAG capability:', error);
