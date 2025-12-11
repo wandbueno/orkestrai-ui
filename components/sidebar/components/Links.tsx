@@ -209,8 +209,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
   // Component for collapsible menu with sessions
   const CollapsibleSessionsMenu = ({ route }: { route: IRoute }) => {
     const router = useRouter();
-    // Open automatically if there's a session in the URL, or keep expanded by default
-    const [isOpen, setIsOpen] = useState(true);
+    // Start closed - will open if there's a session in URL or if sessions are loaded
+    const [isOpen, setIsOpen] = useState(false);
     const [sessions, setSessions] = useState<Array<{ 
       id: string; 
       title: string; 
@@ -249,6 +249,18 @@ export function SidebarLinks(props: SidebarLinksProps) {
         setIsOpen(true);
       }
     }, [currentSessionId]);
+
+    // Auto-open/close menu based on sessions availability
+    useEffect(() => {
+      // If we've loaded sessions and there are sessions, open the menu
+      if (hasLoaded && sessions.length > 0) {
+        setIsOpen(true);
+      }
+      // If we've loaded sessions and there are none, and no active session, close the menu
+      else if (hasLoaded && sessions.length === 0 && !currentSessionId && !loading) {
+        setIsOpen(false);
+      }
+    }, [hasLoaded, sessions.length, currentSessionId, loading]);
 
     // Helper function to get date label
     const getDateLabel = (dateString: string | null | undefined): string => {
