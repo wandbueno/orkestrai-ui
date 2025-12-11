@@ -916,7 +916,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         inputRef.current?.focus();
       }, 0);
     }
-  }, [inputMessage, sessionId, model, agent.id, selectedFiles, router]);
+  }, [inputMessage, sessionId, model, agent.id, agent.use_file_search, selectedFiles, selectedStoreIds, selectedFileIds, router]);
   
   // Update ref when function changes
   useEffect(() => {
