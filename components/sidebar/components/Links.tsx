@@ -362,9 +362,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
         // Convert ranked sessions to the format we need
         const sessionsWithInfo = rankedSessions.map((session) => {
-          // Use title from backend, or fallback to 'Nova conversa' only if truly empty
+          // Use title from backend (should be from first message)
           let rawTitle = session.title;
-          if (!rawTitle || rawTitle.trim() === '' || rawTitle === 'Nova conversa') {
+          // Only use 'Nova conversa' if title is truly empty
+          if (!rawTitle || rawTitle.trim() === '') {
             rawTitle = 'Nova conversa';
           }
           // Capitalize first letter
@@ -585,11 +586,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
           title?: string | null;
         }>(`/api/conversations/sessions/${sessionId}/info`);
 
-        // Use title from session info (backend should provide it from first message if not in metadata)
+        // Use title from session info (backend should provide it from first message)
         let title = sessionInfo.title;
         
         // If still no title, wait a bit more and try again (message might still be saving)
-        if (!title || title.trim() === '' || title === 'Nova conversa') {
+        if (!title || title.trim() === '') {
           try {
             await new Promise(resolve => setTimeout(resolve, 500));
             const sessionInfoRetry = await apiClient.get<{
@@ -601,7 +602,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             title = sessionInfoRetry.title;
             
             // If still no title, try fetching from history as last resort
-            if (!title || title.trim() === '' || title === 'Nova conversa') {
+            if (!title || title.trim() === '') {
               const history: ConversationHistory = await apiClient.get(
                 `/api/conversations/sessions/${sessionId}?limit=1`
               );

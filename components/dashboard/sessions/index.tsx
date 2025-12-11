@@ -72,14 +72,17 @@ export default function SessionsList(props: Props) {
               `/api/conversations/sessions/${sessionId}?limit=5`
             );
 
-            // Get title from info first, then try first user message
+            // Get title from info (backend should provide it from first message)
             let title = info.title;
-            if (!title || title.trim() === '' || title === 'Nova conversa') {
+            
+            // If no title, try to get from first user message
+            if (!title || title.trim() === '') {
               const firstUserMessage = history.messages.find((m) => m.role === 'user');
               if (firstUserMessage?.content) {
                 title = firstUserMessage.content.trim().substring(0, 50);
               }
             }
+            
             // Fallback only if truly no title
             if (!title || title.trim() === '') {
               title = 'Nova conversa';
@@ -237,7 +240,7 @@ export default function SessionsList(props: Props) {
                     <div className="mb-2 flex items-center gap-2">
                       <HiOutlineChatBubbleLeftRight className="h-5 w-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                       <h3 className="truncate font-semibold text-zinc-950 dark:text-white">
-                        {session.title && session.title !== 'Nova conversa' ? session.title : 'Nova conversa'}
+                        {session.title || 'Nova conversa'}
                       </h3>
                     </div>
 
