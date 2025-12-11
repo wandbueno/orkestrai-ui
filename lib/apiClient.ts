@@ -63,7 +63,7 @@ class ApiClient {
       },
       withCredentials: false, // Don't send cookies (we use Authorization header)
       // Add retry configuration for network errors (handled manually in interceptors)
-      validateStatus: (status) => status < 500, // Don't throw on 4xx errors, only 5xx
+      validateStatus: (status) => status >= 200 && status < 300, // Only 2xx are valid, throw on 4xx and 5xx
     });
 
     // Request interceptor - add auth token

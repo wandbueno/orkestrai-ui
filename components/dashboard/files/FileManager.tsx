@@ -213,7 +213,8 @@ export default function FileManager(props: Props) {
       loadFiles(selectedStore.id);
     } catch (error: any) {
       console.error('Erro ao enviar arquivo:', error);
-      toast.error(error?.message || 'Erro ao enviar arquivo');
+      const errorMessage = error?.response?.data?.detail || error?.message || error?.detail || 'Erro ao enviar arquivo';
+      toast.error(errorMessage);
     } finally {
       setUploadingFile(false);
     }
