@@ -1466,7 +1466,7 @@ export default function CreateAgent(props: Props) {
                       type="button"
                       onClick={handleSubmit}
                       disabled={loading}
-                      className="min-w-[140px] bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white border-0 shadow-lg shadow-blue-500/20"
+                      className="flex-1 sm:flex-none min-w-[140px] bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white border-0 shadow-lg shadow-blue-500/20"
                     >
                       {loading ? (
                         <div className="flex items-center gap-2">
