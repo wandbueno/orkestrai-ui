@@ -1,18 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
 import { apiClient } from '@/lib/apiClient';
-import { HiFolder, HiDocument, HiCheckCircle } from 'react-icons/hi2';
+import { HiFolder, HiDocument, HiCheckCircle, HiXMark, HiCloudArrowUp } from 'react-icons/hi2';
 import { toast } from 'sonner';
 
 interface FileSearchStore {
@@ -55,13 +58,20 @@ export default function FileSearchSelector({
   const [filesByStore, setFilesByStore] = useState<Record<number, FileSearchFile[]>>({});
   const [loading, setLoading] = useState(false);
   const [expandedStores, setExpandedStores] = useState<Set<number>>(new Set());
-  const [showFileDetails, setShowFileDetails] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  
+  // Upload state
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadStoreId, setUploadStoreId] = useState<number | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileDisplayName, setFileDisplayName] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (enabled) {
+    if (enabled && dialogOpen) {
       loadStores();
     }
-  }, [enabled]);
+  }, [enabled, dialogOpen]);
 
   const loadStores = async () => {
     try {
@@ -136,6 +146,58 @@ export default function FileSearchSelector({
     setExpandedStores(newExpanded);
   };
 
+  const handleUploadClick = (storeId: number) => {
+    setUploadStoreId(storeId);
+    setSelectedFile(null);
+    setFileDisplayName('');
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setFileDisplayName(file.name);
+    }
+  };
+
+  const handleUploadFile = async () => {
+    if (!uploadStoreId || !selectedFile) return;
+
+    try {
+      setUploadingFile(true);
+      
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      if (fileDisplayName.trim()) {
+        formData.append('display_name', fileDisplayName.trim());
+      }
+
+      await apiClient.postForm(`/api/file-search/stores/${uploadStoreId}/files`, formData);
+      
+      toast.success('Arquivo enviado com sucesso');
+      
+      // Reload files for this store
+      await loadFilesForStore(uploadStoreId);
+      
+      // Reload stores to update file count
+      await loadStores();
+      
+      // Reset upload state
+      setSelectedFile(null);
+      setFileDisplayName('');
+      setUploadStoreId(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } catch (error: any) {
+      console.error('Erro ao enviar arquivo:', error);
+      toast.error(error?.response?.data?.detail || error?.message || 'Erro ao enviar arquivo');
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
   const formatFileSize = (bytes: number | null): string => {
     if (!bytes) return '0 B';
     const kb = bytes / 1024;
@@ -153,153 +215,54 @@ export default function FileSearchSelector({
   }
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          disabled={loading || stores.length === 0}
-        >
-          <HiFolder className="h-4 w-4" />
-          {loading ? (
-            'Carregando...'
-          ) : totalSelected > 0 ? (
-            <>
-              RAG: {totalSelected} store{totalSelected !== 1 ? 's' : ''}
-              {totalFilesSelected > 0 && `, ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''}`}
-            </>
-          ) : stores.length === 0 ? (
-            'Nenhum store disponível'
-          ) : (
-            'Selecionar Stores para RAG'
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-96 p-0" align="start">
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-sm">Stores para RAG</h3>
-            <Badge variant="secondary" className="text-xs">
-              {totalSelected} selecionado{totalSelected !== 1 ? 's' : ''}
-            </Badge>
-          </div>
-          
-          {stores.length === 0 ? (
-            <div className="text-sm text-zinc-500 dark:text-zinc-400 text-center py-4">
-              Nenhum store disponível. Crie um store em <strong>Arquivos</strong> para usar RAG.
-            </div>
-          ) : (
-            <ScrollArea className="h-[400px]">
-              <div className="space-y-2">
-                {stores.map((store) => {
-                  const isSelected = selectedStoreIds.includes(store.id);
-                  const isExpanded = expandedStores.has(store.id);
-                  const storeFiles = filesByStore[store.id] || [];
-                  const selectedFilesInStore = storeFiles.filter(f => selectedFileIds.includes(f.id));
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-2"
+        disabled={loading || stores.length === 0}
+        onClick={() => setDialogOpen(true)}
+      >
+        <HiFolder className="h-4 w-4" />
+        {loading ? (
+          'Carregando...'
+        ) : totalSelected > 0 ? (
+          <>
+            RAG: {totalSelected} store{totalSelected !== 1 ? 's' : ''}
+            {totalFilesSelected > 0 && `, ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''}`}
+          </>
+        ) : stores.length === 0 ? (
+          'Nenhum store disponível'
+        ) : (
+          'Selecionar Stores para RAG'
+        )}
+      </Button>
 
-                  return (
-                    <div key={store.id} className="border rounded-lg p-3 space-y-2">
-                      <div className="flex items-start gap-2">
-                        <Checkbox
-                          id={`store-${store.id}`}
-                          checked={isSelected}
-                          onCheckedChange={() => toggleStore(store.id)}
-                          className="mt-1"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <Label
-                            htmlFor={`store-${store.id}`}
-                            className="font-medium text-sm cursor-pointer flex items-center gap-2"
-                          >
-                            <HiFolder className="h-4 w-4 text-blue-500" />
-                            <span className="truncate">{store.display_name}</span>
-                            {isSelected && <HiCheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />}
-                          </Label>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                            {store.file_count} arquivo{store.file_count !== 1 ? 's' : ''}
-                          </p>
-                        </div>
-                        {storeFiles.length > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-xs"
-                            onClick={() => toggleStoreExpansion(store.id)}
-                          >
-                            {isExpanded ? 'Ocultar' : 'Ver arquivos'}
-                          </Button>
-                        )}
-                      </div>
-
-                      {isExpanded && storeFiles.length > 0 && (
-                        <div className="ml-6 mt-2 space-y-1 border-l-2 border-zinc-200 dark:border-zinc-700 pl-3">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                              Arquivos ({selectedFilesInStore.length}/{storeFiles.length} selecionados)
-                            </span>
-                            {selectedFilesInStore.length > 0 && selectedFilesInStore.length < storeFiles.length && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-5 px-2 text-xs"
-                                onClick={() => {
-                                  // Select all files in store
-                                  const allFileIds = storeFiles.map(f => f.id);
-                                  onFileSelectionChange([...new Set([...selectedFileIds, ...allFileIds])]);
-                                }}
-                              >
-                                Selecionar todos
-                              </Button>
-                            )}
-                          </div>
-                          <ScrollArea className="h-[200px]">
-                            {storeFiles.map((file) => {
-                              const isFileSelected = selectedFileIds.includes(file.id);
-                              return (
-                                <div
-                                  key={file.id}
-                                  className="flex items-start gap-2 py-1 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded px-2"
-                                >
-                                  <Checkbox
-                                    id={`file-${file.id}`}
-                                    checked={isFileSelected}
-                                    onCheckedChange={() => toggleFile(file.id, store.id)}
-                                    className="mt-0.5"
-                                  />
-                                  <Label
-                                    htmlFor={`file-${file.id}`}
-                                    className="flex-1 text-xs cursor-pointer"
-                                  >
-                                    <div className="flex items-center gap-1">
-                                      <HiDocument className="h-3 w-3 text-zinc-400" />
-                                      <span className="truncate">{file.display_name || 'Sem nome'}</span>
-                                      {isFileSelected && <HiCheckCircle className="h-3 w-3 text-green-500 flex-shrink-0" />}
-                                    </div>
-                                    <div className="text-xs text-zinc-400 mt-0.5">
-                                      {file.file_type || 'Tipo desconhecido'} • {formatFileSize(file.size_bytes)}
-                                    </div>
-                                  </Label>
-                                </div>
-                              );
-                            })}
-                          </ScrollArea>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-center justify-between">
+              <div>
+                <DialogTitle className="text-lg font-semibold">Selecionar Stores para RAG</DialogTitle>
+                <DialogDescription className="mt-1">
+                  Escolha os stores e arquivos que deseja usar nesta conversa
+                </DialogDescription>
               </div>
-            </ScrollArea>
-          )}
-
-          {totalSelected > 0 && (
-            <div className="mt-4 pt-4 border-t">
-              <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
-                <span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setDialogOpen(false)}
+              >
+                <HiXMark className="h-5 w-5" />
+              </Button>
+            </div>
+            {totalSelected > 0 && (
+              <div className="mt-3 flex items-center gap-2">
+                <Badge variant="secondary" className="text-xs">
                   {totalSelected} store{totalSelected !== 1 ? 's' : ''} selecionado{totalSelected !== 1 ? 's' : ''}
-                  {totalFilesSelected > 0 && ` • ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''} específico${totalFilesSelected !== 1 ? 's' : ''}`}
-                </span>
+                  {totalFilesSelected > 0 && ` • ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''}`}
+                </Badge>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -309,16 +272,265 @@ export default function FileSearchSelector({
                     onFileSelectionChange([]);
                   }}
                 >
-                  Limpar
+                  Limpar seleção
                 </Button>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-2">
+            )}
+          </DialogHeader>
+
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-950 dark:border-white mx-auto mb-4"></div>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">Carregando stores...</p>
+                </div>
+              </div>
+            ) : stores.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 px-6">
+                <HiFolder className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center">
+                  Nenhum store disponível. Crie um store em <strong>Arquivos</strong> para usar RAG.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => {
+                    setDialogOpen(false);
+                    window.open('/files', '_blank');
+                  }}
+                >
+                  Ir para Arquivos
+                </Button>
+              </div>
+            ) : (
+              <ScrollArea className="flex-1 px-6">
+                <div className="space-y-3 py-4">
+                  {stores.map((store) => {
+                    const isSelected = selectedStoreIds.includes(store.id);
+                    const isExpanded = expandedStores.has(store.id);
+                    const storeFiles = filesByStore[store.id] || [];
+                    const selectedFilesInStore = storeFiles.filter(f => selectedFileIds.includes(f.id));
+
+                    return (
+                      <div key={store.id} className="border rounded-lg p-4 space-y-3 bg-zinc-50/50 dark:bg-zinc-900/50">
+                        <div className="flex items-start gap-3">
+                          <Checkbox
+                            id={`store-${store.id}`}
+                            checked={isSelected}
+                            onCheckedChange={() => toggleStore(store.id)}
+                            className="mt-1"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <Label
+                                htmlFor={`store-${store.id}`}
+                                className="font-medium text-sm cursor-pointer flex items-center gap-2"
+                              >
+                                <HiFolder className="h-4 w-4 text-blue-500" />
+                                <span className="truncate">{store.display_name}</span>
+                                {isSelected && <HiCheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />}
+                              </Label>
+                            </div>
+                            <div className="flex items-center gap-3 mt-1">
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                {store.file_count} arquivo{store.file_count !== 1 ? 's' : ''}
+                              </p>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-xs gap-1"
+                                onClick={() => handleUploadClick(store.id)}
+                                disabled={uploadingFile}
+                              >
+                                <HiCloudArrowUp className="h-3 w-3" />
+                                Upload
+                              </Button>
+                            </div>
+                          </div>
+                          {storeFiles.length > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs"
+                              onClick={() => toggleStoreExpansion(store.id)}
+                            >
+                              {isExpanded ? 'Ocultar' : 'Ver arquivos'}
+                            </Button>
+                          )}
+                        </div>
+
+                        {isExpanded && storeFiles.length > 0 && (
+                          <div className="ml-8 mt-2 space-y-2 border-l-2 border-zinc-200 dark:border-zinc-700 pl-4">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                Arquivos ({selectedFilesInStore.length}/{storeFiles.length} selecionados)
+                              </span>
+                              {selectedFilesInStore.length > 0 && selectedFilesInStore.length < storeFiles.length && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-5 px-2 text-xs"
+                                  onClick={() => {
+                                    // Select all files in store
+                                    const allFileIds = storeFiles.map(f => f.id);
+                                    onFileSelectionChange([...new Set([...selectedFileIds, ...allFileIds])]);
+                                  }}
+                                >
+                                  Selecionar todos
+                                </Button>
+                              )}
+                            </div>
+                            <ScrollArea className="h-[200px]">
+                              <div className="space-y-1">
+                                {storeFiles.map((file) => {
+                                  const isFileSelected = selectedFileIds.includes(file.id);
+                                  return (
+                                    <div
+                                      key={file.id}
+                                      className="flex items-start gap-2 py-1.5 px-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded transition-colors"
+                                    >
+                                      <Checkbox
+                                        id={`file-${file.id}`}
+                                        checked={isFileSelected}
+                                        onCheckedChange={() => toggleFile(file.id, store.id)}
+                                        className="mt-0.5"
+                                      />
+                                      <Label
+                                        htmlFor={`file-${file.id}`}
+                                        className="flex-1 text-xs cursor-pointer"
+                                      >
+                                        <div className="flex items-center gap-1.5">
+                                          <HiDocument className="h-3.5 w-3.5 text-zinc-400" />
+                                          <span className="truncate font-medium">{file.display_name || 'Sem nome'}</span>
+                                          {isFileSelected && <HiCheckCircle className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />}
+                                        </div>
+                                        <div className="text-xs text-zinc-400 mt-0.5">
+                                          {file.file_type || 'Tipo desconhecido'} • {formatFileSize(file.size_bytes)}
+                                        </div>
+                                      </Label>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </ScrollArea>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            )}
+          </div>
+
+          <div className="px-6 py-4 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-zinc-500 dark:text-zinc-500">
                 💡 RAG só funciona com <strong>Gemini 3 Pro</strong>. O modelo será ajustado automaticamente se necessário.
               </p>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => setDialogOpen(false)}
+              >
+                Concluir
+              </Button>
             </div>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Hidden file input for upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        accept=".pdf,.txt,.doc,.docx,.md"
+        onChange={handleFileSelect}
+      />
+
+      {/* Upload Dialog */}
+      <Dialog open={uploadStoreId !== null && selectedFile !== null} onOpenChange={(open) => {
+        if (!open) {
+          setUploadStoreId(null);
+          setSelectedFile(null);
+          setFileDisplayName('');
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+        }
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Upload de Arquivo</DialogTitle>
+            <DialogDescription>
+              Enviar arquivo para o store: <strong>{stores.find(s => s.id === uploadStoreId)?.display_name}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="file-display-name">Nome do arquivo (opcional)</Label>
+              <Input
+                id="file-display-name"
+                value={fileDisplayName}
+                onChange={(e) => setFileDisplayName(e.target.value)}
+                placeholder={selectedFile?.name || 'Nome do arquivo'}
+                className="mt-1"
+              />
+            </div>
+            {selectedFile && (
+              <div className="p-3 bg-zinc-100 dark:bg-zinc-800 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <HiDocument className="h-5 w-5 text-zinc-600 dark:text-zinc-400" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-zinc-950 dark:text-white truncate">
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      {formatFileSize(selectedFile.size)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setUploadStoreId(null);
+                setSelectedFile(null);
+                setFileDisplayName('');
+                if (fileInputRef.current) {
+                  fileInputRef.current.value = '';
+                }
+              }}
+              disabled={uploadingFile}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleUploadFile}
+              disabled={uploadingFile || !selectedFile}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              {uploadingFile ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                  Enviando...
+                </>
+              ) : (
+                <>
+                  <HiCloudArrowUp className="h-4 w-4 mr-2" />
+                  Enviar
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
