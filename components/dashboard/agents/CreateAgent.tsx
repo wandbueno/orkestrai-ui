@@ -503,23 +503,23 @@ export default function CreateAgent(props: Props) {
       title="Criar Novo Agente"
       description="Configure seu assistente de IA personalizado"
     >
-      <div className="min-h-[calc(100vh-4rem)] bg-zinc-50/50 dark:bg-zinc-950/50 px-4 py-6 md:px-8 md:py-10">
-        <div className="mx-auto max-w-5xl space-y-10">
+      <div className="min-h-[calc(100vh-4rem)] bg-zinc-50/50 dark:bg-zinc-950/50 px-3 py-4 sm:px-4 sm:py-6 md:px-8 md:py-10">
+        <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6 md:space-y-10">
           {/* Header */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-start gap-2 sm:gap-4">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => router.back()}
-              className="h-10 w-10 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors shrink-0 mt-1"
             >
-              <HiArrowLeft className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+              <HiArrowLeft className="h-4 w-4 sm:h-5 sm:w-5 text-zinc-700 dark:text-zinc-300" />
             </Button>
-            <div>
-              <h1 className="text-3xl md:text-4xl font-bold text-zinc-900 dark:text-white">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-zinc-900 dark:text-white leading-tight">
                 Criar Novo Agente
               </h1>
-              <p className="text-sm md:text-base text-zinc-600 dark:text-zinc-400 mt-1">
+              <p className="text-xs sm:text-sm md:text-base text-zinc-600 dark:text-zinc-400 mt-1">
                 Configure seu assistente de IA personalizado
               </p>
             </div>
@@ -527,9 +527,9 @@ export default function CreateAgent(props: Props) {
 
           <CustomSteps activeStep={activeStep} />
 
-          <Card className="border-0 shadow-xl bg-white dark:bg-zinc-900 backdrop-blur-sm ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden mt-40">
+          <Card className="border-0 shadow-xl bg-white dark:bg-zinc-900 backdrop-blur-sm ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden mt-4 sm:mt-6 md:mt-8 lg:mt-10">
             <CardContent className="p-0">
-              <div className="p-6 md:p-10">
+              <div className="p-4 sm:p-6 md:p-10">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeStep}
@@ -537,25 +537,25 @@ export default function CreateAgent(props: Props) {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -20 }}
                     transition={{ duration: 0.3 }}
-                    className="min-h-[450px]"
+                    className="min-h-[300px] sm:min-h-[400px] md:min-h-[450px]"
                   >
                     {/* Step 0: Agent Type Selection */}
                     {activeStep === 0 && (
-                      <div className="space-y-8">
-                        <div className="space-y-4">
-                          <Label className="text-lg font-semibold text-zinc-900 dark:text-white">Tipo de Agente</Label>
-                          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                      <div className="space-y-4 sm:space-y-6 md:space-y-8">
+                        <div className="space-y-3 sm:space-y-4">
+                          <Label className="text-base sm:text-lg font-semibold text-zinc-900 dark:text-white">Tipo de Agente</Label>
+                          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
                             Selecione o tipo de agente que melhor atende suas necessidades
                           </p>
                           
                           {loadingAgentTypes ? (
-                            <div className="grid grid-cols-1 gap-4">
+                            <div className="grid grid-cols-1 gap-3 sm:gap-4">
                               {[1, 2, 3, 4, 5].map((i) => (
-                                <div key={i} className="h-32 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                                <div key={i} className="h-24 sm:h-32 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
                               ))}
                             </div>
                           ) : (
-                            <div className="grid grid-cols-1 gap-4">
+                            <div className="grid grid-cols-1 gap-3 sm:gap-4">
                               {agentTypes.filter(type => type.id !== 'loop').map((type) => {
                                 const Icon = getAgentTypeIcon(type.icon);
                                 const isSelected = agentType === type.id;
@@ -565,7 +565,7 @@ export default function CreateAgent(props: Props) {
                                     type="button"
                                     onClick={() => setAgentType(type.id)}
                                     className={cn(
-                                      "relative p-6 rounded-xl border-2 text-left transition-all duration-200",
+                                      "relative p-4 sm:p-6 rounded-xl border-2 text-left transition-all duration-200",
                                       isSelected
                                         ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 shadow-md'
                                         : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-900'
@@ -573,20 +573,20 @@ export default function CreateAgent(props: Props) {
                                     whileHover={{ scale: 1.01 }}
                                     whileTap={{ scale: 0.99 }}
                                   >
-                                    <div className="flex items-start gap-4">
+                                    <div className="flex items-start gap-3 sm:gap-4">
                                       <div className={cn(
-                                        "p-3 rounded-lg transition-colors shrink-0",
+                                        "p-2 sm:p-3 rounded-lg transition-colors shrink-0",
                                         isSelected ? "bg-blue-600 dark:bg-blue-500" : "bg-zinc-100 dark:bg-zinc-800"
                                       )}>
                                         <Icon className={cn(
-                                          "h-6 w-6",
+                                          "h-5 w-5 sm:h-6 sm:w-6",
                                           isSelected ? "text-white" : "text-zinc-700 dark:text-zinc-400"
                                         )} />
                                       </div>
                                       <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between mb-2">
+                                        <div className="flex items-center justify-between mb-1 sm:mb-2">
                                           <h3 className={cn(
-                                            "font-bold text-base",
+                                            "font-bold text-sm sm:text-base",
                                             isSelected ? "text-blue-700 dark:text-blue-300" : "text-zinc-900 dark:text-zinc-100"
                                           )}>
                                             {type.name}
@@ -595,22 +595,22 @@ export default function CreateAgent(props: Props) {
                                             <motion.div
                                               initial={{ scale: 0 }}
                                               animate={{ scale: 1 }}
-                                              className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
+                                              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm shrink-0 ml-2"
                                             >
-                                              <HiCheck className="w-3.5 h-3.5" />
+                                              <HiCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                                             </motion.div>
                                           )}
                                         </div>
-                                        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
+                                        <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-2 sm:mb-3">
                                           {type.description}
                                         </p>
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className="flex flex-wrap gap-1.5 sm:gap-2">
                                           {type.features.map((feature) => (
                                             <Badge 
                                               key={feature} 
                                               variant="secondary" 
                                               className={cn(
-                                                "text-xs",
+                                                "text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5",
                                                 isSelected 
                                                   ? "bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300" 
                                                   : "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
@@ -633,10 +633,10 @@ export default function CreateAgent(props: Props) {
 
                     {/* Step 1: Basic Information */}
                     {activeStep === 1 && (
-                      <div className="space-y-8">
-                        <div className="space-y-6">
-                          <div className="space-y-3">
-                            <Label htmlFor="name" className="text-base font-semibold text-zinc-900 dark:text-white">
+                      <div className="space-y-4 sm:space-y-6 md:space-y-8">
+                        <div className="space-y-4 sm:space-y-6">
+                          <div className="space-y-2 sm:space-y-3">
+                            <Label htmlFor="name" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
                               Nome do Agente <span className="text-red-500">*</span>
                             </Label>
                             <Input
@@ -644,13 +644,13 @@ export default function CreateAgent(props: Props) {
                               value={name}
                               onChange={(e) => setName(e.target.value)}
                               placeholder="Ex: Analista de Notícias IA"
-                              className="h-12 text-base bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                              className="h-11 sm:h-12 text-sm sm:text-base bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:ring-2 focus:ring-blue-500/20 transition-all"
                               autoFocus
                             />
                           </div>
 
-                          <div className="space-y-3">
-                            <Label htmlFor="description" className="text-base font-semibold text-zinc-900 dark:text-white">
+                          <div className="space-y-2 sm:space-y-3">
+                            <Label htmlFor="description" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
                               Descrição Curta
                             </Label>
                             <Input
@@ -658,9 +658,9 @@ export default function CreateAgent(props: Props) {
                               value={description}
                               onChange={(e) => setDescription(e.target.value)}
                               placeholder="Qual o propósito deste agente?"
-                              className="h-12 text-base bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600"
+                              className="h-11 sm:h-12 text-sm sm:text-base bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600"
                             />
-                            <p className="text-sm text-zinc-500 dark:text-zinc-500">
+                            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-500">
                               Opcional - Uma breve descrição do que este agente faz
                             </p>
                           </div>
@@ -671,8 +671,8 @@ export default function CreateAgent(props: Props) {
                             onIconSelect={setSelectedIcon}
                           />
 
-                          <div className="space-y-3">
-                            <Label htmlFor="instruction" className="text-base font-semibold text-zinc-900 dark:text-white">
+                          <div className="space-y-2 sm:space-y-3">
+                            <Label htmlFor="instruction" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
                               Instrução do Sistema (Prompt) <span className="text-red-500">*</span>
                             </Label>
                             <div className="relative">
@@ -681,13 +681,13 @@ export default function CreateAgent(props: Props) {
                                 value={instruction}
                                 onChange={(e) => setInstruction(e.target.value)}
                                 placeholder="Defina a personalidade, objetivos e regras do seu agente..."
-                                className="min-h-[220px] p-4 text-base leading-relaxed bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 font-mono resize-y focus:ring-2 focus:ring-blue-500/20"
+                                className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base leading-relaxed bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 font-mono resize-y focus:ring-2 focus:ring-blue-500/20"
                               />
-                              <div className="absolute bottom-3 right-3 text-xs text-zinc-500 dark:text-zinc-500 bg-white/80 dark:bg-zinc-900/80 px-2 py-1 rounded">
+                              <div className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-500 bg-white/80 dark:bg-zinc-900/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                                 {instruction.length} caracteres
                               </div>
                             </div>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-500">
+                            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-500">
                               Seja específico sobre como o agente deve se comportar e responder.
                             </p>
                           </div>
@@ -697,7 +697,7 @@ export default function CreateAgent(props: Props) {
 
                     {/* Step 2: Configuration */}
                     {activeStep === 2 && (
-                      <div className="space-y-8">
+                      <div className="space-y-4 sm:space-y-6 md:space-y-8">
                         {/* LLM Agent Configuration */}
                         {agentType === 'llm' && (
                           <>
@@ -1440,24 +1440,24 @@ export default function CreateAgent(props: Props) {
               </div>
 
               {/* Footer Actions */}
-              <div className="bg-zinc-50 dark:bg-zinc-900/50 px-6 py-5 md:px-10 md:py-6 border-t border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
+              <div className="bg-zinc-50 dark:bg-zinc-900/50 px-4 py-4 sm:px-6 sm:py-5 md:px-10 md:py-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-0">
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={handleBack}
                   disabled={activeStep === 0 || loading}
-                  className="hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                  className="w-full sm:w-auto hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 order-2 sm:order-1"
                 >
                   Voltar
                 </Button>
 
-                <div className="flex gap-3">
+                <div className="flex gap-2 sm:gap-3 order-1 sm:order-2 w-full sm:w-auto">
                   {activeStep < 3 ? (
                     <Button
                       type="button"
                       onClick={handleNext}
                       disabled={loading}
-                      className="min-w-[120px] bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-colors"
+                      className="flex-1 sm:flex-none min-w-[120px] bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-colors"
                     >
                       Continuar
                     </Button>

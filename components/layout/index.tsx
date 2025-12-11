@@ -53,6 +53,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
   // Hide footer on AI Chat page, Agent pages, Library page, and Files page
   const isChatPage = pathname?.includes('/ai-chat');
   const isAgentPage = pathname?.includes('/agents/') && /\/agents\/\d+/.test(pathname || '');
+  const isNewAgentPage = pathname?.includes('/agents/new');
   const isLibraryPage = pathname?.includes('/library');
   const isFilesPage = pathname?.includes('/files');
 
@@ -77,7 +78,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
                     {props.children}
                   </div>
                   <Navbar brandText={getActiveRoute(routes, pathname)} />
-                  {!isChatPage && !isAgentPage && !isLibraryPage && !isFilesPage && (
+                  {!isChatPage && !isAgentPage && !isNewAgentPage && !isLibraryPage && !isFilesPage && (
                     <div className="p-3">
                       <Footer />
                     </div>
