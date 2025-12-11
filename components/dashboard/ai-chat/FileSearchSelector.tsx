@@ -288,13 +288,15 @@ export default function FileSearchSelector({
             ) : stores.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-6">
                 <HiFolder className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center">
-                  Nenhum store disponível. Crie um store em <strong>Arquivos</strong> para usar RAG.
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center mb-2">
+                  Nenhum store disponível.
+                </p>
+                <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center mb-4">
+                  Crie um store em <strong>Arquivos</strong> para começar a usar RAG.
                 </p>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-4"
                   onClick={() => {
                     setDialogOpen(false);
                     window.open('/files', '_blank');
@@ -334,7 +336,11 @@ export default function FileSearchSelector({
                             </div>
                             <div className="flex items-center gap-3 mt-1">
                               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                {store.file_count} arquivo{store.file_count !== 1 ? 's' : ''}
+                                {store.file_count === 0 ? (
+                                  <span className="text-zinc-400 dark:text-zinc-500 italic">Sem arquivos</span>
+                                ) : (
+                                  `${store.file_count} arquivo${store.file_count !== 1 ? 's' : ''}`
+                                )}
                               </p>
                               <Button
                                 variant="ghost"
@@ -344,7 +350,7 @@ export default function FileSearchSelector({
                                 disabled={uploadingFile}
                               >
                                 <HiCloudArrowUp className="h-3 w-3" />
-                                Upload
+                                {store.file_count === 0 ? 'Adicionar arquivo' : 'Upload'}
                               </Button>
                             </div>
                           </div>
@@ -356,6 +362,18 @@ export default function FileSearchSelector({
                               onClick={() => toggleStoreExpansion(store.id)}
                             >
                               {isExpanded ? 'Ocultar' : 'Ver arquivos'}
+                            </Button>
+                          )}
+                          {storeFiles.length === 0 && store.file_count === 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs"
+                              onClick={() => handleUploadClick(store.id)}
+                              disabled={uploadingFile}
+                            >
+                              <HiCloudArrowUp className="h-3 w-3 mr-1" />
+                              Adicionar arquivo
                             </Button>
                           )}
                         </div>
