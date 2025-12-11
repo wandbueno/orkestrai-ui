@@ -67,11 +67,19 @@ export default function FileSearchSelector({
   const [fileDisplayName, setFileDisplayName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Load stores when component mounts and is enabled
+  useEffect(() => {
+    if (enabled) {
+      loadStores();
+    }
+  }, [enabled]);
+
+  // Reload stores when dialog opens to get latest data
   useEffect(() => {
     if (enabled && dialogOpen) {
       loadStores();
     }
-  }, [enabled, dialogOpen]);
+  }, [dialogOpen]);
 
   const loadStores = async () => {
     try {
