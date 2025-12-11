@@ -228,7 +228,7 @@ export default function FileSearchSelector({
         variant="outline"
         size="sm"
         className="gap-2"
-        disabled={loading || stores.length === 0}
+        disabled={loading}
         onClick={() => setDialogOpen(true)}
       >
         <HiFolder className="h-4 w-4" />
@@ -239,8 +239,6 @@ export default function FileSearchSelector({
             RAG: {totalSelected} store{totalSelected !== 1 ? 's' : ''}
             {totalFilesSelected > 0 && `, ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''}`}
           </>
-        ) : stores.length === 0 ? (
-          'Nenhum store disponível'
         ) : (
           'Selecionar Stores para RAG'
         )}
@@ -249,21 +247,11 @@ export default function FileSearchSelector({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0">
           <DialogHeader className="px-6 pt-6 pb-4 border-b border-zinc-200 dark:border-zinc-800">
-            <div className="flex items-center justify-between">
-              <div>
-                <DialogTitle className="text-lg font-semibold">Selecionar Stores para RAG</DialogTitle>
-                <DialogDescription className="mt-1">
-                  Escolha os stores e arquivos que deseja usar nesta conversa
-                </DialogDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setDialogOpen(false)}
-              >
-                <HiXMark className="h-5 w-5" />
-              </Button>
+            <div>
+              <DialogTitle className="text-lg font-semibold">Selecionar Stores para RAG</DialogTitle>
+              <DialogDescription className="mt-1">
+                Escolha os stores e arquivos que deseja usar nesta conversa
+              </DialogDescription>
             </div>
             {totalSelected > 0 && (
               <div className="mt-3 flex items-center gap-2">
