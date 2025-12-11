@@ -391,6 +391,8 @@ export interface ChatRequest {
   agent_id?: string;  // UUID
   session_id?: string;
   model?: string;
+  file_search_store_ids?: number[];  // IDs of File Search Stores for RAG
+  file_search_file_ids?: number[];   // Specific file IDs for RAG (optional)
 }
 
 export interface ChatResponse {

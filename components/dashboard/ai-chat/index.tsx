@@ -12,6 +12,7 @@ import { useMounted } from '@/hooks/use-mounted';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { SidebarCollapsedContext } from '@/contexts/layout';
 import { useModel } from '@/contexts/ModelContext';
+import FileSearchSelector from './FileSearchSelector';
 // @ts-ignore - react-icons/hi2 types may not be available in some environments
 import {
   HiPaperClip,
@@ -288,6 +289,7 @@ export default function Chat(props: Props) {
     is_favorite: boolean;
     model?: string;
     icon?: string | null;
+    use_file_search?: boolean;  // RAG capability
   }
 
   // Helper function to get agent icon component
@@ -317,6 +319,11 @@ export default function Chat(props: Props) {
   };
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loadingAgents, setLoadingAgents] = useState<boolean>(false);
+  
+  // File Search RAG state
+  const [selectedStoreIds, setSelectedStoreIds] = useState<number[]>([]);
+  const [selectedFileIds, setSelectedFileIds] = useState<number[]>([]);
+  const [currentAgentHasRAG, setCurrentAgentHasRAG] = useState<boolean>(false);
 
   // Load user agents (favorites only)
   const loadAgents = useCallback(async () => {
@@ -337,12 +344,45 @@ export default function Chat(props: Props) {
     }
   }, []);
 
+  // Check if default agent or any favorite agent has RAG enabled
+  const checkDefaultAgentRAG = useCallback(async () => {
+    if (!getToken()) {
+      setCurrentAgentHasRAG(false);
+      return;
+    }
+
+    try {
+      // Check if any favorite agent has RAG enabled
+      // Since chat uses default agent, we'll check if any agent has RAG
+      // If user has stores available, we'll show the selector
+      // Backend will validate if the actual agent being used supports RAG
+      const [storesResponse, agentsResponse] = await Promise.all([
+        apiClient.get<any[]>('/api/file-search/stores/available').catch(() => []),
+        apiClient.get<{ items: Agent[] }>('/api/agents?limit=20&offset=0').catch(() => ({ items: [] }))
+      ]);
+      
+      const stores = storesResponse || [];
+      const agents = agentsResponse?.items || [];
+      
+      // Check if any agent has RAG enabled
+      const hasRAGAgent = agents.some(agent => agent.use_file_search === true);
+      
+      // Show selector if: user has stores AND (any agent has RAG OR we assume default might have it)
+      // Backend will handle the actual validation
+      setCurrentAgentHasRAG(stores.length > 0 && hasRAGAgent);
+    } catch (error) {
+      console.error('Error checking agent RAG capability:', error);
+      setCurrentAgentHasRAG(false);
+    }
+  }, []);
+
   // Load agents on mount
   useEffect(() => {
     if (mounted && getToken()) {
       loadAgents();
+      checkDefaultAgentRAG();
     }
-  }, [mounted, loadAgents]);
+  }, [mounted, loadAgents, checkDefaultAgentRAG]);
 
   // Load session history if sessionId is provided in query params, or clear if not
   useEffect(() => {
@@ -492,6 +532,9 @@ export default function Chat(props: Props) {
         agent_id: undefined,
         session_id: sessionId || undefined,
         model: model || undefined,
+        // Include file search stores/files if RAG is enabled and stores are selected
+        file_search_store_ids: currentAgentHasRAG && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
+        file_search_file_ids: currentAgentHasRAG && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
 
 
@@ -1434,6 +1477,17 @@ export default function Chat(props: Props) {
                   {/* Textarea below agents - Only shown when no messages */}
                   <div className="mt-12 w-full max-w-4xl">
                     <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+                      {/* File Search RAG Selector - Show when agent has RAG enabled */}
+                      {currentAgentHasRAG && (
+                        <FileSearchSelector
+                          selectedStoreIds={selectedStoreIds}
+                          selectedFileIds={selectedFileIds}
+                          onStoreSelectionChange={setSelectedStoreIds}
+                          onFileSelectionChange={setSelectedFileIds}
+                          enabled={currentAgentHasRAG}
+                        />
+                      )}
+
                       {/* Attach File Button */}
                       <input
                         ref={fileInputRef}
@@ -1631,6 +1685,17 @@ export default function Chat(props: Props) {
             <div className={hasActiveSession ? "px-4 py-4" : "px-4 py-8"}>
               <div className="mx-auto max-w-4xl py-4 md:py-4 pb-safe md:pb-4 w-full">
                 <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+                  {/* File Search RAG Selector - Show when agent has RAG enabled */}
+                  {currentAgentHasRAG && (
+                    <FileSearchSelector
+                      selectedStoreIds={selectedStoreIds}
+                      selectedFileIds={selectedFileIds}
+                      onStoreSelectionChange={setSelectedStoreIds}
+                      onFileSelectionChange={setSelectedFileIds}
+                      enabled={currentAgentHasRAG}
+                    />
+                  )}
+
                   {/* Attach File Button */}
                   <input
                     ref={fileInputRef}
