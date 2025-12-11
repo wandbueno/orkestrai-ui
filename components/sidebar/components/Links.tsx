@@ -362,13 +362,17 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
         // Convert ranked sessions to the format we need
         const sessionsWithInfo = rankedSessions.map((session) => {
-          const rawTitle = session.title || 'Nova conversa';
+          // Use title from backend, or fallback to 'Nova conversa' only if truly empty
+          let rawTitle = session.title;
+          if (!rawTitle || rawTitle.trim() === '' || rawTitle === 'Nova conversa') {
+            rawTitle = 'Nova conversa';
+          }
           // Capitalize first letter
           const title = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
           
           return {
             id: session.id,
-            title: title.length > 40 ? title + '...' : title,
+            title: title.length > 40 ? title.substring(0, 40) + '...' : title,
             lastActivity: session.last_activity,
             dateLabel: getDateLabel(session.last_activity),
           };
@@ -578,23 +582,31 @@ export function SidebarLinks(props: SidebarLinksProps) {
           title?: string | null;
         }>(`/api/conversations/sessions/${sessionId}/info`);
 
-        // If no title in metadata, try to get from first message
+        // Use title from session info (backend should provide it from first message if not in metadata)
         let title = sessionInfo.title;
-        if (!title) {
+        
+        // If still no title, try to get from first message as fallback
+        if (!title || title.trim() === '' || title === 'Nova conversa') {
           try {
             const history: ConversationHistory = await apiClient.get(
               `/api/conversations/sessions/${sessionId}?limit=1`
             );
             const firstUserMessage = history.messages.find((m) => m.role === 'user');
-            title = firstUserMessage?.content?.substring(0, 50) || 'Nova conversa';
+            if (firstUserMessage?.content) {
+              title = firstUserMessage.content.trim().substring(0, 50);
+            }
           } catch (e) {
-            title = 'Nova conversa';
+            // Silently fail, will use fallback below
           }
         }
 
+        // Fallback only if truly no title found
+        if (!title || title.trim() === '') {
+          title = 'Nova conversa';
+        }
+
         // Capitalize first letter
-        const rawTitle = title || 'Nova conversa';
-        const formattedTitle = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
+        const formattedTitle = title.charAt(0).toUpperCase() + title.slice(1);
         const displayTitle = formattedTitle.length > 40 ? formattedTitle.substring(0, 40) + '...' : formattedTitle;
 
         // Add session to the top of the list
