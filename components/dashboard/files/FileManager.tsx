@@ -27,6 +27,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
@@ -67,6 +77,10 @@ export default function FileManager(props: Props) {
   const [creatingStore, setCreatingStore] = useState(false);
   const [deletingStore, setDeletingStore] = useState<number | null>(null);
   const [deletingFile, setDeletingFile] = useState<number | null>(null);
+  const [deleteStoreDialogOpen, setDeleteStoreDialogOpen] = useState(false);
+  const [storeToDelete, setStoreToDelete] = useState<FileSearchStore | null>(null);
+  const [deleteFileDialogOpen, setDeleteFileDialogOpen] = useState(false);
+  const [fileToDelete, setFileToDelete] = useState<FileSearchFile | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadFileDialogOpen, setUploadFileDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -140,23 +154,28 @@ export default function FileManager(props: Props) {
     }
   };
 
-  const handleDeleteStore = async (storeId: number) => {
-    if (!confirm('Tem certeza que deseja deletar este store? Todos os arquivos serão removidos.')) {
-      return;
-    }
+  const handleDeleteStoreClick = (store: FileSearchStore) => {
+    setStoreToDelete(store);
+    setDeleteStoreDialogOpen(true);
+  };
+
+  const handleDeleteStore = async () => {
+    if (!storeToDelete) return;
 
     try {
-      setDeletingStore(storeId);
-      await apiClient.delete(`/api/file-search/stores/${storeId}`);
+      setDeletingStore(storeToDelete.id);
+      await apiClient.delete(`/api/file-search/stores/${storeToDelete.id}`);
       
       toast.success('Store deletado com sucesso');
-      if (selectedStore?.id === storeId) {
+      if (selectedStore?.id === storeToDelete.id) {
         setSelectedStore(null);
       }
       loadStores();
+      setDeleteStoreDialogOpen(false);
+      setStoreToDelete(null);
     } catch (error: any) {
       console.error('Erro ao deletar store:', error);
-      toast.error(error?.message || 'Erro ao deletar store');
+      toast.error(error?.response?.data?.detail || error?.message || 'Erro ao deletar store');
     } finally {
       setDeletingStore(null);
     }
@@ -200,22 +219,25 @@ export default function FileManager(props: Props) {
     }
   };
 
-  const handleDeleteFile = async (fileId: number) => {
-    if (!selectedStore) return;
-    
-    if (!confirm('Tem certeza que deseja deletar este arquivo?')) {
-      return;
-    }
+  const handleDeleteFileClick = (file: FileSearchFile) => {
+    setFileToDelete(file);
+    setDeleteFileDialogOpen(true);
+  };
+
+  const handleDeleteFile = async () => {
+    if (!selectedStore || !fileToDelete) return;
 
     try {
-      setDeletingFile(fileId);
-      await apiClient.delete(`/api/file-search/stores/${selectedStore.id}/files/${fileId}`);
+      setDeletingFile(fileToDelete.id);
+      await apiClient.delete(`/api/file-search/stores/${selectedStore.id}/files/${fileToDelete.id}`);
       
       toast.success('Arquivo deletado com sucesso');
       loadFiles(selectedStore.id);
+      setDeleteFileDialogOpen(false);
+      setFileToDelete(null);
     } catch (error: any) {
       console.error('Erro ao deletar arquivo:', error);
-      toast.error(error?.message || 'Erro ao deletar arquivo');
+      toast.error(error?.response?.data?.detail || error?.message || 'Erro ao deletar arquivo');
     } finally {
       setDeletingFile(null);
     }
@@ -327,7 +349,7 @@ export default function FileManager(props: Props) {
                       size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteStore(store.id);
+                        handleDeleteStoreClick(store);
                       }}
                       disabled={deletingStore === store.id}
                       className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
@@ -427,7 +449,7 @@ export default function FileManager(props: Props) {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleDeleteFile(file.id)}
+                          onClick={() => handleDeleteFileClick(file)}
                           disabled={deletingFile === file.id}
                           className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                         >
@@ -577,6 +599,56 @@ export default function FileManager(props: Props) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Delete Store Confirmation Dialog */}
+        <AlertDialog open={deleteStoreDialogOpen} onOpenChange={setDeleteStoreDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja deletar o store <strong>&quot;{storeToDelete?.display_name}&quot;</strong>?
+                <br />
+                <br />
+                Esta ação não pode ser desfeita. Todos os arquivos neste store serão removidos permanentemente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deletingStore !== null}>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteStore}
+                disabled={deletingStore !== null}
+                className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 text-white"
+              >
+                {deletingStore !== null ? 'Deletando...' : 'Deletar'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete File Confirmation Dialog */}
+        <AlertDialog open={deleteFileDialogOpen} onOpenChange={setDeleteFileDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja deletar o arquivo <strong>&quot;{fileToDelete?.display_name || 'Sem nome'}&quot;</strong>?
+                <br />
+                <br />
+                Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deletingFile !== null}>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteFile}
+                disabled={deletingFile !== null}
+                className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 text-white"
+              >
+                {deletingFile !== null ? 'Deletando...' : 'Deletar'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </DashboardLayout>
   );
