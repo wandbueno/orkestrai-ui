@@ -575,43 +575,48 @@ export function SidebarLinks(props: SidebarLinksProps) {
       });
 
       try {
-        // Wait for backend to save the message and set the title
-        // Increased delay to ensure database commit is complete
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Poll for session info until we get a title or timeout
+        // Backend saves message and sets title, but there may be a delay
+        let title: string | null = null;
+        let sessionInfo: any = null;
+        const maxAttempts = 5;
+        const delayMs = 800;
         
-        // Fetch only session info to get title and last_activity
-        const sessionInfo = await apiClient.get<{
-          session_id: string;
-          message_count: number;
-          last_activity?: string | null;
-          title?: string | null;
-        }>(`/api/conversations/sessions/${sessionId}/info`);
-
-        // Use title from session info (backend should provide it from first message)
-        let title = sessionInfo.title;
-        
-        // If still no title, wait a bit more and try again (message might still be saving)
-        if (!title || title.trim() === '') {
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            const sessionInfoRetry = await apiClient.get<{
+            await new Promise(resolve => setTimeout(resolve, delayMs));
+            
+            sessionInfo = await apiClient.get<{
               session_id: string;
               message_count: number;
               last_activity?: string | null;
               title?: string | null;
             }>(`/api/conversations/sessions/${sessionId}/info`);
-            title = sessionInfoRetry.title;
+
+            title = sessionInfo.title;
             
-            // If still no title, try fetching from history as last resort
-            if (!title || title.trim() === '') {
-              await new Promise(resolve => setTimeout(resolve, 500));
-              const history: ConversationHistory = await apiClient.get(
-                `/api/conversations/sessions/${sessionId}?limit=1`
-              );
-              const firstUserMessage = history.messages.find((m) => m.role === 'user');
-              if (firstUserMessage?.content) {
-                title = firstUserMessage.content.trim().substring(0, 50);
-              }
+            // If we have a valid title (not empty and not 'Nova conversa'), break
+            if (title && title.trim() !== '' && title !== 'Nova conversa') {
+              break;
+            }
+          } catch (e) {
+            // Continue trying
+            if (attempt === maxAttempts - 1) {
+              // Last attempt failed, will try history below
+              break;
+            }
+          }
+        }
+        
+        // If still no title, try fetching from history as last resort
+        if (!title || title.trim() === '' || title === 'Nova conversa') {
+          try {
+            const history: ConversationHistory = await apiClient.get(
+              `/api/conversations/sessions/${sessionId}?limit=1`
+            );
+            const firstUserMessage = history.messages.find((m) => m.role === 'user');
+            if (firstUserMessage?.content) {
+              title = firstUserMessage.content.trim().substring(0, 50);
             }
           } catch (e) {
             // Silently fail, will use fallback below
@@ -621,6 +626,26 @@ export function SidebarLinks(props: SidebarLinksProps) {
         // Fallback only if truly no title found
         if (!title || title.trim() === '') {
           title = 'Nova conversa';
+        }
+        
+        // Get sessionInfo if we don't have it yet
+        if (!sessionInfo) {
+          try {
+            sessionInfo = await apiClient.get<{
+              session_id: string;
+              message_count: number;
+              last_activity?: string | null;
+              title?: string | null;
+            }>(`/api/conversations/sessions/${sessionId}/info`);
+          } catch (e) {
+            // Use defaults if fetch fails
+            sessionInfo = {
+              session_id: sessionId,
+              message_count: 0,
+              last_activity: new Date().toISOString(),
+              title: null
+            };
+          }
         }
 
         // Capitalize first letter
