@@ -73,6 +73,13 @@ class ApiClient {
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
+        
+        // Remove Content-Type header if data is FormData
+        // Browser will set it automatically with proper boundary
+        if (config.data instanceof FormData) {
+          delete config.headers['Content-Type'];
+        }
+        
         return config;
       },
       (error) => {
@@ -222,18 +229,27 @@ class ApiClient {
    * Make a POST request with FormData (for file uploads)
    */
   async postForm<T>(endpoint: string, formData: FormData, requireAuth: boolean = true): Promise<T> {
-    const config: AxiosRequestConfig = {};
+    const config: AxiosRequestConfig = {
+      headers: {}
+    };
     
-    // Don't set Content-Type header - browser will set it with boundary for multipart/form-data
-    // Setting it manually can cause issues with file uploads
+    // CRITICAL: Remove Content-Type header to let browser set it automatically with boundary
+    // The default 'application/json' header from axios config will break file uploads
+    // Browser will automatically set 'multipart/form-data' with proper boundary
     
     if (!requireAuth) {
-      config.headers = { ...config.headers };
-      delete config.headers['Authorization'];
+      delete config.headers!['Authorization'];
     }
 
     // Token is automatically added by the request interceptor
-    const response = await this.axiosInstance.post<T>(endpoint, formData, config);
+    // But we need to ensure Content-Type is not set, so we explicitly delete it
+    const response = await this.axiosInstance.post<T>(endpoint, formData, {
+      ...config,
+      headers: {
+        ...config.headers,
+        'Content-Type': undefined, // Explicitly remove Content-Type
+      },
+    });
     return response.data;
   }
 
