@@ -354,7 +354,7 @@ export default function FileSearchSelector({
                               </Button>
                             </div>
                           </div>
-                          {storeFiles.length > 0 && (
+                          {storeFiles.length > 0 ? (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -363,19 +363,18 @@ export default function FileSearchSelector({
                             >
                               {isExpanded ? 'Ocultar' : 'Ver arquivos'}
                             </Button>
-                          )}
-                          {storeFiles.length === 0 && store.file_count === 0 && (
+                          ) : store.file_count === 0 ? (
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-xs"
+                              className="h-7 px-2 text-xs gap-1"
                               onClick={() => handleUploadClick(store.id)}
                               disabled={uploadingFile}
                             >
-                              <HiCloudArrowUp className="h-3 w-3 mr-1" />
+                              <HiCloudArrowUp className="h-3 w-3" />
                               Adicionar arquivo
                             </Button>
-                          )}
+                          ) : null}
                         </div>
 
                         {isExpanded && storeFiles.length > 0 && (
