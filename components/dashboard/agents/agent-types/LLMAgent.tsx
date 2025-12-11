@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import * as LucideIcons from 'lucide-react';
+import FileSearchSelector from '@/components/dashboard/ai-chat/FileSearchSelector';
 
 interface Props {
   user: any | null | undefined;
@@ -251,6 +252,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // File Search RAG state
+  const [selectedStoreIds, setSelectedStoreIds] = useState<number[]>([]);
+  const [selectedFileIds, setSelectedFileIds] = useState<number[]>([]);
   
   // Speech recognition refs
   const recognitionRef = useRef<any>(null);
@@ -602,6 +607,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         agent_id: agent.id,
         session_id: sessionId || undefined,
         model: model || undefined,
+        // Include file search stores/files if RAG is enabled and stores are selected
+        file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
+        file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
 
       
@@ -1390,6 +1398,17 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         >
           <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+              {/* File Search RAG Selector - Show when agent has RAG enabled */}
+              {agent.use_file_search && (
+                <FileSearchSelector
+                  selectedStoreIds={selectedStoreIds}
+                  selectedFileIds={selectedFileIds}
+                  onStoreSelectionChange={setSelectedStoreIds}
+                  onFileSelectionChange={setSelectedFileIds}
+                  enabled={agent.use_file_search || false}
+                />
+              )}
+              
               <input
                 ref={fileInputRef}
                 type="file"
