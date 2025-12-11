@@ -408,6 +408,7 @@ export interface SessionInfo {
   message_count: number;
   last_activity?: string | null;
   ttl?: number | null;
+  title?: string | null;
 }
 
 export interface ConversationMessage {

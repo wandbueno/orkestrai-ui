@@ -566,50 +566,38 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
     // Function to add new session locally without full reload
     const addNewSessionLocally = async (sessionId: string) => {
-      // Check if session already exists in the list
-      setSessions(prev => {
-        if (prev.some(s => s.id === sessionId)) {
-          return prev; // Session already exists, no need to add
-        }
-        return prev; // Will be updated after fetching title
-      });
+      // Check if session already exists
+      if (sessions.some(s => s.id === sessionId)) {
+        return; // Already exists
+      }
 
+      // Add session immediately with placeholder title
+      const tempSession = {
+        id: sessionId,
+        title: 'Carregando...',
+        lastActivity: new Date().toISOString(),
+        dateLabel: 'Agora'
+      };
+      
+      setSessions(prev => [tempSession, ...prev]);
+
+      // Fetch title from backend
       try {
-        // Poll for session info until we get a title or timeout
-        // Backend saves message and sets title, but there may be a delay
-        let title: string | null = null;
-        let sessionInfo: any = null;
-        const maxAttempts = 5;
-        const delayMs = 800;
+        // Wait a moment for backend to save
+        await new Promise(resolve => setTimeout(resolve, 1500));
         
-        for (let attempt = 0; attempt < maxAttempts; attempt++) {
-          try {
-            await new Promise(resolve => setTimeout(resolve, delayMs));
-            
-            sessionInfo = await apiClient.get<{
-              session_id: string;
-              message_count: number;
-              last_activity?: string | null;
-              title?: string | null;
-            }>(`/api/conversations/sessions/${sessionId}/info`);
+        // Try to get session info with title
+        const sessionInfo = await apiClient.get<{
+          session_id: string;
+          message_count: number;
+          last_activity?: string | null;
+          title?: string | null;
+        }>(`/api/conversations/sessions/${sessionId}/info`);
 
-            title = sessionInfo.title;
-            
-            // If we have a valid title (not empty and not 'Nova conversa'), break
-            if (title && title.trim() !== '' && title !== 'Nova conversa') {
-              break;
-            }
-          } catch (e) {
-            // Continue trying
-            if (attempt === maxAttempts - 1) {
-              // Last attempt failed, will try history below
-              break;
-            }
-          }
-        }
+        let title = sessionInfo.title;
         
-        // If still no title, try fetching from history as last resort
-        if (!title || title.trim() === '' || title === 'Nova conversa') {
+        // If no title, get from first message
+        if (!title || title.trim() === '') {
           try {
             const history: ConversationHistory = await apiClient.get(
               `/api/conversations/sessions/${sessionId}?limit=1`
@@ -619,82 +607,62 @@ export function SidebarLinks(props: SidebarLinksProps) {
               title = firstUserMessage.content.trim().substring(0, 50);
             }
           } catch (e) {
-            // Silently fail, will use fallback below
+            // Ignore
           }
         }
 
-        // Fallback only if truly no title found
+        // Fallback
         if (!title || title.trim() === '') {
           title = 'Nova conversa';
         }
-        
-        // Get sessionInfo if we don't have it yet
-        if (!sessionInfo) {
-          try {
-            sessionInfo = await apiClient.get<{
-              session_id: string;
-              message_count: number;
-              last_activity?: string | null;
-              title?: string | null;
-            }>(`/api/conversations/sessions/${sessionId}/info`);
-          } catch (e) {
-            // Use defaults if fetch fails
-            sessionInfo = {
-              session_id: sessionId,
-              message_count: 0,
-              last_activity: new Date().toISOString(),
-              title: null
-            };
-          }
-        }
 
-        // Capitalize first letter
+        // Format title
         const formattedTitle = title.charAt(0).toUpperCase() + title.slice(1);
         const displayTitle = formattedTitle.length > 40 ? formattedTitle.substring(0, 40) + '...' : formattedTitle;
 
-        // Add session to the top of the list
+        // Update session in list
         setSessions(prev => {
-          // Check if already exists
-          if (prev.some(s => s.id === sessionId)) {
-            // Update existing session
-            return prev.map(s => 
-              s.id === sessionId 
-                ? { ...s, title: displayTitle, lastActivity: sessionInfo.last_activity, dateLabel: getDateLabel(sessionInfo.last_activity || null) }
-                : s
-            );
-          }
-          
-          // Add new session at the top
-          const newSession = {
-            id: sessionId,
-            title: displayTitle,
-            lastActivity: sessionInfo.last_activity || new Date().toISOString(),
-            dateLabel: getDateLabel(sessionInfo.last_activity || null)
-          };
-          
-          // Insert at the top and sort by last_activity
-          const updated = [newSession, ...prev];
-          updated.sort((a, b) => {
+          return prev.map(s => 
+            s.id === sessionId 
+              ? { 
+                  ...s, 
+                  title: displayTitle, 
+                  lastActivity: sessionInfo.last_activity || s.lastActivity,
+                  dateLabel: getDateLabel(sessionInfo.last_activity || null)
+                }
+              : s
+          ).sort((a, b) => {
             if (!a.lastActivity && !b.lastActivity) return 0;
             if (!a.lastActivity) return 1;
             if (!b.lastActivity) return -1;
             return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
           });
-          
-          // Update cache
-          setCachedSessions(updated);
-          return updated;
         });
-
-        // Mark as loaded if this was the first session
-        if (!hasLoaded) {
-          setHasLoaded(true);
+        
+        // Update cache
+        const currentCached = getCachedSessions();
+        if (currentCached) {
+          const updated = currentCached.map(s => 
+            s.id === sessionId 
+              ? { 
+                  ...s, 
+                  title: displayTitle, 
+                  lastActivity: sessionInfo.last_activity || s.lastActivity,
+                  dateLabel: getDateLabel(sessionInfo.last_activity || null)
+                }
+              : s
+          );
+          setCachedSessions(updated);
         }
       } catch (error) {
-        // If error, fallback to placeholder session
+        // If error, update to fallback title
         setSessions(prev => {
           if (prev.some(s => s.id === sessionId)) {
-            return prev;
+            return prev.map(s => 
+              s.id === sessionId 
+                ? { ...s, title: 'Nova conversa' }
+                : s
+            );
           }
           const newSession = {
             id: sessionId,
