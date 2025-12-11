@@ -615,33 +615,33 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       
       let fullResponseFromAPI = '';
       let displayedContent = '';
-      let wordBuffer: string[] = [];
+      let pendingContent = '';
       let isDisplaying = true;
       let displayInterval: NodeJS.Timeout | null = null;
+      let lastUpdateTime = Date.now();
       
-      const displayNextWord = () => {
-        if (wordBuffer.length > 0) {
-          const nextWord = wordBuffer.shift();
-          if (nextWord !== undefined) {
-            displayedContent += nextWord;
-            
-            setMessages(prev => {
-              const newMessages = [...prev];
-              for (let i = newMessages.length - 1; i >= 0; i--) {
-                if (newMessages[i].role === 'assistant') {
-                  newMessages[i] = {
-                    ...newMessages[i],
-                    content: displayedContent,
-                  };
-                  break;
-                }
+      const displayContent = () => {
+        if (pendingContent.length > 0) {
+          displayedContent += pendingContent;
+          pendingContent = '';
+          lastUpdateTime = Date.now();
+          
+          setMessages(prev => {
+            const newMessages = [...prev];
+            for (let i = newMessages.length - 1; i >= 0; i--) {
+              if (newMessages[i].role === 'assistant') {
+                newMessages[i] = {
+                  ...newMessages[i],
+                  content: displayedContent,
+                };
+                break;
               }
-              return newMessages;
-            });
-          }
+            }
+            return newMessages;
+          });
         }
         
-        if (wordBuffer.length === 0 && !isDisplaying) {
+        if (pendingContent.length === 0 && !isDisplaying) {
           if (displayInterval) {
             clearInterval(displayInterval);
             displayInterval = null;
@@ -649,7 +649,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         }
       };
       
-      displayInterval = setInterval(displayNextWord, 30);
+      // Use faster interval (10ms) for smoother streaming
+      displayInterval = setInterval(displayContent, 10);
       
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
@@ -700,7 +701,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     clearInterval(displayInterval);
                     displayInterval = null;
                   }
-                  wordBuffer = [];
+                  pendingContent = '';
                   displayedContent = '';
                   isDisplaying = false;
                   setMessages(prev => prev.slice(0, -1));
@@ -725,7 +726,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   clearInterval(displayInterval);
                   displayInterval = null;
                 }
-                wordBuffer = [];
+                pendingContent = '';
                 displayedContent = '';
                 isDisplaying = false;
                 setMessages(prev => prev.slice(0, -1));
@@ -844,8 +845,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           }
           
           fullResponseFromAPI += contentToProcess;
-          const words = contentToProcess.match(/\S+\s*/g) || [];
-          wordBuffer.push(...words);
+          // Add content directly to pending buffer for immediate display
+          pendingContent += contentToProcess;
           
         },
         true,
@@ -859,14 +860,15 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       isDisplaying = false;
       
       
+      // Wait for all pending content to be displayed
       const waitForDisplay = setInterval(() => {
-        
-        if (wordBuffer.length === 0) {
+        if (pendingContent.length === 0 && Date.now() - lastUpdateTime > 100) {
           clearInterval(waitForDisplay);
           if (displayInterval) {
             clearInterval(displayInterval);
           }
           
+          // Final update with complete response
           setMessages(prev => {
             const newMessages = [...prev];
             for (let i = newMessages.length - 1; i >= 0; i--) {
@@ -880,9 +882,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             }
             return newMessages;
           });
-          
         }
-      }, 100);
+      }, 50);
 
     } catch (error: any) {
       // Check if it's a token limit error
