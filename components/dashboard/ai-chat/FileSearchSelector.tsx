@@ -95,9 +95,9 @@ export default function FileSearchSelector({
     }
   };
 
-  const loadFilesForStore = async (storeId: number) => {
-    if (filesByStore[storeId]) {
-      // Already loaded
+  const loadFilesForStore = async (storeId: number, forceReload: boolean = false) => {
+    if (!forceReload && filesByStore[storeId]) {
+      // Already loaded, skip unless force reload
       return;
     }
 
@@ -185,8 +185,11 @@ export default function FileSearchSelector({
       
       toast.success('Arquivo enviado com sucesso');
       
-      // Reload files for this store
-      await loadFilesForStore(uploadStoreId);
+      // Force reload files for this store (clear cache)
+      await loadFilesForStore(uploadStoreId, true);
+      
+      // Ensure store is expanded to show new file
+      setExpandedStores(prev => new Set([...prev, uploadStoreId]));
       
       // Reload stores to update file count
       await loadStores();
@@ -458,11 +461,14 @@ export default function FileSearchSelector({
           }
         }
       }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="w-[95vw] max-w-md sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Upload de Arquivo</DialogTitle>
-            <DialogDescription>
-              Enviar arquivo para o store: <strong>{stores.find(s => s.id === uploadStoreId)?.display_name}</strong>
+            <DialogTitle className="pr-8">Upload de Arquivo</DialogTitle>
+            <DialogDescription className="break-words">
+              Enviar arquivo para o store:{' '}
+              <strong className="break-words">
+                {stores.find(s => s.id === uploadStoreId)?.display_name || ''}
+              </strong>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -477,14 +483,17 @@ export default function FileSearchSelector({
               />
             </div>
             {selectedFile && (
-              <div className="p-3 bg-zinc-100 dark:bg-zinc-800 rounded-lg">
-                <div className="flex items-center gap-2">
-                  <HiDocument className="h-5 w-5 text-zinc-600 dark:text-zinc-400" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-zinc-950 dark:text-white truncate">
+              <div className="p-3 bg-zinc-100 dark:bg-zinc-800 rounded-lg overflow-hidden">
+                <div className="flex items-start gap-2 min-w-0">
+                  <HiDocument className="h-5 w-5 text-zinc-600 dark:text-zinc-400 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0 overflow-hidden">
+                    <p 
+                      className="text-sm font-medium text-zinc-950 dark:text-white break-words"
+                      title={selectedFile.name}
+                    >
                       {selectedFile.name}
                     </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       {formatFileSize(selectedFile.size)}
                     </p>
                   </div>
@@ -492,7 +501,7 @@ export default function FileSearchSelector({
               </div>
             )}
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-2">
             <Button
               variant="outline"
               onClick={() => {
@@ -504,13 +513,14 @@ export default function FileSearchSelector({
                 }
               }}
               disabled={uploadingFile}
+              className="w-full sm:w-auto"
             >
               Cancelar
             </Button>
             <Button
               onClick={handleUploadFile}
               disabled={uploadingFile || !selectedFile}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto"
             >
               {uploadingFile ? (
                 <>
