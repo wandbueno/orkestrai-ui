@@ -503,7 +503,7 @@ export default function CreateAgent(props: Props) {
       title="Criar Novo Agente"
       description="Configure seu assistente de IA personalizado"
     >
-      <div className="min-h-[calc(100vh-4rem)] bg-zinc-50/50 dark:bg-zinc-950/50 px-3 py-4 sm:px-4 sm:py-6 md:px-8 md:py-10">
+      <div className="min-h-screen bg-zinc-50/50 dark:bg-zinc-950/50 px-3 py-4 sm:px-4 sm:py-6 md:px-8 md:py-10 pb-20">
         <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6 md:space-y-10">
           {/* Header */}
           <div className="flex items-start gap-2 sm:gap-4">
