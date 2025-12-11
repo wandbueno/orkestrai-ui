@@ -702,22 +702,22 @@ export default function CreateAgent(props: Props) {
                         {agentType === 'llm' && (
                           <>
                             {/* Model Selection */}
-                            <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-lg font-semibold text-zinc-900 dark:text-white">Modelo de IA</Label>
-                            <Badge variant="outline" className="font-normal text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
+                            <div className="space-y-3 sm:space-y-4">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <Label className="text-base sm:text-lg font-semibold text-zinc-900 dark:text-white">Modelo de IA</Label>
+                            <Badge variant="outline" className="font-normal text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
                               {models.length} disponíveis
                             </Badge>
                           </div>
 
                           {loadingModels ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                               {[1, 2, 3, 4].map((i) => (
-                                <div key={i} className="h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                                <div key={i} className="h-20 sm:h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
                               ))}
                             </div>
                           ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 max-h-[300px] sm:max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
                               {models.map((m) => {
                                 const providerKey = m.provider.toLowerCase();
                                 const isSelected = model === m.id;
