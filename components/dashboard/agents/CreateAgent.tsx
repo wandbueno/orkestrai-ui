@@ -148,14 +148,14 @@ const steps = [
 // Modern Steps Component
 function CustomSteps({ activeStep }: { activeStep: number }) {
   return (
-    <div className="w-full max-w-3xl mx-auto mb-8 pb-10">
-      <div className="relative flex justify-between items-center">
+    <div className="w-full max-w-3xl mx-auto mb-4 sm:mb-6 md:mb-8 pb-6 sm:pb-8 md:pb-10">
+      <div className="relative flex justify-between items-center px-2 sm:px-0">
         {/* Background Line */}
-        <div className="absolute top-1/2 left-0 w-full h-1 bg-zinc-200 dark:bg-zinc-800 -translate-y-1/2 rounded-full z-0" />
+        <div className="absolute top-1/2 left-0 w-full h-0.5 sm:h-1 bg-zinc-200 dark:bg-zinc-800 -translate-y-1/2 rounded-full z-0" />
 
         {/* Active Progress Line */}
         <motion.div
-          className="absolute top-1/2 left-0 h-1 bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-500 dark:to-indigo-500 -translate-y-1/2 rounded-full z-0"
+          className="absolute top-1/2 left-0 h-0.5 sm:h-1 bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-500 dark:to-indigo-500 -translate-y-1/2 rounded-full z-0"
           initial={{ width: '0%' }}
           animate={{ width: `${(activeStep / (steps.length - 1)) * 100}%` }}
           transition={{ duration: 0.5, ease: "easeInOut" }}
@@ -170,34 +170,34 @@ function CustomSteps({ activeStep }: { activeStep: number }) {
             <div key={step.id} className="relative z-10 flex flex-col items-center group">
               <motion.div
                 className={cn(
-                  "flex items-center justify-center w-12 h-12 rounded-full border-4 transition-all duration-300 shadow-lg",
+                  "flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full border-2 sm:border-3 md:border-4 transition-all duration-300 shadow-lg",
                   isActive
-                    ? 'bg-white dark:bg-zinc-950 border-blue-600 dark:border-blue-500 scale-110'
+                    ? 'bg-white dark:bg-zinc-950 border-blue-600 dark:border-blue-500 scale-105 sm:scale-110'
                     : 'bg-white dark:bg-zinc-950 border-zinc-300 dark:border-zinc-700'
                 )}
-                whileHover={{ scale: 1.15 }}
+                whileHover={{ scale: 1.1 }}
               >
                 {isActive && !isCurrent ? (
                   <HiCheck className={cn(
-                    "w-6 h-6",
+                    "w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6",
                     "text-blue-600 dark:text-blue-500"
                   )} />
                 ) : (
                   <Icon className={cn(
-                    "w-5 h-5",
+                    "w-4 h-4 sm:w-5 sm:h-5",
                     isActive ? "text-blue-600 dark:text-blue-500" : "text-zinc-400 dark:text-zinc-600"
                   )} />
                 )}
               </motion.div>
-              <div className="absolute top-14 flex flex-col items-center w-32 text-center">
+              <div className="absolute top-11 sm:top-12 md:top-14 flex flex-col items-center w-20 sm:w-24 md:w-32 text-center">
                 <span className={cn(
-                  "text-sm font-bold transition-colors duration-300",
+                  "text-xs sm:text-sm font-bold transition-colors duration-300",
                   isActive ? "text-zinc-900 dark:text-white" : "text-zinc-400 dark:text-zinc-600"
                 )}>
                   {step.title}
                 </span>
                 <span className={cn(
-                  "text-xs transition-colors duration-300 hidden sm:block mt-0.5",
+                  "text-[10px] sm:text-xs transition-colors duration-300 hidden sm:block mt-0.5",
                   isActive ? "text-zinc-600 dark:text-zinc-400" : "text-zinc-400 dark:text-zinc-600"
                 )}>
                   {step.description}
