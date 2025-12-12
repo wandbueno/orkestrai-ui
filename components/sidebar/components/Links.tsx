@@ -566,20 +566,41 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
     // Function to add new session locally without full reload
     const addNewSessionLocally = async (sessionId: string) => {
-      // Check if session already exists
-      if (sessions.some(s => s.id === sessionId)) {
-        return; // Already exists
+      // Validate UUID format (basic check)
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(sessionId)) {
+        console.warn(`Invalid session ID format: ${sessionId}`);
+        return;
       }
 
-      // Add session immediately with placeholder title
-      const tempSession = {
-        id: sessionId,
-        title: 'Carregando...',
-        lastActivity: new Date().toISOString(),
-        dateLabel: 'Agora'
-      };
-      
-      setSessions(prev => [tempSession, ...prev]);
+      // Check if session already exists in state
+      if (sessions.some(s => s.id === sessionId)) {
+        // Session exists, but might need title update - continue to fetch title
+        // Don't return early, allow title refresh
+      } else {
+        // Add session immediately with placeholder title
+        const tempSession = {
+          id: sessionId,
+          title: 'Carregando...',
+          lastActivity: new Date().toISOString(),
+          dateLabel: 'Agora'
+        };
+        
+        // Update state
+        setSessions(prev => {
+          // Check again to avoid duplicates
+          if (prev.some(s => s.id === sessionId)) {
+            return prev;
+          }
+          return [tempSession, ...prev];
+        });
+        
+        // Also add to cache immediately
+        const currentCached = getCachedSessions() || [];
+        if (!currentCached.some(s => s.id === sessionId)) {
+          setCachedSessions([tempSession, ...currentCached]);
+        }
+      }
 
       // Fetch title from backend
       try {
@@ -620,18 +641,31 @@ export function SidebarLinks(props: SidebarLinksProps) {
         const formattedTitle = title.charAt(0).toUpperCase() + title.slice(1);
         const displayTitle = formattedTitle.length > 40 ? formattedTitle.substring(0, 40) + '...' : formattedTitle;
 
-        // Update session in list
+        // Update session in list and cache
+        const updatedSession = {
+          id: sessionId,
+          title: displayTitle,
+          lastActivity: sessionInfo.last_activity || new Date().toISOString(),
+          dateLabel: getDateLabel(sessionInfo.last_activity || null)
+        };
+
+        // Update state
         setSessions(prev => {
-          return prev.map(s => 
-            s.id === sessionId 
-              ? { 
-                  ...s, 
-                  title: displayTitle, 
-                  lastActivity: sessionInfo.last_activity || s.lastActivity,
-                  dateLabel: getDateLabel(sessionInfo.last_activity || null)
-                }
-              : s
-          ).sort((a, b) => {
+          const existingIndex = prev.findIndex(s => s.id === sessionId);
+          let updated: typeof prev;
+          
+          if (existingIndex >= 0) {
+            // Update existing session
+            updated = prev.map(s => 
+              s.id === sessionId ? updatedSession : s
+            );
+          } else {
+            // Add new session at the beginning
+            updated = [updatedSession, ...prev];
+          }
+          
+          // Sort by lastActivity (most recent first)
+          return updated.sort((a, b) => {
             if (!a.lastActivity && !b.lastActivity) return 0;
             if (!a.lastActivity) return 1;
             if (!b.lastActivity) return -1;
@@ -639,46 +673,88 @@ export function SidebarLinks(props: SidebarLinksProps) {
           });
         });
         
-        // Update cache
-        const currentCached = getCachedSessions();
-        if (currentCached) {
-          const updated = currentCached.map(s => 
-            s.id === sessionId 
-              ? { 
-                  ...s, 
-                  title: displayTitle, 
-                  lastActivity: sessionInfo.last_activity || s.lastActivity,
-                  dateLabel: getDateLabel(sessionInfo.last_activity || null)
-                }
-              : s
+        // Update cache - ensure session is added/updated in cache
+        const currentCached = getCachedSessions() || [];
+        const cachedIndex = currentCached.findIndex(s => s.id === sessionId);
+        
+        let updatedCache: typeof currentCached;
+        if (cachedIndex >= 0) {
+          // Update existing session in cache
+          updatedCache = currentCached.map(s => 
+            s.id === sessionId ? updatedSession : s
           );
-          setCachedSessions(updated);
+        } else {
+          // Add new session to cache
+          updatedCache = [updatedSession, ...currentCached];
         }
+        
+        // Sort cache by lastActivity
+        updatedCache.sort((a, b) => {
+          if (!a.lastActivity && !b.lastActivity) return 0;
+          if (!a.lastActivity) return 1;
+          if (!b.lastActivity) return -1;
+          return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+        });
+        
+        setCachedSessions(updatedCache);
       } catch (error) {
         // If error, update to fallback title
+        const fallbackSession = {
+          id: sessionId,
+          title: 'Nova conversa',
+          lastActivity: new Date().toISOString(),
+          dateLabel: getDateLabel(new Date().toISOString())
+        };
+        
         setSessions(prev => {
-          if (prev.some(s => s.id === sessionId)) {
-            return prev.map(s => 
+          const existingIndex = prev.findIndex(s => s.id === sessionId);
+          let updated: typeof prev;
+          
+          if (existingIndex >= 0) {
+            // Update existing session with fallback title
+            updated = prev.map(s => 
               s.id === sessionId 
                 ? { ...s, title: 'Nova conversa' }
                 : s
             );
+          } else {
+            // Add new session with fallback title
+            updated = [fallbackSession, ...prev];
           }
-          const newSession = {
-            id: sessionId,
-            title: 'Nova conversa',
-            lastActivity: new Date().toISOString(),
-            dateLabel: getDateLabel(new Date().toISOString())
-          };
-          const updated = [newSession, ...prev];
+          
+          // Sort by lastActivity
           updated.sort((a, b) => {
             if (!a.lastActivity && !b.lastActivity) return 0;
             if (!a.lastActivity) return 1;
             if (!b.lastActivity) return -1;
             return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
           });
+          
           return updated;
         });
+        
+        // Update cache with fallback session
+        const currentCached = getCachedSessions() || [];
+        const cachedIndex = currentCached.findIndex(s => s.id === sessionId);
+        
+        let updatedCache: typeof currentCached;
+        if (cachedIndex >= 0) {
+          updatedCache = currentCached.map(s => 
+            s.id === sessionId ? fallbackSession : s
+          );
+        } else {
+          updatedCache = [fallbackSession, ...currentCached];
+        }
+        
+        updatedCache.sort((a, b) => {
+          if (!a.lastActivity && !b.lastActivity) return 0;
+          if (!a.lastActivity) return 1;
+          if (!b.lastActivity) return -1;
+          return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+        });
+        
+        setCachedSessions(updatedCache);
+        
         if (!hasLoaded) {
           setHasLoaded(true);
         }
@@ -760,13 +836,16 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const handleDeleteSession = async (sessionId: string) => {
       try {
         await apiClient.delete(`/api/conversations/sessions/${sessionId}`);
+        
         // Remove from local state
         setSessions(prev => {
-          const filtered = prev.filter(s => s.id !== sessionId);
-          // Update cache
-          setCachedSessions(filtered);
-          return filtered;
+          return prev.filter(s => s.id !== sessionId);
         });
+        
+        // Update cache - remove deleted session
+        const currentCached = getCachedSessions() || [];
+        const filteredCache = currentCached.filter(s => s.id !== sessionId);
+        setCachedSessions(filteredCache);
         // If deleted session was active, redirect to new chat
         if (currentSessionId === sessionId) {
           router.push('/ai-chat');
