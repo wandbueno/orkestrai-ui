@@ -356,13 +356,53 @@ class ApiClient {
 
     const decoder = new TextDecoder();
     let done = false;
+    let buffer = '';
 
     while (!done) {
       const { value, done: doneReading } = await reader.read();
       done = doneReading;
       if (value) {
-        const chunk = decoder.decode(value);
-        onChunk(chunk);
+        buffer += decoder.decode(value, { stream: true });
+        
+        // Process SSE format: lines starting with "data: "
+        // Split by double newline (\n\n) to get complete SSE messages
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || ''; // Keep incomplete line in buffer
+        
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (trimmedLine.startsWith('data: ')) {
+            // Extract content after "data: " prefix
+            const content = trimmedLine.substring(6); // Remove "data: " prefix
+            if (content) {
+              onChunk(content);
+            }
+          } else if (trimmedLine === '') {
+            // Empty line (separator), ignore
+            continue;
+          } else if (trimmedLine.startsWith(':')) {
+            // SSE comment, ignore
+            continue;
+          } else if (trimmedLine) {
+            // Line without "data: " prefix - might be legacy format or error
+            // Pass through as-is for backward compatibility
+            onChunk(trimmedLine);
+          }
+        }
+      }
+    }
+    
+    // Process any remaining buffer content
+    if (buffer.trim()) {
+      const trimmedBuffer = buffer.trim();
+      if (trimmedBuffer.startsWith('data: ')) {
+        const content = trimmedBuffer.substring(6);
+        if (content) {
+          onChunk(content);
+        }
+      } else if (trimmedBuffer) {
+        // Pass through as-is for backward compatibility
+        onChunk(trimmedBuffer);
       }
     }
   }
