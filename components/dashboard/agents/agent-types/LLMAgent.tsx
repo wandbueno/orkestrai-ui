@@ -654,213 +654,86 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
-      let shouldStopProcessing = false; // Flag to stop processing when redirecting to new session
-      
-      // Pattern to match session metadata JSON
-      const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
-      // Pattern to match error JSON (especially token_limit errors)
-      const tokenLimitErrorPattern = /\{"type"\s*:\s*"error"[^}]*"code"\s*:\s*"token_limit"[^}]*\}/g;
       
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
-          // Stop processing if redirect is in progress
-          if (shouldStopProcessing) {
-            return;
-          }
-          
           chunkCount++;
           
-          let contentToProcess = chunk;
-          
-          // CRITICAL: Filter out session metadata JSON BEFORE any processing
-          const jsonMatch = chunk.match(sessionJsonPattern);
-          
-          // Check for token_limit errors
-          const errorMatch = chunk.match(tokenLimitErrorPattern);
-          let errorData = null;
-          if (errorMatch) {
+          // Process SSE format: chunk comes without "data: " prefix (already processed by apiClient)
+          // Check if chunk is session metadata JSON
+          if (!sessionMetadataProcessed) {
             try {
-              errorData = JSON.parse(errorMatch[0].trim());
-            } catch (e) {
-              // Not valid JSON, ignore
-            }
-          }
-          
-          // If JSON metadata is found in chunk, handle new session creation
-          if (jsonMatch && !sessionMetadataProcessed) {
-            try {
-              const metadata = JSON.parse(jsonMatch[0].trim());
-              if (metadata.type === 'session' && metadata.is_new && !sessionId) {
-                // Check if there's a token limit error in the same chunk
-                if (errorData && errorData.type === 'error' && errorData.code === 'token_limit') {
-                  // Token limit error - show toast and stop processing
-                  shouldStopProcessing = true;
-                  if (displayInterval) {
-                    clearInterval(displayInterval);
-                    displayInterval = null;
-                  }
-                  pendingContent = '';
-                  displayedContent = '';
-                  isDisplaying = false;
-                  setMessages(prev => prev.slice(0, -1));
-                  setLoading(false);
-                  
-                  // Show toast with error message
-                  toast.error('Limite de tokens atingido', {
-                    description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
-                    action: {
-                      label: 'Fazer Upgrade',
-                      onClick: () => router.push('/settings?tab=payment'),
-                    },
-                    duration: 10000,
-                  });
-                  
-                  return; // Stop processing - don't redirect
-                }
+              // Try to parse as JSON (could be session metadata)
+              const parsed = JSON.parse(chunk.trim());
+              if (parsed.type === 'session') {
+                setSessionId(parsed.session_id);
+                sessionMetadataProcessed = true;
                 
-                // This is a new session without error - stop everything immediately
-                shouldStopProcessing = true;
-                if (displayInterval) {
-                  clearInterval(displayInterval);
-                  displayInterval = null;
-                }
-                pendingContent = '';
-                displayedContent = '';
-                isDisplaying = false;
-                setMessages(prev => prev.slice(0, -1));
-                setLoading(false);
-                
-                // Dispatch custom event to notify sidebar about new session (do this immediately)
+                // Dispatch event to notify sidebar
                 window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                  detail: { sessionId: metadata.session_id }
+                  detail: { sessionId: parsed.session_id }
                 }));
                 
-                // Redirect immediately without blocking on token check
-                // Token check can happen in background, but don't block redirect
-                router.push(`/agents/${agent.id}?session=${metadata.session_id}`);
-                
-                // Check token limit in background (non-blocking)
-                checkTokenLimit().catch(err => {
-                  console.error('Error checking token limit:', err);
-                  // Don't block redirect even if check fails
-                });
-                
-                return; // Stop processing this chunk completely
-              }
-            } catch (e) {
-              // Not valid JSON, continue with normal processing
-            }
-          }
-          
-          // Remove session JSON from content even if not a new session (cleanup)
-          contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
-          
-          // Check if this is the first chunk with session metadata (existing session)
-          if (!sessionMetadataProcessed) {
-            const newlineIndex = chunk.indexOf('\n');
-            
-            if (newlineIndex !== -1) {
-              const firstLine = chunk.substring(0, newlineIndex).trim();
-              
-              if (firstLine.startsWith('{') && firstLine.includes('"type"') && firstLine.includes('session')) {
-                try {
-                  const metadata = JSON.parse(firstLine);
-                  if (metadata.type === 'session' && metadata.session_id) {
-                    setSessionId(metadata.session_id);
-                    sessionMetadataProcessed = true;
-                    
-                    // Dispatch event to ensure session appears in sidebar
-                    // The sidebar component will check if it already exists
-                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                      detail: { sessionId: metadata.session_id }
-                    }));
-                    
-                    contentToProcess = chunk.substring(newlineIndex + 1);
-                    
-                    if (!contentToProcess.trim()) {
-                      return;
-                    }
-                  }
-                } catch (e) {
-                  // Not valid JSON metadata
-                }
-              }
-            } else {
-              const trimmedChunk = chunk.trim();
-              if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type"') && trimmedChunk.includes('session')) {
-                try {
-                  const metadata = JSON.parse(trimmedChunk);
-                  if (metadata.type === 'session' && metadata.session_id) {
-                    setSessionId(metadata.session_id);
-                    sessionMetadataProcessed = true;
-                    
-                    // Dispatch event to ensure session appears in sidebar
-                    // The sidebar component will check if it already exists
-                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                      detail: { sessionId: metadata.session_id }
-                    }));
-                    
-                    return; // Skip this chunk entirely
-                  }
-                } catch (e) {
-                  // Not valid JSON
-                }
-              }
-            }
-          }
-          
-          // Skip if no content to process
-          if (!contentToProcess) {
-            return;
-          }
-          
-          // Check if this is an error JSON from the backend
-          const trimmedContent = contentToProcess.trim();
-          if (trimmedContent.startsWith('{') && trimmedContent.includes('"type":"error"')) {
-            try {
-              const errorData = JSON.parse(trimmedContent);
-              if (errorData.type === 'error') {
-                // Handle token limit error specially
-                if (errorData.code === 'token_limit') {
-                  toast.error('Limite de tokens atingido', {
-                    description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
-                    action: {
-                      label: 'Fazer Upgrade',
-                      onClick: () => router.push('/settings?tab=payment'),
-                    },
-                    duration: 10000,
-                  });
+                // If new session, redirect in background (non-blocking)
+                if (parsed.is_new && !sessionId) {
+                  router.push(`/agents/${agent.id}?session=${parsed.session_id}`);
                   
-                  // Remove the placeholder assistant message
-                  setMessages(prev => prev.slice(0, -1));
-                } else {
-                  // Handle other errors
-                  toast.error('Erro', {
-                    description: errorData.message || errorData.error || 'Algo deu errado.',
-                    duration: 5000,
+                  // Check token limit in background (non-blocking)
+                  checkTokenLimit().catch(err => {
+                    console.error('Error checking token limit:', err);
                   });
-                  
-                  // Remove the placeholder assistant message
-                  setMessages(prev => prev.slice(0, -1));
                 }
                 
-                // Stop streaming
-                if (displayInterval) {
-                  clearInterval(displayInterval);
-                }
-                setLoading(false);
+                // Skip this metadata chunk, continue processing content chunks
                 return;
               }
             } catch (e) {
-              // Not valid error JSON, continue processing as content
+              // Not JSON metadata, continue processing as content
             }
           }
           
-          fullResponseFromAPI += contentToProcess;
-          // Add content directly to pending buffer for immediate display
-          pendingContent += contentToProcess;
+          // Check for error JSON
+          try {
+            const parsed = JSON.parse(chunk.trim());
+            if (parsed.type === 'error') {
+              if (parsed.code === 'token_limit') {
+                toast.error('Limite de tokens atingido', {
+                  description: parsed.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                  action: {
+                    label: 'Fazer Upgrade',
+                    onClick: () => router.push('/settings?tab=payment'),
+                  },
+                  duration: 10000,
+                });
+              } else {
+                toast.error('Erro', {
+                  description: parsed.message || parsed.error || 'Algo deu errado.',
+                  duration: 5000,
+                });
+              }
+              
+              // Remove placeholder message and stop
+              setMessages(prev => prev.slice(0, -1));
+              if (displayInterval) {
+                clearInterval(displayInterval);
+              }
+              setLoading(false);
+              return;
+            }
+          } catch (e) {
+            // Not error JSON, continue processing as content
+          }
+          
+          // Process as content chunk
+          if (!chunk || !chunk.trim()) {
+            return;
+          }
+          
+          // Add content to response and display buffer
+          fullResponseFromAPI += chunk;
+          pendingContent += chunk;
           
         },
         true,
