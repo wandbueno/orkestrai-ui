@@ -604,21 +604,43 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
       // Fetch title from backend
       try {
-        // Wait a moment for backend to save
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        // Wait a moment for backend to save (increased delay for agent sessions)
+        await new Promise(resolve => setTimeout(resolve, 2000));
         
-        // Try to get session info with title
-        const sessionInfo = await apiClient.get<{
-          session_id: string;
-          message_count: number;
-          last_activity?: string | null;
-          title?: string | null;
-        }>(`/api/conversations/sessions/${sessionId}/info`);
+        // Try to get session info with title - retry up to 3 times
+        let sessionInfo: any = null;
+        let title: string | null = null;
+        
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            sessionInfo = await apiClient.get<{
+              session_id: string;
+              message_count: number;
+              last_activity?: string | null;
+              title?: string | null;
+            }>(`/api/conversations/sessions/${sessionId}/info`);
 
-        let title = sessionInfo.title;
+            title = sessionInfo.title;
+            
+            // If we have a valid title, break
+            if (title && title.trim() !== '' && title !== 'Nova conversa') {
+              break;
+            }
+            
+            // If no title yet, wait a bit more and try again
+            if (attempt < 2) {
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          } catch (e) {
+            // If error, wait and retry
+            if (attempt < 2) {
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          }
+        }
         
-        // If no title, get from first message
-        if (!title || title.trim() === '') {
+        // If still no title, get from first message
+        if (!title || title.trim() === '' || title === 'Nova conversa') {
           try {
             const history: ConversationHistory = await apiClient.get(
               `/api/conversations/sessions/${sessionId}?limit=1`

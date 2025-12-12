@@ -732,19 +732,19 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 setMessages(prev => prev.slice(0, -1));
                 setLoading(false);
                 
-                // Check token limit before redirecting
-                checkTokenLimit().then((hasLimit) => {
-                  if (hasLimit) {
-                    // Use router.push for full navigation
-                    router.push(`/agents/${agent.id}?session=${metadata.session_id}`);
-                    
-                    // Dispatch custom event to notify sidebar about new session
-                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                      detail: { sessionId: metadata.session_id }
-                    }));
-                  } else {
-                    shouldStopProcessing = false;
-                  }
+                // Dispatch custom event to notify sidebar about new session (do this immediately)
+                window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                  detail: { sessionId: metadata.session_id }
+                }));
+                
+                // Redirect immediately without blocking on token check
+                // Token check can happen in background, but don't block redirect
+                router.push(`/agents/${agent.id}?session=${metadata.session_id}`);
+                
+                // Check token limit in background (non-blocking)
+                checkTokenLimit().catch(err => {
+                  console.error('Error checking token limit:', err);
+                  // Don't block redirect even if check fails
                 });
                 
                 return; // Stop processing this chunk completely
@@ -770,6 +770,13 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   if (metadata.type === 'session' && metadata.session_id) {
                     setSessionId(metadata.session_id);
                     sessionMetadataProcessed = true;
+                    
+                    // Dispatch event to ensure session appears in sidebar
+                    // The sidebar component will check if it already exists
+                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                      detail: { sessionId: metadata.session_id }
+                    }));
+                    
                     contentToProcess = chunk.substring(newlineIndex + 1);
                     
                     if (!contentToProcess.trim()) {
@@ -788,6 +795,13 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   if (metadata.type === 'session' && metadata.session_id) {
                     setSessionId(metadata.session_id);
                     sessionMetadataProcessed = true;
+                    
+                    // Dispatch event to ensure session appears in sidebar
+                    // The sidebar component will check if it already exists
+                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                      detail: { sessionId: metadata.session_id }
+                    }));
+                    
                     return; // Skip this chunk entirely
                   }
                 } catch (e) {
