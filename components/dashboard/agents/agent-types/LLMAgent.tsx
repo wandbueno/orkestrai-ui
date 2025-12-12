@@ -1189,7 +1189,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         </Collapsible>
 
         {/* Messages Area - Scrollable content */}
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {loadingHistory ? (
             /* Loading State */
             <div className="flex h-full items-center justify-center px-4">
@@ -1245,12 +1245,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     {msg.role === 'user' ? (
                       <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
                         <div className="text-sm leading-relaxed md:text-base">
-                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                          <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                         </div>
                       </div>
                     ) : (
-                      <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                        <div className="text-sm leading-relaxed md:text-base">
+                      <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                        <div className="text-sm leading-relaxed md:text-base break-words">
                           <MessageBoxChat output={msg.content} />
                         </div>
                       </div>
