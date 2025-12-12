@@ -233,7 +233,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const mounted = useMounted();
-  const { model } = useModel(); // Use model from global context
+  const { model, setModel } = useModel(); // Use model from global context
   const [inputMessage, setInputMessage] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -341,6 +341,22 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 200)}px`;
     }
   };
+
+  // Update model from agent ONLY when agent ID changes (switching to a different agent)
+  // This ensures the dropdown shows the agent's default model when opening a NEW agent
+  // But allows user to override by selecting a different model in the dropdown for the current agent
+  const previousAgentIdRef = useRef<string | undefined>(undefined);
+  
+  useEffect(() => {
+    // Only update model when switching to a DIFFERENT agent
+    // This preserves user's model selection when they change models in the dropdown
+    if (agent?.model && agent?.id && agent.id !== previousAgentIdRef.current) {
+      console.log('🔄 Agent changed - setting model from agent:', agent.model, '(previous agent:', previousAgentIdRef.current, ')');
+      setModel(agent.model);
+      previousAgentIdRef.current = agent.id;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agent?.id]);
 
   // Load session history if sessionId is provided in query params
   useEffect(() => {
@@ -602,15 +618,29 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
     try {
+      // CRITICAL: Always use the model from context (selected in dropdown)
+      // Only fallback to agent's default model if no model is selected in context
+      const selectedModel = (model && model.trim() !== '') ? model : (agent.model || undefined);
+      
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
         session_id: sessionId || undefined,
-        model: model || undefined,
+        // CRITICAL: Always send the selected model from dropdown
+        // This ensures the user's selection is respected
+        model: selectedModel,
         // Include file search stores/files if RAG is enabled and stores are selected
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
+      
+      // Debug: Log the model being sent
+      console.log('📤 Sending message with model:', {
+        selectedModel: selectedModel,
+        modelFromContext: model,
+        agentDefaultModel: agent.model,
+        willSendModel: selectedModel
+      });
 
       
       let fullResponseFromAPI = '';

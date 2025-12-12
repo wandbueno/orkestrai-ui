@@ -129,6 +129,7 @@ export default function ModelSelector() {
               <DropdownMenuItem
                 key={m.id}
                 onClick={() => {
+                  console.log('🎯 User selected model:', m.id, m.name);
                   setModel(m.id);
                   setDropdownOpen(false);
                 }}

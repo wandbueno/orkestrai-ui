@@ -196,7 +196,8 @@ export default function Chat(props: Props) {
   }, []);
 
   // Use model from context (shared with navbar)
-  const { model } = useModel();
+  // CRITICAL: Always get the latest model value from context
+  const { model, setModel, currentModel } = useModel();
   
   // Input States
   const [inputMessage, setInputMessage] = useState<string>('');
@@ -444,6 +445,7 @@ export default function Chat(props: Props) {
 
   // Chat handler with optional text parameter (for voice recognition)
   // Memoized with useCallback to ensure it has access to latest state values
+  // CRITICAL: model and currentModel are in dependencies to ensure we always use the latest selected model
   const handleSendMessageWithText = useCallback(async (textToSend?: string) => {
     const messageText = textToSend || inputMessage;
 
@@ -487,13 +489,29 @@ export default function Chat(props: Props) {
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
     try {
+      // CRITICAL: Get the latest model value - use model from context or currentModel as fallback
+      // This ensures we always use the most recent model selected in the dropdown
+      // model is in useCallback dependencies, so it will always be the latest value
+      const selectedModel = (model && model.trim() !== '') ? model : (currentModel?.id || undefined);
+      
       const requestBody: ChatRequest = {
         message: currentInput,
         // agent_id is optional - backend will use default agent if not provided
         agent_id: undefined,
         session_id: sessionId || undefined,
-        model: model || undefined,
+        // CRITICAL: Always send model if it's selected (don't use undefined)
+        // This ensures the selected model from dropdown is sent to the API
+        model: selectedModel,
       };
+      
+      // Debug: Log the model being sent
+      console.log('📤 Sending message with model:', {
+        modelFromContext: model,
+        currentModelId: currentModel?.id,
+        selectedModel: selectedModel,
+        requestBodyModel: requestBody.model,
+        willSendModel: !!selectedModel
+      });
 
 
       // Accumulated response content from API
@@ -980,7 +998,7 @@ export default function Chat(props: Props) {
         inputRef.current?.focus();
       }, 0);
     }
-  }, [inputMessage, sessionId, model, router]);
+  }, [inputMessage, sessionId, model, currentModel, router]);
 
   // Ref to store the send function to avoid closure issues
   const sendMessageRef = useRef<((text?: string) => Promise<void>) | null>(null);
