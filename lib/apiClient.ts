@@ -365,7 +365,8 @@ class ApiClient {
         buffer += decoder.decode(value, { stream: true });
         
         // Process SSE format: lines starting with "data: "
-        // Split by double newline (\n\n) to get complete SSE messages
+        // SSE messages are separated by \n\n (double newline)
+        // Process line by line to handle chunks immediately
         const lines = buffer.split('\n');
         buffer = lines.pop() || ''; // Keep incomplete line in buffer
         
@@ -375,10 +376,11 @@ class ApiClient {
             // Extract content after "data: " prefix
             const content = trimmedLine.substring(6); // Remove "data: " prefix
             if (content) {
+              // Call onChunk immediately for each chunk (no buffering)
               onChunk(content);
             }
           } else if (trimmedLine === '') {
-            // Empty line (separator), ignore
+            // Empty line (separator between SSE messages), ignore
             continue;
           } else if (trimmedLine.startsWith(':')) {
             // SSE comment, ignore
