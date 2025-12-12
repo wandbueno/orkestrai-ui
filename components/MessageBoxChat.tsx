@@ -8,10 +8,22 @@ export default function MessageBoxChat(props: { output: string }) {
   
   if (!output) return null;
   
+  // Normalize markdown content to ensure proper parsing
+  // Fix common issues with streaming markdown
+  const normalizedOutput = output
+    // Ensure numbered lists have proper line breaks before them
+    .replace(/([^\n])(\d+\.\s)/g, '$1\n$2')
+    // Ensure bold markers are preserved
+    .replace(/\*\*([^*]+)\*\*/g, '**$1**')
+    // Normalize multiple line breaks
+    .replace(/\n{3,}/g, '\n\n')
+    // Ensure proper spacing around headings
+    .replace(/([^\n])(#{1,6}\s)/g, '$1\n\n$2')
+    .trim();
+  
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
-      className="markdown-content"
       components={{
         // Headings - estilo ChatGPT/Gemini
         h1: ({ node, ...props }) => (
@@ -26,19 +38,19 @@ export default function MessageBoxChat(props: { output: string }) {
         h4: ({ node, ...props }) => (
           <h4 className="text-base font-semibold mb-2 mt-3 text-zinc-700 dark:text-zinc-200 first:mt-0" {...props} />
         ),
-        // Paragraphs - melhor espaçamento e quebras de linha
+        // Paragraphs - melhor espaçamento
         p: ({ node, ...props }) => (
-          <p className="mb-4 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
+          <p className="mb-3 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
         ),
         // Lists - melhor estilo
         ul: ({ node, ...props }) => (
-          <ul className="list-disc list-outside mb-4 ml-6 space-y-2 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
+          <ul className="list-disc list-outside mb-4 ml-6 space-y-1.5 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
         ),
         ol: ({ node, ...props }) => (
-          <ol className="list-decimal list-outside mb-4 ml-6 space-y-2 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
+          <ol className="list-decimal list-outside mb-4 ml-6 space-y-1.5 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
         ),
         li: ({ node, ...props }) => (
-          <li className="leading-7" {...props} />
+          <li className="leading-7 mb-1" {...props} />
         ),
         // Code blocks - estilo melhorado
         code: ({ node, inline, className, children, ...props }: any) => {
@@ -97,7 +109,7 @@ export default function MessageBoxChat(props: { output: string }) {
         ),
       }}
     >
-      {output}
+      {normalizedOutput}
     </ReactMarkdown>
   );
 }
