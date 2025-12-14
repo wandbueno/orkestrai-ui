@@ -2,6 +2,166 @@
 
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import React, { useState } from 'react';
+import { HiClipboard, HiCheck } from 'react-icons/hi2';
+
+// Função para detectar linguagem automaticamente baseada no conteúdo
+function detectLanguage(code: string, specifiedLang?: string): string {
+  if (specifiedLang) return specifiedLang;
+  
+  const codeLower = code.trim().toLowerCase();
+  
+  // Padrões para detectar linguagens comuns
+  const patterns: { [key: string]: RegExp[] } = {
+    javascript: [/^import\s+.*from|^const\s+\w+\s*=|^function\s+\w+|^export\s+(default\s+)?(function|const|class)/m],
+    typescript: [/^import\s+.*from|:\s*\w+\s*=|^interface\s+\w+|^type\s+\w+\s*=/m],
+    python: [/^import\s+\w+|^from\s+\w+\s+import|^def\s+\w+|^class\s+\w+.*:|^print\(/m],
+    java: [/^public\s+(class|interface|static)|^import\s+java|^package\s+\w+|^@Override|^this\./m],
+    php: [/^<\?php|^\$[a-zA-Z_]\w*\s*=|^function\s+\w+|^class\s+\w+|^namespace\s+/m],
+    cpp: [/^#include\s*<|^using\s+namespace|^int\s+main\(|^std::/m],
+    c: [/^#include\s*<|^int\s+main\(|^printf\(|^scanf\(/m],
+    go: [/^package\s+\w+|^import\s+\(|^func\s+\w+|^var\s+\w+/m],
+    rust: [/^fn\s+\w+|^let\s+(mut\s+)?\w+|^use\s+\w+|^pub\s+fn/m],
+    sql: [/^SELECT\s+|^INSERT\s+INTO|^UPDATE\s+\w+|^CREATE\s+TABLE|^FROM\s+\w+/m],
+    html: [/^<!DOCTYPE|<html|<head|<body|<div\s+class/m],
+    css: [/^@media|^\.\w+|^#\w+|^@import|^@keyframes/m],
+    json: [/^\s*[\{\[]\s*$|^\s*"[^"]+"\s*:/m],
+    bash: [new RegExp('^#!/bin/|^echo\\s+|^export\\s+\\w+|^if\\s+\\[', 'm')],
+    yaml: [/^---|^[a-zA-Z_]\w*:/m],
+  };
+  
+  for (const [lang, regexes] of Object.entries(patterns)) {
+    if (regexes.some(regex => regex.test(codeLower))) {
+      return lang;
+    }
+  }
+  
+  return 'text';
+}
+
+// Função para melhorar formatação de código que pode ter vindo sem quebras adequadas
+function formatCode(code: string, lang: string): string {
+  // Se já tem quebras de linha adequadas, retorna como está
+  if (code.includes('\n') && code.split('\n').length > 3) {
+    return code;
+  }
+  
+  // Tenta adicionar quebras de linha baseado em padrões comuns
+  let formatted = code;
+  
+  // Padrões para adicionar quebras de linha antes
+  const breakBefore = [
+    /(})([a-zA-Z])/g,  // } seguido de letra
+    /(;)([a-zA-Z])/g,  // ; seguido de letra
+    /(\{)([a-zA-Z])/g, // { seguido de letra (menos comum)
+    /(\))([a-zA-Z])/g, // ) seguido de letra
+    /(class\s+\w+)(\{)/g,  // class Name {
+    /(public|private|protected)\s+(class|interface|static)/g,  // public class
+    /(function\s+\w+)(\()/g,  // function name(
+    /(def\s+\w+)(\()/g,  // def name(
+  ];
+  
+  breakBefore.forEach(pattern => {
+    formatted = formatted.replace(pattern, (match, p1, p2) => {
+      // Não adiciona quebra se já existe espaço ou quebra
+      if (p1.endsWith(' ') || p1.endsWith('\n')) return match;
+      return `${p1}\n${p2}`;
+    });
+  });
+  
+  // Padrões para adicionar quebras de linha depois
+  const breakAfter = [
+    /(\{)([^}])/g,  // { seguido de não-}
+    /(\})([^{])/g,  // } seguido de não-{
+  ];
+  
+  breakAfter.forEach(pattern => {
+    formatted = formatted.replace(pattern, (match, p1, p2) => {
+      if (p2.startsWith(' ') || p2.startsWith('\n')) return match;
+      return `${p1}\n${p2}`;
+    });
+  });
+  
+  return formatted;
+}
+
+// Componente para bloco de código com botão de copiar
+function CodeBlock({ language, children }: { language: string; children: string }) {
+  const [copied, setCopied] = useState(false);
+  
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(children);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+  
+  // Detecta a linguagem automaticamente se não especificada
+  const detectedLang = detectLanguage(children, language);
+  
+  // Formata o código para melhorar legibilidade
+  const formattedCode = formatCode(children, detectedLang);
+  
+  // Detecta o tema atual (dark/light)
+  const isDark = typeof window !== 'undefined' && 
+    (document.documentElement.classList.contains('dark') || 
+     window.matchMedia('(prefers-color-scheme: dark)').matches);
+  
+  const codeStyle = isDark ? vscDarkPlus : vs;
+  
+  return (
+    <div className="relative group my-4 rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50">
+      {/* Header com linguagem e botão copiar */}
+      <div className="flex items-center justify-between px-4 py-2 bg-zinc-100 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-700">
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">
+          {detectedLang}
+        </span>
+        <button
+          onClick={handleCopy}
+          className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded transition-colors"
+          title="Copiar código"
+        >
+          {copied ? (
+            <>
+              <HiCheck className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
+              <span className="text-green-600 dark:text-green-400">Copiado!</span>
+            </>
+          ) : (
+            <>
+              <HiClipboard className="w-3.5 h-3.5" />
+              <span>Copiar</span>
+            </>
+          )}
+        </button>
+      </div>
+      
+      {/* Código com syntax highlighting */}
+      <div className="overflow-x-auto">
+        <SyntaxHighlighter
+          language={detectedLang}
+          style={codeStyle}
+          customStyle={{
+            margin: 0,
+            padding: '1rem',
+            background: 'transparent',
+            fontSize: '0.875rem',
+            lineHeight: '1.6',
+          }}
+          showLineNumbers={false}
+          wrapLines={true}
+          wrapLongLines={true}
+        >
+          {formattedCode}
+        </SyntaxHighlighter>
+      </div>
+    </div>
+  );
+}
 
 export default function MessageBoxChat(props: { output: string }) {
   const { output } = props;
@@ -52,21 +212,56 @@ export default function MessageBoxChat(props: { output: string }) {
         li: ({ node, ...props }) => (
           <li className="leading-7 mb-1" {...props} />
         ),
-        // Code blocks - estilo melhorado
+        // Code blocks - com syntax highlighting e botão copiar
         code: ({ node, inline, className, children, ...props }: any) => {
-          return inline ? (
-            <code className="bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded text-sm font-mono text-pink-600 dark:text-pink-400" {...props}>
-              {children}
-            </code>
-          ) : (
-            <code className="block bg-zinc-100 dark:bg-zinc-900 p-4 rounded-lg overflow-x-auto text-sm font-mono mb-4 text-zinc-800 dark:text-zinc-200 whitespace-pre last:mb-0" {...props}>
-              {children}
-            </code>
-          );
+          const match = /language-(\w+)/.exec(className || '');
+          const language = match ? match[1] : '';
+          const codeString = String(children).replace(/\n$/, '');
+          
+          // Se não é inline, verifica se está dentro de um pre
+          // Se não estiver, força como inline para evitar erro de hidratação
+          const isInsidePre = node?.parent?.tagName === 'pre';
+          
+          if (inline || (!isInsidePre && !match)) {
+            return (
+              <code className="bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded text-sm font-mono text-pink-600 dark:text-pink-400" {...props}>
+                {children}
+              </code>
+            );
+          }
+          
+          // Só renderiza CodeBlock se estiver dentro de um pre
+          return <CodeBlock language={language} children={codeString} />;
         },
-        pre: ({ node, ...props }) => (
-          <pre className="mb-4 last:mb-0" {...props} />
-        ),
+        pre: ({ node, children, ...props }: any) => {
+          // O react-markdown renderiza <pre><code> para blocos de código
+          // Retornamos um <div> wrapper para garantir contexto de bloco válido
+          return <div className="my-4">{children}</div>;
+        },
+        // Ajusta parágrafos para evitar renderizar elementos de bloco dentro de <p>
+        p: ({ node, children, ...props }: any) => {
+          // Verifica se algum filho é um pre ou div (que pode conter CodeBlock)
+          const childrenArray = React.Children.toArray(children);
+          const hasBlockElement = childrenArray.some((child: any) => {
+            if (!child || typeof child !== 'object') return false;
+            // Verifica se é um pre ou div
+            if (child.type === 'pre' || child.type === 'div') return true;
+            // Verifica se tem className que indica CodeBlock
+            if (child.props && child.props.className && 
+                typeof child.props.className === 'string' && 
+                child.props.className.includes('relative group')) {
+              return true;
+            }
+            return false;
+          });
+          
+          // Se tem elemento de bloco, renderiza como div em vez de p
+          if (hasBlockElement) {
+            return <div className="mb-3 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props}>{children}</div>;
+          }
+          
+          return <p className="mb-3 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props}>{children}</p>;
+        },
         // Blockquotes - estilo elegante
         blockquote: ({ node, ...props }) => (
           <blockquote className="border-l-4 border-blue-500 dark:border-blue-400 pl-4 italic my-4 text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 py-2 rounded-r last:mb-0" {...props} />

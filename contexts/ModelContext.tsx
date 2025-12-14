@@ -21,9 +21,25 @@ interface ModelContextType {
 const ModelContext = createContext<ModelContextType | undefined>(undefined);
 
 export function ModelProvider({ children }: { children: React.ReactNode }) {
-  const [model, setModel] = useState<string>('');
+  // Load model from localStorage on mount, fallback to empty string
+  const [model, setModelState] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('selectedModel');
+      return saved || '';
+    }
+    return '';
+  });
   const [models, setModels] = useState<ModelOption[]>([]);
   const [loadingModels, setLoadingModels] = useState<boolean>(false);
+
+  // Wrapper for setModel that also persists to localStorage
+  const setModel = useCallback((newModel: string) => {
+    setModelState(newModel);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('selectedModel', newModel);
+      console.log('💾 Model saved to localStorage:', newModel);
+    }
+  }, []);
 
   // Helper function to format model name
   const formatModelName = (modelId: string): string => {
@@ -70,25 +86,58 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
           });
         });
         
+        // Sort by provider order: OpenAI first, then Google, then others
+        // This ensures the order matches what the backend returns
+        const providerOrder: Record<string, number> = {
+          'OpenAI': 0,
+          'Google': 1,
+          'Anthropic': 2,
+          'Meta': 3,
+          'Mistral': 4,
+          'AI': 5,
+        };
+        
         modelList.sort((a, b) => {
-          if (a.provider !== b.provider) {
-            return a.provider.localeCompare(b.provider);
+          const orderA = providerOrder[a.provider] ?? 99;
+          const orderB = providerOrder[b.provider] ?? 99;
+          if (orderA !== orderB) {
+            return orderA - orderB;
           }
           return a.name.localeCompare(b.name);
         });
         
         setModels(modelList);
         
-        if (!model && modelList.length > 0) {
-          setModel(modelList[0].id);
-        }
+        // Only set default model if no model is currently selected
+        // This preserves user's selection from localStorage
+        setModelState(currentModel => {
+          if (!currentModel && modelList.length > 0) {
+            const savedModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
+            if (savedModel && modelList.find(m => m.id === savedModel)) {
+              // Use saved model if it's still available
+              console.log('🔄 Restored saved model from localStorage:', savedModel);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('selectedModel', savedModel);
+              }
+              return savedModel;
+            } else {
+              // Use first available model as default
+              console.log('🔄 Set default model:', modelList[0].id);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('selectedModel', modelList[0].id);
+              }
+              return modelList[0].id;
+            }
+          }
+          return currentModel;
+        });
       }
     } catch (error) {
       console.error('Error loading models:', error);
     } finally {
       setLoadingModels(false);
     }
-  }, [model]);
+  }, []);
 
   // Load models on mount
   useEffect(() => {

@@ -233,7 +233,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const mounted = useMounted();
-  const { model, setModel } = useModel(); // Use model from global context
+  const { model, setModel, models } = useModel(); // Use model from global context
   const [inputMessage, setInputMessage] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -618,15 +618,40 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
     try {
-      // CRITICAL: Always use the model from context (selected in dropdown)
-      // Only fallback to agent's default model if no model is selected in context
-      const selectedModel = (model && model.trim() !== '') ? model : (agent.model || undefined);
+      // CRITICAL: Read localStorage FIRST as the primary source of truth
+      // This is the most reliable way to get the user's selected model
+      const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
+      
+      // CRITICAL: Priority order for model selection:
+      // 1. localStorage (most reliable - persisted user selection)
+      // 2. model from context
+      // 3. agent's default model
+      // 4. first available model
+      // 5. hardcoded default
+      let selectedModel: string;
+      
+      if (localStorageModel && localStorageModel.trim() !== '') {
+        selectedModel = localStorageModel;
+        console.log('📦 LLMAgent: Using model from localStorage:', selectedModel);
+      } else if (model && model.trim() !== '') {
+        selectedModel = model;
+        console.log('📦 LLMAgent: Using model from context:', selectedModel);
+      } else if (agent.model) {
+        selectedModel = agent.model;
+        console.log('📦 LLMAgent: Using agent default model:', selectedModel);
+      } else if (models && models.length > 0) {
+        selectedModel = models[0].id;
+        console.log('📦 LLMAgent: Using first available model:', selectedModel);
+      } else {
+        selectedModel = 'openai/gpt-4o';
+        console.log('📦 LLMAgent: Using hardcoded default:', selectedModel);
+      }
       
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
         session_id: sessionId || undefined,
-        // CRITICAL: Always send the selected model from dropdown
+        // CRITICAL: Always send the selected model - guaranteed to be a valid string, never undefined
         // This ensures the user's selection is respected
         model: selectedModel,
         // Include file search stores/files if RAG is enabled and stores are selected

@@ -197,7 +197,29 @@ export default function Chat(props: Props) {
 
   // Use model from context (shared with navbar)
   // CRITICAL: Always get the latest model value from context
-  const { model, setModel, currentModel } = useModel();
+  const { model, setModel, currentModel, models } = useModel();
+  
+  // CRITICAL: Use a ref to always have the latest model value
+  // This avoids stale closure issues in useCallback
+  const modelRef = useRef(model);
+  const currentModelRef = useRef(currentModel);
+  const modelsRef = useRef(models);
+  
+  // Keep refs updated with latest values
+  useEffect(() => {
+    modelRef.current = model;
+    currentModelRef.current = currentModel;
+    modelsRef.current = models;
+    
+    console.log('🔍 AI-Chat Model State Changed:', {
+      modelFromContext: model,
+      modelEmpty: !model || model.trim() === '',
+      currentModelId: currentModel?.id,
+      currentModelName: currentModel?.name,
+      modelsCount: models?.length || 0,
+      allModelIds: models?.map(m => m.id) || [],
+    });
+  }, [model, currentModel, models]);
   
   // Input States
   const [inputMessage, setInputMessage] = useState<string>('');
@@ -489,25 +511,66 @@ export default function Chat(props: Props) {
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
     try {
-      // CRITICAL: Get the latest model value - use model from context or currentModel as fallback
-      // This ensures we always use the most recent model selected in the dropdown
-      // model is in useCallback dependencies, so it will always be the latest value
-      const selectedModel = (model && model.trim() !== '') ? model : (currentModel?.id || undefined);
+      // CRITICAL: Read localStorage FIRST as the primary source of truth
+      // This is the most reliable way to get the user's selected model
+      // because localStorage is updated immediately when user selects a model
+      const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
+      
+      // Also get refs as fallback
+      const latestModel = modelRef.current;
+      const latestCurrentModel = currentModelRef.current;
+      const latestModels = modelsRef.current;
+      
+      // CRITICAL: Priority order for model selection:
+      // 1. localStorage (most reliable - persisted user selection)
+      // 2. model ref (current context value)
+      // 3. currentModel.id from context
+      // 4. first available model
+      // 5. hardcoded default
+      let selectedModel: string;
+      
+      if (localStorageModel && localStorageModel.trim() !== '') {
+        // PRIMARY: Use localStorage (most reliable source of user selection)
+        selectedModel = localStorageModel;
+        console.log('📦 Using model from localStorage:', selectedModel);
+      } else if (latestModel && latestModel.trim() !== '') {
+        // Fallback to model ref
+        selectedModel = latestModel;
+        console.log('📦 Using model from ref:', selectedModel);
+      } else if (latestCurrentModel?.id) {
+        // Fallback to currentModel from context
+        selectedModel = latestCurrentModel.id;
+        console.log('📦 Using model from currentModel:', selectedModel);
+      } else if (latestModels && latestModels.length > 0) {
+        // Fallback to first available model
+        selectedModel = latestModels[0].id;
+        console.log('📦 Using first available model:', selectedModel);
+      } else {
+        // Final fallback to default - now using OpenAI as primary
+        selectedModel = 'openai/gpt-4o';
+        console.log('📦 Using hardcoded default:', selectedModel);
+      }
       
       const requestBody: ChatRequest = {
         message: currentInput,
         // agent_id is optional - backend will use default agent if not provided
         agent_id: undefined,
         session_id: sessionId || undefined,
-        // CRITICAL: Always send model if it's selected (don't use undefined)
+        // CRITICAL: Always send model - guaranteed to be a valid string, never undefined
         // This ensures the selected model from dropdown is sent to the API
         model: selectedModel,
       };
       
-      // Debug: Log the model being sent
+      // Debug: Log the model being sent with detailed information
       console.log('📤 Sending message with model:', {
+        modelFromRef: latestModel,
+        modelFromLocalStorage: localStorageModel,
         modelFromContext: model,
-        currentModelId: currentModel?.id,
+        modelFromContextEmpty: !model || model.trim() === '',
+        currentModelId: latestCurrentModel?.id,
+        currentModelName: latestCurrentModel?.name,
+        modelsCount: latestModels?.length || 0,
+        firstModelId: latestModels && latestModels.length > 0 ? latestModels[0].id : 'N/A',
         selectedModel: selectedModel,
         requestBodyModel: requestBody.model,
         willSendModel: !!selectedModel
@@ -998,7 +1061,7 @@ export default function Chat(props: Props) {
         inputRef.current?.focus();
       }, 0);
     }
-  }, [inputMessage, sessionId, model, currentModel, router]);
+  }, [inputMessage, sessionId, model, currentModel, models, router]);
 
   // Ref to store the send function to avoid closure issues
   const sendMessageRef = useRef<((text?: string) => Promise<void>) | null>(null);

@@ -4,7 +4,8 @@ import {
   HiOutlineChatBubbleLeftRight,
   HiPencilSquare,
   HiBookOpen,
-  HiFolder
+  HiFolder,
+  HiSparkles
 } from 'react-icons/hi2';
 
 export const routes: IRoute[] = [
@@ -29,6 +30,14 @@ export const routes: IRoute[] = [
     path: '/files',
     icon: (
       <HiFolder className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Agentes',
+    path: '/agents',
+    icon: (
+      <HiSparkles className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },

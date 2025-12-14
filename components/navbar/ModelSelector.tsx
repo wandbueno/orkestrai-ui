@@ -130,7 +130,9 @@ export default function ModelSelector() {
                 key={m.id}
                 onClick={() => {
                   console.log('🎯 User selected model:', m.id, m.name);
+                  console.log('🎯 Current model before update:', model);
                   setModel(m.id);
+                  console.log('🎯 Model updated to:', m.id);
                   setDropdownOpen(false);
                 }}
                 className={`group cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:bg-zinc-100 dark:focus:bg-zinc-800 ${

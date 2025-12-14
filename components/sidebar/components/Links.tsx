@@ -371,8 +371,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
           // Capitalize first letter
           const title = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
           
+          // CRITICAL: Use session_id (UUID) instead of id (numeric database ID)
+          // The session_id is the UUID used in URLs and should be used throughout the frontend
           return {
-            id: session.id,
+            id: session.session_id,  // Use UUID, not numeric ID
             title: title.length > 40 ? title.substring(0, 40) + '...' : title,
             lastActivity: session.last_activity,
             dateLabel: getDateLabel(session.last_activity),
