@@ -198,10 +198,6 @@ export default function MessageBoxChat(props: { output: string }) {
         h4: ({ node, ...props }) => (
           <h4 className="text-base font-semibold mb-2 mt-3 text-zinc-700 dark:text-zinc-200 first:mt-0" {...props} />
         ),
-        // Paragraphs - melhor espaçamento
-        p: ({ node, ...props }) => (
-          <p className="mb-3 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
-        ),
         // Lists - melhor estilo
         ul: ({ node, ...props }) => (
           <ul className="list-disc list-outside mb-4 ml-6 space-y-1.5 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props} />
