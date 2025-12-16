@@ -72,6 +72,7 @@ interface Agent {
 }
 
 interface Message {
+  id: string; // Unique ID for stable React keys
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
@@ -390,7 +391,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       );
 
       // Convert history messages to Message format
-      const loadedMessages: Message[] = history.messages.map((msg) => ({
+      const loadedMessages: Message[] = history.messages.map((msg, idx) => ({
+        id: `msg-${msg.timestamp || Date.now()}-${idx}-${Math.random().toString(36).substr(2, 9)}`,
         role: msg.role as 'user' | 'assistant',
         content: msg.content,
         timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
@@ -587,6 +589,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     }
 
     const userMessage: Message = {
+      id: `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       role: 'user',
       content: messageText,
       timestamp: new Date(),
@@ -611,6 +614,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     }, 100);
 
     const placeholderAssistantMessage: Message = {
+      id: `assistant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       role: 'assistant',
       content: '',
       timestamp: new Date(),
@@ -670,42 +674,37 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       
       let fullResponseFromAPI = '';
       let displayedContent = '';
-      let pendingContent = '';
       let isDisplaying = true;
-      let displayInterval: NodeJS.Timeout | null = null;
-      let lastUpdateTime = Date.now();
+      let updateScheduled = false;
       
-      const displayContent = () => {
-        if (pendingContent.length > 0) {
-          displayedContent += pendingContent;
-          pendingContent = '';
-          lastUpdateTime = Date.now();
-          
-          setMessages(prev => {
-            const newMessages = [...prev];
-            for (let i = newMessages.length - 1; i >= 0; i--) {
-              if (newMessages[i].role === 'assistant') {
-                newMessages[i] = {
-                  ...newMessages[i],
-                  content: displayedContent,
-                };
-                break;
-              }
+      // Function to update messages immediately
+      const updateMessageContent = (content: string) => {
+        setMessages(prev => {
+          const newMessages = [...prev];
+          for (let i = newMessages.length - 1; i >= 0; i--) {
+            if (newMessages[i].role === 'assistant') {
+              newMessages[i] = {
+                ...newMessages[i],
+                content: content,
+              };
+              break;
             }
-            return newMessages;
-          });
-        }
-        
-        if (pendingContent.length === 0 && !isDisplaying) {
-          if (displayInterval) {
-            clearInterval(displayInterval);
-            displayInterval = null;
           }
-        }
+          return newMessages;
+        });
       };
       
-      // Use faster interval (10ms) for smoother streaming
-      displayInterval = setInterval(displayContent, 10);
+      // Throttled update using requestAnimationFrame for smooth rendering
+      const scheduleUpdate = (content: string) => {
+        displayedContent = content;
+        if (!updateScheduled) {
+          updateScheduled = true;
+          requestAnimationFrame(() => {
+            updateMessageContent(displayedContent);
+            updateScheduled = false;
+          });
+        }
+      };
       
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
@@ -771,9 +770,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               
               // Remove placeholder message and stop
               setMessages(prev => prev.slice(0, -1));
-              if (displayInterval) {
-                clearInterval(displayInterval);
-              }
               setLoading(false);
               return;
             }
@@ -786,9 +782,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             return;
           }
           
-          // Add content to response and display buffer
+          // Add content to response and display immediately
           fullResponseFromAPI += chunk;
-          pendingContent += chunk;
+          displayedContent = fullResponseFromAPI;
+          
+          // Schedule immediate update (throttled by requestAnimationFrame)
+          scheduleUpdate(displayedContent);
           
         },
         true,
@@ -802,30 +801,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       isDisplaying = false;
       
       
-      // Wait for all pending content to be displayed
-      const waitForDisplay = setInterval(() => {
-        if (pendingContent.length === 0 && Date.now() - lastUpdateTime > 100) {
-          clearInterval(waitForDisplay);
-          if (displayInterval) {
-            clearInterval(displayInterval);
-          }
-          
-          // Final update with complete response
-          setMessages(prev => {
-            const newMessages = [...prev];
-            for (let i = newMessages.length - 1; i >= 0; i--) {
-              if (newMessages[i].role === 'assistant') {
-                newMessages[i] = {
-                  ...newMessages[i],
-                  content: fullResponseFromAPI,
-                };
-                break;
-              }
-            }
-            return newMessages;
-          });
-        }
-      }, 50);
+      // Final update with complete response (ensure all content is displayed)
+      requestAnimationFrame(() => {
+        updateMessageContent(fullResponseFromAPI);
+      });
 
     } catch (error: any) {
       // Check if it's a token limit error
@@ -1292,7 +1271,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               <div className="mx-auto max-w-4xl space-y-6">
                 {messages.map((msg, idx) => (
                   <div
-                    key={idx}
+                    key={msg.id}
                     className={`flex ${
                       msg.role === 'user' ? 'justify-end' : 'justify-start'
                     }`}
@@ -1305,8 +1284,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       </div>
                     ) : (
                       <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                        <div className="text-sm leading-relaxed md:text-base break-words">
-                          <MessageBoxChat output={msg.content} />
+                        <div className="text-sm leading-relaxed md:text-base break-words" key={`wrapper-${msg.id}-${msg.content.length}`}>
+                          <MessageBoxChat 
+                            key={`${msg.id}-${msg.content.length}`} 
+                            output={msg.content} 
+                            isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                          />
                         </div>
                       </div>
                     )}

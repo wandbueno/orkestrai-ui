@@ -39,6 +39,7 @@ interface Props {
 }
 
 interface Message {
+  id: string; // Unique ID for stable React keys
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
@@ -430,7 +431,8 @@ export default function Chat(props: Props) {
       );
 
       // Convert history messages to Message format
-      const loadedMessages: Message[] = history.messages.map((msg) => ({
+      const loadedMessages: Message[] = history.messages.map((msg, idx) => ({
+        id: `msg-${msg.timestamp || Date.now()}-${idx}-${Math.random().toString(36).substr(2, 9)}`,
         role: msg.role,
         content: msg.content,
         timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
@@ -482,6 +484,7 @@ export default function Chat(props: Props) {
     }
 
     const userMessage: Message = {
+      id: `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       role: 'user',
       content: messageText,
       timestamp: new Date(),
@@ -502,8 +505,9 @@ export default function Chat(props: Props) {
     }
 
     // Add a placeholder message for the assistant that will be updated with streaming chunks
-    const assistantMessageId = Date.now();
+    const assistantMessageId = `assistant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const placeholderAssistantMessage: Message = {
+      id: assistantMessageId,
       role: 'assistant',
       content: '',
       timestamp: new Date(),
@@ -579,60 +583,43 @@ export default function Chat(props: Props) {
 
       // Accumulated response content from API
       let fullResponseFromAPI = '';
-
-      // Currently displayed content (word by word)
       let displayedContent = '';
-
-      // Buffer to store words to be displayed
-      let wordBuffer: string[] = [];
-
-      // Flag to control word-by-word display
       let isDisplaying = true;
-
-      // Interval for word-by-word display
-      let displayInterval: NodeJS.Timeout | null = null;
+      let updateScheduled = false;
       
       // Pattern to match session metadata JSON (defined early to avoid hoisting issues)
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
       // Pattern to match error JSON (especially token_limit errors)
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
 
-      // Function to display words progressively
-      const displayNextWord = () => {
-        if (wordBuffer.length > 0) {
-          const nextWord = wordBuffer.shift();
-          if (nextWord !== undefined) {
-            displayedContent += nextWord;
-
-
-            // Update UI with current displayed content
-            setMessages(prev => {
-              const newMessages = [...prev];
-              for (let i = newMessages.length - 1; i >= 0; i--) {
-                if (newMessages[i].role === 'assistant') {
-                  newMessages[i] = {
-                    ...newMessages[i],
-                    content: displayedContent,
-                  };
-                  break;
-                }
-              }
-              return newMessages;
-            });
+      // Function to update messages immediately
+      const updateMessageContent = (content: string) => {
+        setMessages(prev => {
+          const newMessages = [...prev];
+          for (let i = newMessages.length - 1; i >= 0; i--) {
+            if (newMessages[i].role === 'assistant') {
+              newMessages[i] = {
+                ...newMessages[i],
+                content: content,
+              };
+              break;
+            }
           }
-        }
-
-        // If no more words and streaming is complete, clear interval
-        if (wordBuffer.length === 0 && !isDisplaying) {
-          if (displayInterval) {
-            clearInterval(displayInterval);
-            displayInterval = null;
-          }
+          return newMessages;
+        });
+      };
+      
+      // Throttled update using requestAnimationFrame for smooth rendering
+      const scheduleUpdate = (content: string) => {
+        displayedContent = content;
+        if (!updateScheduled) {
+          updateScheduled = true;
+          requestAnimationFrame(() => {
+            updateMessageContent(displayedContent);
+            updateScheduled = false;
+          });
         }
       };
-
-      // Start word-by-word display interval (30ms = ~33 words per second, feels natural)
-      displayInterval = setInterval(displayNextWord, 30);
 
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
@@ -679,11 +666,6 @@ export default function Chat(props: Props) {
                 if (errorData && errorData.type === 'error' && errorData.code === 'token_limit') {
                   // Token limit error - show toast and stop processing
                   shouldStopProcessing = true;
-                  if (displayInterval) {
-                    clearInterval(displayInterval);
-                    displayInterval = null;
-                  }
-                  wordBuffer = [];
                   displayedContent = '';
                   isDisplaying = false;
                   setMessages(prev => prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1));
@@ -860,11 +842,6 @@ export default function Chat(props: Props) {
                   if (errorData.code === 'token_limit') {
                     // Stop processing immediately
                     shouldStopProcessing = true;
-                    if (displayInterval) {
-                      clearInterval(displayInterval);
-                      displayInterval = null;
-                    }
-                    wordBuffer = [];
                     displayedContent = '';
                     isDisplaying = false;
                     
@@ -887,11 +864,6 @@ export default function Chat(props: Props) {
                   } else {
                     // Handle other errors
                     shouldStopProcessing = true;
-                    if (displayInterval) {
-                      clearInterval(displayInterval);
-                      displayInterval = null;
-                    }
-                    wordBuffer = [];
                     displayedContent = '';
                     isDisplaying = false;
                     
@@ -925,11 +897,6 @@ export default function Chat(props: Props) {
                 if (errorData.code === 'token_limit') {
                   // Stop processing immediately
                   shouldStopProcessing = true;
-                  if (displayInterval) {
-                    clearInterval(displayInterval);
-                    displayInterval = null;
-                  }
-                  wordBuffer = [];
                   displayedContent = '';
                   isDisplaying = false;
                   
@@ -951,11 +918,6 @@ export default function Chat(props: Props) {
                 } else {
                   // Handle other errors
                   shouldStopProcessing = true;
-                  if (displayInterval) {
-                    clearInterval(displayInterval);
-                    displayInterval = null;
-                  }
-                  wordBuffer = [];
                   displayedContent = '';
                   isDisplaying = false;
                   
@@ -978,12 +940,12 @@ export default function Chat(props: Props) {
           }
 
           // Accumulate the full response from API
+          // Add content to response and display immediately
           fullResponseFromAPI += contentToProcess;
-
-          // Extract words from chunk and add to buffer
-          // Split by spaces but keep each word with its trailing space/newline
-          const words = contentToProcess.match(/\S+\s*/g) || [];
-          wordBuffer.push(...words);
+          displayedContent = fullResponseFromAPI;
+          
+          // Schedule immediate update (throttled by requestAnimationFrame)
+          scheduleUpdate(displayedContent);
 
         },
         true,
@@ -997,33 +959,10 @@ export default function Chat(props: Props) {
       // Mark streaming as complete
       isDisplaying = false;
 
-
-      // Wait for all words to be displayed
-      const waitForDisplay = setInterval(() => {
-
-        if (wordBuffer.length === 0) {
-          clearInterval(waitForDisplay);
-          if (displayInterval) {
-            clearInterval(displayInterval);
-          }
-
-          // Ensure final content matches full response
-          setMessages(prev => {
-            const newMessages = [...prev];
-            for (let i = newMessages.length - 1; i >= 0; i--) {
-              if (newMessages[i].role === 'assistant') {
-                newMessages[i] = {
-                  ...newMessages[i],
-                  content: fullResponseFromAPI,
-                };
-                break;
-              }
-            }
-            return newMessages;
-          });
-
-        }
-      }, 100);
+      // Final update with complete response (ensure all content is displayed)
+      requestAnimationFrame(() => {
+        updateMessageContent(fullResponseFromAPI);
+      });
 
       // Session ID is now received from the first streaming chunk
       // No need to fetch it after streaming completes
@@ -1658,7 +1597,7 @@ export default function Chat(props: Props) {
               <div className="mx-auto max-w-4xl space-y-6">
                 {messages.map((msg, idx) => (
                   <div
-                    key={idx}
+                    key={msg.id}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'
                       }`}
                   >
@@ -1672,8 +1611,12 @@ export default function Chat(props: Props) {
                     ) : (
                       /* Assistant Message - Full width */
                       <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                        <div className="text-sm leading-relaxed md:text-base">
-                          <MessageBoxChat output={msg.content} />
+                        <div className="text-sm leading-relaxed md:text-base" key={`wrapper-${msg.id}-${msg.content.length}`}>
+                          <MessageBoxChat 
+                            key={`${msg.id}-${msg.content.length}`} 
+                            output={msg.content} 
+                            isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                          />
                         </div>
                       </div>
                     )}

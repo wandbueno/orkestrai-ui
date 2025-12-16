@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { HiClipboard, HiCheck } from 'react-icons/hi2';
 
 // Função para detectar linguagem automaticamente baseada no conteúdo
@@ -163,27 +163,69 @@ function CodeBlock({ language, children }: { language: string; children: string 
   );
 }
 
-export default function MessageBoxChat(props: { output: string }) {
-  const { output } = props;
-  
-  if (!output) return null;
-  
-  // Normalize markdown content to ensure proper parsing
-  // Fix common issues with streaming markdown
-  const normalizedOutput = output
+// Internal component that renders ReactMarkdown
+function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content: string; renderKey: number; isStreaming?: boolean }) {
+  // Memoize normalized content para evitar re-processamento desnecessário
+  const normalizedContent = useMemo(() => {
+    let normalized = content;
+    
+    // Fix code blocks that might be incomplete during streaming
+    // Regex mais robusto que lida com blocos de código incompletos
+    const codeBlockStartPattern = /```(\w*)\n?/g;
+    const codeBlockEndPattern = /```/g;
+    
+    // Contar blocos de código abertos e fechados
+    const openMatches = normalized.match(codeBlockStartPattern) || [];
+    const closeMatches = normalized.match(codeBlockEndPattern) || [];
+    
+    // Se número de aberturas é maior que fechamentos, temos bloco incompleto
+    const hasUnclosedCodeBlock = openMatches.length > closeMatches.length / 2;
+    
+    // Se está em streaming e tem bloco incompleto, adicionar fechamento temporário
+    if (isStreaming && hasUnclosedCodeBlock) {
+      // Encontrar o último bloco de código aberto sem fechamento
+      const lastOpenIndex = normalized.lastIndexOf('```');
+      const contentAfterLastOpen = normalized.slice(lastOpenIndex);
+      
+      // Verificar se o último ``` é uma abertura (seguido de nome de linguagem ou quebra de linha)
+      if (contentAfterLastOpen.match(/^```\w*\n/) || contentAfterLastOpen.match(/^```\w*$/)) {
+        // É uma abertura sem fechamento - adicionar fechamento
+        normalized = normalized + '\n```';
+      }
+    }
+    
     // Ensure numbered lists have proper line breaks before them
-    .replace(/([^\n])(\d+\.\s)/g, '$1\n$2')
+    normalized = normalized.replace(/([^\n])(\d+\.\s)/g, '$1\n$2');
+    
     // Ensure bold markers are preserved
-    .replace(/\*\*([^*]+)\*\*/g, '**$1**')
+    normalized = normalized.replace(/\*\*([^*]+)\*\*/g, '**$1**');
+    
     // Normalize multiple line breaks
-    .replace(/\n{3,}/g, '\n\n')
+    normalized = normalized.replace(/\n{3,}/g, '\n\n');
+    
     // Ensure proper spacing around headings
-    .replace(/([^\n])(#{1,6}\s)/g, '$1\n\n$2')
-    .trim();
+    normalized = normalized.replace(/([^\n])(#{1,6}\s)/g, '$1\n\n$2');
+    
+    // Trim apenas se não está em streaming
+    return isStreaming ? normalized : normalized.trim();
+  }, [content, isStreaming]);
+  
+  // Create a content-based hash for the key to force re-mount when content changes significantly
+  const contentHash = useMemo(() => {
+    return normalizedContent.slice(-200).split('').reduce((acc, char, idx) => {
+      return ((acc << 5) - acc) + char.charCodeAt(0) + idx;
+    }, normalizedContent.length);
+  }, [normalizedContent]);
+  
+  // Key única que força re-montagem do ReactMarkdown
+  // Quando isStreaming muda para false, o renderKey muda e força re-montagem
+  const markdownKey = `markdown-${renderKey}-${isStreaming ? 'streaming' : 'complete'}-${normalizedContent.length}`;
   
   return (
     <ReactMarkdown
+      key={markdownKey}
       remarkPlugins={[remarkGfm]}
+      rehypePlugins={[]}
       components={{
         // Headings - estilo ChatGPT/Gemini
         h1: ({ node, ...props }) => (
@@ -300,7 +342,108 @@ export default function MessageBoxChat(props: { output: string }) {
         ),
       }}
     >
-      {normalizedOutput}
+      {normalizedContent}
     </ReactMarkdown>
+  );
+}
+
+interface MessageBoxChatProps {
+  output: string;
+  isStreaming?: boolean; // Indica se o conteúdo ainda está sendo recebido via streaming
+}
+
+export default function MessageBoxChat(props: MessageBoxChatProps) {
+  const { output, isStreaming = false } = props;
+  
+  // Estado para forçar re-montagem completa do ReactMarkdown
+  const [forceRemount, setForceRemount] = useState(0);
+  
+  // Referências para rastrear estado anterior
+  const prevOutputRef = useRef<string>('');
+  const prevStreamingRef = useRef<boolean>(false);
+  const stableTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastContentUpdateRef = useRef<number>(Date.now());
+  
+  // Detectar quando o streaming termina ou conteúdo fica estável
+  useEffect(() => {
+    const outputChanged = output !== prevOutputRef.current;
+    const streamingChanged = isStreaming !== prevStreamingRef.current;
+    
+    // Atualizar referências
+    prevOutputRef.current = output;
+    prevStreamingRef.current = isStreaming;
+    
+    // Limpar timeout pendente
+    if (stableTimeoutRef.current) {
+      clearTimeout(stableTimeoutRef.current);
+      stableTimeoutRef.current = null;
+    }
+    
+    // Atualizar timestamp de última mudança
+    if (outputChanged) {
+      lastContentUpdateRef.current = Date.now();
+    }
+    
+    // CASO 1: Streaming acabou de terminar -> força re-montagem imediata
+    if (streamingChanged && !isStreaming && output.length > 0) {
+      // Força re-montagem completa para garantir formatação correta
+      setForceRemount(prev => prev + 1);
+      return;
+    }
+    
+    // CASO 2: Durante streaming, agendar verificação de estabilidade
+    if (isStreaming) {
+      // Verificar a cada 300ms se o conteúdo parou de chegar
+      stableTimeoutRef.current = setTimeout(() => {
+        const timeSinceLastUpdate = Date.now() - lastContentUpdateRef.current;
+        // Se passou mais de 300ms sem atualização, força re-render
+        if (timeSinceLastUpdate >= 300) {
+          setForceRemount(prev => prev + 1);
+        }
+      }, 350);
+    }
+    
+    // CASO 3: Conteúdo mudou enquanto NÃO está em streaming (ex: carregou histórico)
+    if (outputChanged && !isStreaming) {
+      setForceRemount(prev => prev + 1);
+    }
+    
+    return () => {
+      if (stableTimeoutRef.current) {
+        clearTimeout(stableTimeoutRef.current);
+      }
+    };
+  }, [output, isStreaming]);
+  
+  // Efeito adicional para garantir re-montagem após streaming terminar
+  useEffect(() => {
+    if (!isStreaming && output.length > 0) {
+      // Pequeno delay para garantir que o último chunk foi processado
+      const finalTimeout = setTimeout(() => {
+        setForceRemount(prev => prev + 1);
+      }, 100);
+      
+      return () => clearTimeout(finalTimeout);
+    }
+  }, [isStreaming]);
+  
+  if (!output) return null;
+  
+  // Key única que força re-montagem completa do ReactMarkdown
+  // Combina: forceRemount (para controle manual) + tamanho do conteúdo + hash do final
+  const contentHash = output.slice(-100).split('').reduce((acc, char, idx) => {
+    return ((acc << 5) - acc) + char.charCodeAt(0);
+  }, 0);
+  
+  const renderKey = `msg-${forceRemount}-${output.length}-${Math.abs(contentHash)}`;
+  
+  return (
+    <div key={renderKey}>
+      <MarkdownRenderer 
+        content={output} 
+        renderKey={forceRemount} 
+        isStreaming={isStreaming}
+      />
+    </div>
   );
 }

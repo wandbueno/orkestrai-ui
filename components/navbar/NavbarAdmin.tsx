@@ -4,8 +4,8 @@
 import AdminNavbarLinks from './NavbarLinksAdmin';
 import NavLink from '@/components/link/NavLink';
 import { usePathname } from 'next/navigation';
-import { useContext } from 'react';
-import { OpenContext } from '@/contexts/layout';
+import { useContext, useState, useEffect } from 'react';
+import { OpenContext, SidebarCollapsedContext } from '@/contexts/layout';
 import { HiOutlineBars3 } from 'react-icons/hi2';
 import { Button } from '@/components/ui/button';
 import ModelSelector from './ModelSelector';
@@ -73,10 +73,77 @@ export default function AdminNavbar(props: {
   const { brandText } = props;
   const openContext = useContext(OpenContext);
   const { open, setOpen } = openContext || { open: false, setOpen: () => {} };
+  
+  // Sidebar context for dynamic width adjustment
+  const sidebarContext = useContext(SidebarCollapsedContext);
+  
+  // Get isCollapsed from context, with localStorage fallback
+  // Initialize with false for SSR, update after mount
+  const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
+  
+  // Listen for localStorage changes (when sidebar is toggled)
+  useEffect(() => {
+    // Read initial value from localStorage after mount
+    const saved = localStorage.getItem('sidebar_collapsed');
+    setLocalIsCollapsed(saved === 'true');
+    
+    const handleStorageChange = () => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    };
+    
+    const handleSidebarToggle = () => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      setLocalIsCollapsed(saved === 'true');
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('sidebarToggle', handleSidebarToggle);
+    
+    // Poll localStorage every 100ms as a fallback
+    const interval = setInterval(() => {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      const newValue = saved === 'true';
+      setLocalIsCollapsed(prev => prev !== newValue ? newValue : prev);
+    }, 100);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('sidebarToggle', handleSidebarToggle);
+      clearInterval(interval);
+    };
+  }, []);
+  
+  // Use context value if available, otherwise use local state
+  const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
+  
+  // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
+  // Initialize with false for SSR, update after mount
+  const [isXlScreen, setIsXlScreen] = useState(false);
+  
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsXlScreen(window.innerWidth >= 1280);
+    };
+    
+    // Check initial size after mount
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
+  
+  // Calculate navbar position and width based on sidebar state
+  // Sidebar: collapsed = 64px, expanded = 300px
+  // Add spacing: collapsed = 64px + 34px = 98px, expanded = 300px + 38px = 338px
+  const navbarStyle = isXlScreen ? {
+    left: isCollapsed ? '98px' : '338px',
+    right: '18px'
+  } : {};
 
   return (
     <nav
-      className={`fixed right-3 top-3 z-[0] flex w-[calc(100vw_-_24px)] max-w-[calc(100vw_-_24px)] flex-row items-center justify-between rounded-lg bg-white/30 py-2.5 backdrop-blur-xl transition-all dark:bg-transparent md:right-[30px] md:top-4 md:w-[calc(100vw_-_8%)] md:max-w-none md:p-2 lg:w-[calc(100vw_-_6%)] xl:top-[20px] xl:w-[calc(100vw_-_365px)] 2xl:w-[calc(100vw_-_380px)]`}
+      className={`fixed top-3 z-[0] flex flex-row items-center justify-between rounded-lg bg-white/30 py-2.5 backdrop-blur-xl transition-all dark:bg-transparent md:top-4 md:p-2 xl:top-[20px] ${!isXlScreen ? 'right-3 w-[calc(100vw_-_24px)] max-w-[calc(100vw_-_24px)] md:right-[30px] md:w-[calc(100vw_-_8%)] md:max-w-none lg:w-[calc(100vw_-_6%)]' : ''}`}
+      style={navbarStyle}
     >
       <div className="ml-[6px] flex items-center gap-3 relative">
         {/* Mobile Menu Button */}

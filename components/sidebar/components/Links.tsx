@@ -58,7 +58,7 @@ const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
       >
         <button
           type="button"
-          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 flex-shrink-0 ml-2 focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:ring-offset-1"
+          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 flex-shrink-0 ml-2 focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:ring-offset-1"
           onClick={handleTriggerClick}
           aria-label={`Ações da sessão ${sessionTitle}`}
           aria-haspopup="true"
@@ -1012,7 +1012,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
       <div>
         {menuContent}
         {isOpen && (
-          <div className="ml-2 border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
+          <div className="ml-6 border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
             <div 
               className="flex-1 max-h-[400px] overflow-y-auto pr-2 sessions-scrollbar"
             >
