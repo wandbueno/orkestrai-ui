@@ -177,54 +177,17 @@ function getAgentIcon(iconName: string | null | undefined) {
   return HiSparkles;
 }
 
-// Component wrapper for animated gradient icon
-const AnimatedGradientIcon = ({ Icon, className, uniqueId }: { Icon: any; className?: string; uniqueId: string }) => {
-  const gradientId = `metallic-gradient-${uniqueId}`;
-  
+// Wrapper to ensure the whole icon receives a consistent color.
+// IMPORTANT: Do NOT force fill="none" here, otherwise "solid" icons (fill-based) will appear partially colored.
+const AnimatedGradientIcon = ({ Icon, className }: { Icon: any; className?: string; uniqueId: string }) => {
   return (
     <div className="relative inline-flex items-center justify-center">
-      {/* SVG gradient definition */}
-      <svg width="0" height="0" className="absolute" aria-hidden="true">
-        <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#00d9ff">
-              <animate
-                attributeName="stop-color"
-                values="#00d9ff;#0ea5e9;#a855f7;#0ea5e9;#00d9ff"
-                dur="3s"
-                repeatCount="indefinite"
-              />
-            </stop>
-            <stop offset="50%" stopColor="#0ea5e9">
-              <animate
-                attributeName="stop-color"
-                values="#0ea5e9;#a855f7;#00d9ff;#a855f7;#0ea5e9"
-                dur="3s"
-                repeatCount="indefinite"
-                begin="0.5s"
-              />
-            </stop>
-            <stop offset="100%" stopColor="#a855f7">
-              <animate
-                attributeName="stop-color"
-                values="#a855f7;#00d9ff;#0ea5e9;#00d9ff;#a855f7"
-                dur="3s"
-                repeatCount="indefinite"
-                begin="1s"
-              />
-            </stop>
-          </linearGradient>
-        </defs>
-      </svg>
-      {/* Icon with gradient stroke */}
-      <div className="relative">
-        <Icon 
-          className={className}
-          stroke={`url(#${gradientId})`}
-          fill="none"
-          strokeWidth={2.5}
-        />
-      </div>
+      <Icon
+        className={`${className || ''} text-zinc-900 dark:text-zinc-100`}
+        // Ensure stroke-based icons also follow currentColor without affecting fill-based icons
+        stroke="currentColor"
+        color="currentColor"
+      />
     </div>
   );
 };
@@ -1025,7 +988,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   <HiArrowLeft className="h-5 w-5" />
                 </Button>
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300 flex-shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
                     {(() => {
                       const AgentIcon = getAgentIcon(agent.icon);
                       return (
@@ -1052,40 +1015,52 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     {formatModelName(agent.model)}
                   </span>
                 </div>
-                {/* Config Menu - Only show if agent is owned by user */}
-                {agent.user_id && user && agent.user_id === user.id && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                      >
-                        <HiCog6Tooth className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                      <DropdownMenuItem
-                        onClick={() => setConfigOpen(!configOpen)}
-                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                      >
-                        <span className="text-sm">Ver Configurações</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => router.push(`/agents/${agent.id}/edit`)}
-                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                      >
-                        <span className="text-sm">Editar Agente</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => setDeleteDialogOpen(true)}
-                        className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
-                      >
-                        <span className="text-sm">Deletar Agente</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                <div className="flex items-center gap-2">
+                  {/* File Search RAG Selector - Show when agent has RAG enabled */}
+                  {agent.use_file_search && (
+                    <FileSearchSelector
+                      selectedStoreIds={selectedStoreIds}
+                      selectedFileIds={selectedFileIds}
+                      onStoreSelectionChange={setSelectedStoreIds}
+                      onFileSelectionChange={setSelectedFileIds}
+                      enabled={agent.use_file_search || false}
+                    />
+                  )}
+                  {/* Config Menu - Only show if agent is owned by user */}
+                  {agent.user_id && user && agent.user_id === user.id && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                        >
+                          <HiCog6Tooth className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                        <DropdownMenuItem
+                          onClick={() => setConfigOpen(!configOpen)}
+                          className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                        >
+                          <span className="text-sm">Ver Configurações</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => router.push(`/agents/${agent.id}/edit`)}
+                          className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                        >
+                          <span className="text-sm">Editar Agente</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setDeleteDialogOpen(true)}
+                          className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
+                        >
+                          <span className="text-sm">Deletar Agente</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
               </div>
             </div>
             )}
@@ -1102,11 +1077,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   <HiArrowLeft className="h-5 w-5" />
                 </Button>
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800">
                     {(() => {
                       const AgentIcon = getAgentIcon(agent.icon);
                       return (
-                        <AgentIcon className="h-5 w-5 text-white dark:text-zinc-900" />
+                        <AgentIcon className="h-5 w-5 text-zinc-900 dark:text-zinc-100" />
                       );
                     })()}
                   </div>
@@ -1125,6 +1100,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               </div>
 
               <div className="flex items-center gap-2">
+                {/* File Search RAG Selector - Show when agent has RAG enabled */}
+                {agent.use_file_search && (
+                  <FileSearchSelector
+                    selectedStoreIds={selectedStoreIds}
+                    selectedFileIds={selectedFileIds}
+                    onStoreSelectionChange={setSelectedStoreIds}
+                    onFileSelectionChange={setSelectedFileIds}
+                    enabled={agent.use_file_search || false}
+                  />
+                )}
                 {/* Config Menu - Only show if agent is owned by user */}
                 {agent.user_id && user && agent.user_id === user.id && (
                 <DropdownMenu>
@@ -1235,33 +1220,44 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               </div>
             </div>
           ) : messages.length === 0 ? (
-            /* Empty State - Centered */
+            /* Empty State - Centered with improved layout */
             <div className="flex h-full items-center justify-center px-4 py-8">
-              <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center text-center pt-16 md:pt-24">
-                <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-zinc-900 to-zinc-700 dark:from-zinc-100 dark:to-zinc-300">
+              <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center pt-8 md:pt-16">
+                {/* Agent Icon - Larger and more prominent */}
+                <div className="mb-8 flex h-32 w-32 items-center justify-center rounded-2xl bg-transparent">
                   {(() => {
                     const AgentIcon = getAgentIcon(agent.icon);
                     return (
                       <AnimatedGradientIcon 
                         Icon={AgentIcon} 
-                        className="h-12 w-12" 
+                        className="h-16 w-16" 
                         uniqueId={`empty-${agent.id}`}
                         key={agent.icon || 'default'} 
                       />
                     );
                   })()}
                 </div>
-                <h2 className="text-3xl font-bold text-zinc-950 dark:text-white mb-3">
+                
+                {/* Agent Name */}
+                <h2 className="text-4xl font-bold text-zinc-950 dark:text-white mb-4">
                   {agent.name}
                 </h2>
+                
+                {/* Agent Description - Better styled */}
                 {agent.description && (
-                  <p className="text-center text-base text-zinc-600 dark:text-zinc-400 max-w-lg mb-8 leading-relaxed">
-                    {agent.description}
-                  </p>
+                  <div className="mb-8 max-w-2xl">
+                    <p className="text-center text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed px-4">
+                      {agent.description}
+                    </p>
+                  </div>
                 )}
-                <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-500">
-                  <HiInformationCircle className="h-4 w-4" />
-                  <span>Envie uma mensagem para começar</span>
+                
+                {/* Call to Action */}
+                <div className="flex flex-col items-center gap-3">
+                  <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800">
+                    <HiInformationCircle className="h-4 w-4" />
+                    <span>Envie uma mensagem para começar</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1324,17 +1320,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         >
           <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
             <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
-              {/* File Search RAG Selector - Show when agent has RAG enabled */}
-              {agent.use_file_search && (
-                <FileSearchSelector
-                  selectedStoreIds={selectedStoreIds}
-                  selectedFileIds={selectedFileIds}
-                  onStoreSelectionChange={setSelectedStoreIds}
-                  onFileSelectionChange={setSelectedFileIds}
-                  enabled={agent.use_file_search || false}
-                />
-              )}
-              
               <input
                 ref={fileInputRef}
                 type="file"
