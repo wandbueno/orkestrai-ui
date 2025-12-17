@@ -29,6 +29,9 @@ import {
   HiStar,
   HiArrowUp,
   HiXCircle,
+  HiPhoto,
+  HiDocumentText,
+  HiDocument,
 } from 'react-icons/hi2';
 import * as LucideIcons from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,6 +46,21 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+}
+
+function fileKey(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+function getFileKind(file: File): 'image' | 'pdf' | 'doc' | 'text' | 'other' {
+  const type = (file.type || '').toLowerCase();
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+  if (type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+  if (type === 'application/pdf' || ext === 'pdf') return 'pdf';
+  if (['doc', 'docx'].includes(ext) || type.includes('word')) return 'doc';
+  if (['txt', 'md', 'csv', 'log'].includes(ext) || type.startsWith('text/')) return 'text';
+  return 'other';
 }
 
 interface ModelOption {
@@ -268,6 +286,50 @@ export default function Chat(props: Props) {
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imagePreviewUrlsRef = useRef<Map<string, string>>(new Map());
+  const [previewUrlsReady, setPreviewUrlsReady] = useState(0); // Force re-render when URLs are ready
+
+  // Manage object URLs for image previews (avoid memory leaks)
+  useEffect(() => {
+    const map = imagePreviewUrlsRef.current;
+    const currentKeys = new Set(selectedFiles.map(fileKey));
+
+    // Revoke URLs for files that were removed
+    for (const [key, url] of map.entries()) {
+      if (!currentKeys.has(key)) {
+        URL.revokeObjectURL(url);
+        map.delete(key);
+      }
+    }
+
+    // Create URLs for newly added image files
+    let hasNewUrls = false;
+    for (const file of selectedFiles) {
+      if (getFileKind(file) === 'image') {
+        const key = fileKey(file);
+        if (!map.has(key)) {
+          map.set(key, URL.createObjectURL(file));
+          hasNewUrls = true;
+        }
+      }
+    }
+
+    // Force re-render if new URLs were created
+    if (hasNewUrls) {
+      setPreviewUrlsReady(prev => prev + 1);
+    }
+  }, [selectedFiles]);
+
+  // Cleanup all URLs on unmount
+  useEffect(() => {
+    return () => {
+      const map = imagePreviewUrlsRef.current;
+      for (const url of map.values()) {
+        URL.revokeObjectURL(url);
+      }
+      map.clear();
+    };
+  }, []);
 
   // File handling functions
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -282,7 +344,25 @@ export default function Chat(props: Props) {
     }
 
     const filesToAdd = files.slice(0, remainingSlots);
+    
+    // Create preview URLs immediately for images BEFORE updating state
+    const map = imagePreviewUrlsRef.current;
+    for (const file of filesToAdd) {
+      if (getFileKind(file) === 'image') {
+        const key = fileKey(file);
+        if (!map.has(key)) {
+          map.set(key, URL.createObjectURL(file));
+        }
+      }
+    }
+    
+    // Update files state
     setSelectedFiles(prev => [...prev, ...filesToAdd]);
+    
+    // Force re-render after a microtask to ensure URLs are available
+    requestAnimationFrame(() => {
+      setPreviewUrlsReady(prev => prev + 1);
+    });
 
     // Reset input
     if (fileInputRef.current) {
@@ -1454,7 +1534,11 @@ export default function Chat(props: Props) {
 
                   {/* Textarea below agents - Only shown when no messages */}
                   <div className="mt-12 w-full max-w-4xl">
-                    <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+                    <div
+                      className={`relative flex items-end gap-2 border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${
+                        selectedFiles.length > 0 ? 'rounded-3xl' : 'rounded-full'
+                      }`}
+                    >
                       {/* Attach File Button */}
                       <input
                         ref={fileInputRef}
@@ -1464,15 +1548,6 @@ export default function Chat(props: Props) {
                         onChange={handleFileSelect}
                         className="hidden"
                       />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={selectedFiles.length >= 5}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-start mt-1"
-                        title={selectedFiles.length >= 5 ? "Máximo de 5 arquivos" : "Anexar arquivo"}
-                      >
-                        <HiPaperClip className="h-5 w-5" />
-                      </button>
 
                       {/* Input Container with Files and Textarea */}
                       <div
@@ -1482,44 +1557,110 @@ export default function Chat(props: Props) {
                         {/* Selected Files Preview - Inside textarea area */}
                         {selectedFiles.length > 0 && (
                           <div className="flex flex-wrap gap-2">
-                            {selectedFiles.map((file, index) => (
-                              <div
-                                key={index}
-                                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                              >
-                                <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
-                                  {file.name}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveFile(index)}
-                                  className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
-                                  title="Remover arquivo"
+                            {selectedFiles.map((file, index) => {
+                              const kind = getFileKind(file);
+                              const key = fileKey(file);
+                              // Access preview URL directly from ref - it's already created synchronously
+                              const previewUrl = kind === 'image' ? imagePreviewUrlsRef.current.get(key) : undefined;
+                              
+                              return (
+                                <div
+                                  key={key}
+                                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                                 >
-                                  <HiXCircle className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
+                                  {(() => {
+                                    const Wrapper = ({ children }: { children: React.ReactNode }) => (
+                                      <div className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/40 overflow-hidden flex-shrink-0">
+                                        {children}
+                                      </div>
+                                    );
+
+                                    if (kind === 'image' && previewUrl) {
+                                      return (
+                                        <Wrapper>
+                                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                                          <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
+                                        </Wrapper>
+                                      );
+                                    }
+
+                                    if (kind === 'pdf') {
+                                      return (
+                                        <Wrapper>
+                                          <HiDocumentText className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                        </Wrapper>
+                                      );
+                                    }
+
+                                    if (kind === 'doc') {
+                                      return (
+                                        <Wrapper>
+                                          <HiDocumentText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                                        </Wrapper>
+                                      );
+                                    }
+
+                                    if (kind === 'text') {
+                                      return (
+                                        <Wrapper>
+                                          <HiDocumentText className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
+                                        </Wrapper>
+                                      );
+                                    }
+
+                                    return (
+                                      <Wrapper>
+                                        <HiDocument className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+                                      </Wrapper>
+                                    );
+                                  })()}
+                                  <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
+                                    {file.name}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveFile(index)}
+                                    className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                                    title="Remover arquivo"
+                                  >
+                                    <HiXCircle className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
 
-                        {/* Textarea Field - Auto-expanding */}
-                        <textarea
-                          ref={inputRef}
-                          value={inputMessage}
-                          onChange={handleInputChange}
-                          onKeyDown={handleKeyPress}
-                          placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Pergunte algo..."}
-                          disabled={loading}
-                          rows={1}
-                          className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
-                          style={{
-                            minHeight: '24px',
-                            paddingTop: '0.375rem',
-                            paddingBottom: '0.375rem',
-                            lineHeight: '1.5rem'
-                          }}
-                        />
+                        {/* Input Row: Paperclip + Textarea */}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={selectedFiles.length >= 5}
+                            className="flex h-8 w-8 shrink-0 mb-1 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-center"
+                            title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
+                          >
+                            <HiPaperClip className="h-5 w-5" />
+                          </button>
+
+                          {/* Textarea Field - Auto-expanding */}
+                          <textarea
+                            ref={inputRef}
+                            value={inputMessage}
+                            onChange={handleInputChange}
+                            onKeyDown={handleKeyPress}
+                            placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Pergunte algo..."}
+                            disabled={loading}
+                            rows={1}
+                            className="flex-1 resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
+                            style={{
+                              minHeight: '24px',
+                              paddingTop: '0.25rem',
+                              paddingBottom: '0.25rem',
+                              lineHeight: '1.5rem'
+                            }}
+                          />
+                        </div>
                       </div>
 
                       {/* Show cancel/confirm buttons when recording, otherwise show microphone and send buttons */}
@@ -1655,7 +1796,11 @@ export default function Chat(props: Props) {
         >
             <div className={hasActiveSession ? "px-4 py-4" : "px-4 py-8"}>
               <div className="mx-auto max-w-4xl py-4 md:py-4 pb-safe md:pb-4 w-full">
-                <div className="relative flex items-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700">
+                <div
+                  className={`relative flex items-end gap-2 border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${
+                    selectedFiles.length > 0 ? 'rounded-3xl' : 'rounded-full'
+                  }`}
+                >
                   {/* Attach File Button */}
                   <input
                     ref={fileInputRef}
@@ -1665,15 +1810,6 @@ export default function Chat(props: Props) {
                     onChange={handleFileSelect}
                     className="hidden"
                   />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={selectedFiles.length >= 5}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-start mt-1"
-                    title={selectedFiles.length >= 5 ? "Máximo de 5 arquivos" : "Anexar arquivo"}
-                  >
-                    <HiPaperClip className="h-5 w-5" />
-                  </button>
 
                   {/* Input Container with Files and Textarea */}
                   <div
@@ -1683,44 +1819,110 @@ export default function Chat(props: Props) {
                     {/* Selected Files Preview - Inside textarea area */}
                     {selectedFiles.length > 0 && (
                       <div className="flex flex-wrap gap-2">
-                        {selectedFiles.map((file, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                          >
-                            <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
-                              {file.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveFile(index)}
-                              className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
-                              title="Remover arquivo"
+                        {selectedFiles.map((file, index) => {
+                          const kind = getFileKind(file);
+                          const key = fileKey(file);
+                          // Access preview URL directly from ref - it's already created synchronously
+                          const previewUrl = kind === 'image' ? imagePreviewUrlsRef.current.get(key) : undefined;
+                          
+                          return (
+                            <div
+                              key={key}
+                              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                             >
-                              <HiXCircle className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ))}
+                              {(() => {
+                                const Wrapper = ({ children }: { children: React.ReactNode }) => (
+                                  <div className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/40 overflow-hidden flex-shrink-0">
+                                    {children}
+                                  </div>
+                                );
+
+                                if (kind === 'image' && previewUrl) {
+                                  return (
+                                    <Wrapper>
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
+                                    </Wrapper>
+                                  );
+                                }
+
+                                if (kind === 'pdf') {
+                                  return (
+                                    <Wrapper>
+                                      <HiDocumentText className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                    </Wrapper>
+                                  );
+                                }
+
+                                if (kind === 'doc') {
+                                  return (
+                                    <Wrapper>
+                                      <HiDocumentText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                                    </Wrapper>
+                                  );
+                                }
+
+                                if (kind === 'text') {
+                                  return (
+                                    <Wrapper>
+                                      <HiDocumentText className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
+                                    </Wrapper>
+                                  );
+                                }
+
+                                return (
+                                  <Wrapper>
+                                    <HiDocument className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+                                  </Wrapper>
+                                );
+                              })()}
+                              <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
+                                {file.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveFile(index)}
+                                className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                                title="Remover arquivo"
+                              >
+                                <HiXCircle className="h-4 w-4" />
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
 
-                    {/* Textarea Field - Auto-expanding */}
-                    <textarea
-                      ref={inputRef}
-                      value={inputMessage}
-                      onChange={handleInputChange}
-                      onKeyDown={handleKeyPress}
-                      placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Pergunte algo..."}
-                      disabled={loading}
-                      rows={1}
-                      className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
-                      style={{
-                        minHeight: '24px',
-                        paddingTop: '0.375rem',
-                        paddingBottom: '0.375rem',
-                        lineHeight: '1.5rem'
-                      }}
-                    />
+                    {/* Input Row: Paperclip + Textarea */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={selectedFiles.length >= 5}
+                        className="flex h-8 w-8 shrink-0 mb-1 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-center"
+                        title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
+                      >
+                        <HiPaperClip className="h-5 w-5" />
+                      </button>
+
+                      {/* Textarea Field - Auto-expanding */}
+                      <textarea
+                        ref={inputRef}
+                        value={inputMessage}
+                        onChange={handleInputChange}
+                        onKeyDown={handleKeyPress}
+                        placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Pergunte algo..."}
+                        disabled={loading}
+                        rows={1}
+                        className="flex-1 resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
+                        style={{
+                          minHeight: '24px',
+                          paddingTop: '0.25rem',
+                          paddingBottom: '0.25rem',
+                          lineHeight: '1.5rem'
+                        }}
+                      />
+                    </div>
                   </div>
 
                   {/* Show cancel/confirm buttons when recording, otherwise show microphone and send buttons */}
