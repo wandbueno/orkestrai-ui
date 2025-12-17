@@ -12,6 +12,7 @@ import {
 import { HiChevronDown } from 'react-icons/hi2';
 import { HiSparkles as HiSparklesSolid } from 'react-icons/hi2';
 import { useModel } from '@/contexts/ModelContext';
+import { useMounted } from '@/hooks/use-mounted';
 
 // Provider logo component
 const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: string; className?: string }) => {
@@ -80,6 +81,11 @@ const getModelIcon = (modelId: string) => {
 export default function ModelSelector() {
   const { model, setModel, models, loadingModels, currentModel } = useModel();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const mounted = useMounted();
+
+  if (!mounted) {
+    return null;
+  }
 
   return (
     <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen} modal={false}>

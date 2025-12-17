@@ -224,18 +224,19 @@ function Sidebar(props: SidebarProps) {
 
 
               {/* Sidebar profile info */}
-              <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-                <DropdownMenuTrigger asChild>
-                  <div 
-                    className={cn(
-                      "flex items-center transition-all duration-300 cursor-pointer",
-                      isCollapsed ? "justify-center" : "w-full rounded-lg border p-3 xl:p-4 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
-                    )}
-                    onClick={(e) => {
-                      // Prevent sidebar from closing when clicking on dropdown trigger
-                      e.stopPropagation();
-                    }}
-                  >
+              {mounted && (
+                <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <div 
+                      className={cn(
+                        "flex items-center transition-all duration-300 cursor-pointer",
+                        isCollapsed ? "justify-center" : "w-full rounded-lg border p-3 xl:p-4 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                      )}
+                      onClick={(e) => {
+                        // Prevent sidebar from closing when clicking on dropdown trigger
+                        e.stopPropagation();
+                      }}
+                    >
                     <Avatar className={cn(
                       "flex-shrink-0",
                       isCollapsed ? "h-8 w-8" : "min-h-9 min-w-9 xl:min-h-10 xl:min-w-10"
@@ -314,7 +315,8 @@ function Sidebar(props: SidebarProps) {
                     <span>Sair</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu>
+                </DropdownMenu>
+              )}
             </div>
           </div>
         </div>

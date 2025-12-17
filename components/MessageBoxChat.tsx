@@ -194,6 +194,54 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
       }
     }
     
+    // Fix words stuck together (e.g., "vocêhoje" -> "você hoje", "ajudar vocêhoje" -> "ajudar você hoje")
+    // Add space between lowercase letter followed by uppercase letter (word boundary)
+    normalized = normalized.replace(/([a-záàâãéêíóôõúç])([A-ZÁÀÂÃÉÊÍÓÔÕÚÇ])/g, '$1 $2');
+    
+    // Add space after punctuation if missing (but preserve existing spaces)
+    normalized = normalized.replace(/([.!?,:;])([^\s\n])/g, '$1 $2');
+    
+    // Fix common stuck words in Portuguese - detect and fix words that are stuck together
+    // Only apply if not inside code blocks to avoid breaking code
+    if (!hasUnclosedCodeBlock) {
+      // Specific fixes for most common stuck word patterns in Portuguese
+      // These patterns are based on actual occurrences in streaming responses
+      const stuckWordFixes = [
+        // "você" + common words
+        /\b(você)(hoje)\b/gi,
+        /\b(você)(tem)\b/gi,
+        /\b(você)(gostaria)\b/gi,
+        /\b(você)(preciso)\b/gi,
+        /\b(você)(quero)\b/gi,
+        /\b(você)(você)\b/gi,
+        /\b(você)(vocês)\b/gi,
+        /\b(você)(eu)\b/gi,
+        /\b(você)(ele)\b/gi,
+        /\b(você)(ela)\b/gi,
+        // "vocês" + common words
+        /\b(vocês)(hoje)\b/gi,
+        /\b(vocês)(tem)\b/gi,
+        // Verb + "você" + word (e.g., "ajudar vocêhoje")
+        /\b(ajudar|tem|gostaria|preciso|quero)\s+(você)(hoje|tem|gostaria|preciso|quero)\b/gi,
+        // "tem" + common words
+        /\b(tem)(algum|alguma|alguns|algumas|você|vocês)\b/gi,
+        // "gostaria" + prepositions
+        /\b(gostaria)(de|para|que)\b/gi,
+        // "preciso" + prepositions
+        /\b(preciso)(de|para|que)\b/gi,
+        // Common prepositions + pronouns
+        /\b(para|com|de|em|por|sobre|entre|até|desde)(você|vocês|eu|ele|ela|eles|elas)\b/gi,
+      ];
+      
+      // Apply all fixes - add space between captured groups
+      stuckWordFixes.forEach(pattern => {
+        normalized = normalized.replace(pattern, '$1 $2');
+      });
+      
+      // Fix patterns with 3 groups (verb + você + word)
+      normalized = normalized.replace(/\b(ajudar|tem|gostaria|preciso|quero)\s+(você)(hoje|tem|gostaria|preciso|quero)\b/gi, '$1 $2 $3');
+    }
+    
     // Ensure numbered lists have proper line breaks before them
     normalized = normalized.replace(/([^\n])(\d+\.\s)/g, '$1\n$2');
     
@@ -205,6 +253,9 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
     
     // Ensure proper spacing around headings
     normalized = normalized.replace(/([^\n])(#{1,6}\s)/g, '$1\n\n$2');
+    
+    // Normalize multiple spaces (but preserve single spaces)
+    normalized = normalized.replace(/[ \t]+/g, ' ');
     
     // Trim apenas se não está em streaming
     return isStreaming ? normalized : normalized.trim();

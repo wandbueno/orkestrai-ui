@@ -74,18 +74,27 @@ interface Agent {
   is_public?: boolean;
 }
 
+interface MessageFile {
+  name: string;
+  type: string;
+  size: number;
+  url?: string; // For images and PDFs, can be object URL or base64 data URL
+  base64?: string; // Base64 data for images and PDFs (for persistence after reload)
+}
+
 interface Message {
   id: string; // Unique ID for stable React keys
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  files?: MessageFile[]; // Files attached to the message
 }
 
 function fileKey(file: File): string {
   return `${file.name}-${file.size}-${file.lastModified}`;
 }
 
-function getFileKind(file: File): 'image' | 'pdf' | 'doc' | 'text' | 'other' {
+function getFileKind(file: File | { name: string; type: string }): 'image' | 'pdf' | 'doc' | 'text' | 'other' {
   const type = (file.type || '').toLowerCase();
   const ext = (file.name.split('.').pop() || '').toLowerCase();
 
@@ -221,6 +230,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [loading, setLoading] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+  // File viewer state
+  const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
@@ -416,12 +427,77 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       );
 
       // Convert history messages to Message format
-      const loadedMessages: Message[] = history.messages.map((msg, idx) => ({
-        id: `msg-${msg.timestamp || Date.now()}-${idx}-${Math.random().toString(36).substr(2, 9)}`,
-        role: msg.role as 'user' | 'assistant',
-        content: msg.content,
-        timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
-      }));
+      const loadedMessages: Message[] = history.messages.map((msg, idx) => {
+        // Extract files from metadata if available
+        let files: MessageFile[] | undefined;
+        const metadata = (msg as any).metadata || (msg as any).message_metadata;
+        if (metadata && metadata.files && Array.isArray(metadata.files)) {
+          // Filter out duplicate files - prefer PDFs over text versions
+          const fileMap = new Map<string, any>();
+          for (const file of metadata.files) {
+            const fileName = file.name || 'arquivo';
+            const fileType = file.mime_type || file.type || 'application/octet-stream';
+            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' || 
+                         (fileName && fileName.toLowerCase().endsWith('.pdf')) ||
+                         (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
+            
+            // If we already have this file, prefer PDF version over text version
+            if (fileMap.has(fileName)) {
+              const existing = fileMap.get(fileName);
+              const existingIsPdf = existing.mime_type === 'application/pdf' || existing.type === 'pdf' ||
+                                   (existing.original_type === 'pdf' || existing.original_mime_type === 'application/pdf');
+              if (isPdf && !existingIsPdf) {
+                fileMap.set(fileName, file);
+              }
+            } else {
+              fileMap.set(fileName, file);
+            }
+          }
+          
+          files = Array.from(fileMap.values()).map((file: any) => {
+            const fileType = file.mime_type || file.type || 'application/octet-stream';
+            const isImage = fileType.startsWith('image/');
+            // Check if it's a PDF by type, mime_type, or filename
+            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' || 
+                         (file.name && file.name.toLowerCase().endsWith('.pdf')) ||
+                         (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
+            
+            // For images and PDFs, use base64 data if available
+            let fileUrl: string | undefined;
+            if ((isImage || isPdf) && file.base64) {
+              // Use saved base64 data
+              fileUrl = file.base64;
+            } else if ((isImage || isPdf) && file.data) {
+              // If backend saved base64 data in 'data' field, use it
+              // For PDFs, ensure we use the correct MIME type
+              const mimeType = isPdf ? 'application/pdf' : fileType;
+              fileUrl = typeof file.data === 'string' && file.data.startsWith('data:') 
+                ? file.data 
+                : `data:${mimeType};base64,${file.data}`;
+            }
+            
+            // Use original type/mime_type if available (for converted PDFs)
+            const finalType = file.original_mime_type || fileType;
+            const finalMimeType = file.original_mime_type || file.mime_type || fileType;
+            
+            return {
+              name: file.name || 'arquivo',
+              type: finalType,
+              size: file.size || 0,
+              url: fileUrl,
+              base64: file.base64 || ((isImage || isPdf) && file.data ? (typeof file.data === 'string' && file.data.startsWith('data:') ? file.data : `data:${finalMimeType};base64,${file.data}`) : undefined),
+            };
+          });
+        }
+        
+        return {
+          id: `msg-${msg.timestamp || Date.now()}-${idx}-${Math.random().toString(36).substr(2, 9)}`,
+          role: msg.role as 'user' | 'assistant',
+          content: msg.content,
+          timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
+          files: files,
+        };
+      });
 
       setMessages(loadedMessages);
     } catch (error) {
@@ -604,6 +680,203 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     }
   };
 
+  // Handle start agent with default message
+  const handleStartAgent = useCallback(async () => {
+    const defaultMessage = 'Assuma seu papel como especialista e me ajude com clareza e objetividade.';
+    
+    // Use the same flow as handleSendMessage but with default message
+    const userMessage: Message = {
+      id: `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      role: 'user',
+      content: defaultMessage,
+      timestamp: new Date(),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setLoading(true);
+    
+    if (inputRef.current) {
+      inputRef.current.style.height = 'auto';
+    }
+
+    // Scroll to bottom immediately when message is sent
+    setTimeout(() => {
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 100);
+
+    const placeholderAssistantMessage: Message = {
+      id: `assistant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date(),
+    };
+    setMessages(prev => [...prev, placeholderAssistantMessage]);
+
+    try {
+      // CRITICAL: Read localStorage FIRST as the primary source of truth
+      const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
+      
+      let selectedModel: string;
+      
+      if (localStorageModel && localStorageModel.trim() !== '') {
+        selectedModel = localStorageModel;
+      } else if (model && model.trim() !== '') {
+        selectedModel = model;
+      } else if (agent.model) {
+        selectedModel = agent.model;
+      } else if (models && models.length > 0) {
+        selectedModel = models[0].id;
+      } else {
+        selectedModel = 'openai/gpt-4o';
+      }
+      
+      // IMPORTANT: Don't pass session_id for default message to prevent it from being used as title
+      // The session will be created when user sends their first real message
+      // Use a temporary session ID that won't be persisted
+      const tempSessionId = `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      const requestBody = {
+        message: defaultMessage,
+        agent_id: agent.id,
+        session_id: tempSessionId, // Use temporary session ID
+        model: selectedModel,
+        file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
+        file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
+      };
+      
+      let fullResponseFromAPI = '';
+      let displayedContent = '';
+      let updateScheduled = false;
+      
+      const updateMessageContent = (content: string) => {
+        setMessages(prev => {
+          const newMessages = [...prev];
+          for (let i = newMessages.length - 1; i >= 0; i--) {
+            if (newMessages[i].role === 'assistant') {
+              newMessages[i] = {
+                ...newMessages[i],
+                content: content,
+              };
+              break;
+            }
+          }
+          return newMessages;
+        });
+      };
+      
+      const scheduleUpdate = (content: string) => {
+        displayedContent = content;
+        if (!updateScheduled) {
+          updateScheduled = true;
+          requestAnimationFrame(() => {
+            updateMessageContent(displayedContent);
+            updateScheduled = false;
+          });
+        }
+      };
+      
+      let chunkCount = 0;
+      let sessionMetadataProcessed = false;
+      
+      await apiClient.postStream(
+        '/api/agents/chat/stream',
+        requestBody,
+        (chunk: string) => {
+          chunkCount++;
+          
+          if (!sessionMetadataProcessed) {
+            try {
+              const parsed = JSON.parse(chunk.trim());
+              if (parsed.type === 'session') {
+                // Don't set session ID for default message - session will be created with first real user message
+                // This prevents the default message from being used as session title
+                sessionMetadataProcessed = true;
+                
+                // Don't dispatch newSessionCreated event or redirect for default message
+                // Session will be properly created when user sends their first real message
+                
+                return;
+              }
+            } catch (e) {
+              // Not JSON metadata, continue processing as content
+            }
+          }
+          
+          try {
+            const parsed = JSON.parse(chunk.trim());
+            if (parsed.type === 'error') {
+              if (parsed.code === 'token_limit') {
+                toast.error('Limite de tokens atingido', {
+                  description: parsed.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                  action: {
+                    label: 'Fazer Upgrade',
+                    onClick: () => router.push('/settings?tab=payment'),
+                  },
+                  duration: 10000,
+                });
+              } else {
+                toast.error('Erro', {
+                  description: parsed.message || parsed.error || 'Algo deu errado.',
+                  duration: 5000,
+                });
+              }
+              
+              setMessages(prev => prev.slice(0, -1));
+              setLoading(false);
+              return;
+            }
+          } catch (e) {
+            // Not error JSON, continue processing as content
+          }
+          
+          if (!chunk || !chunk.trim()) {
+            return;
+          }
+          
+          fullResponseFromAPI += chunk;
+          displayedContent = fullResponseFromAPI;
+          scheduleUpdate(displayedContent);
+        },
+        true,
+        undefined // No files for default message
+      );
+      
+      requestAnimationFrame(() => {
+        updateMessageContent(fullResponseFromAPI);
+      });
+
+    } catch (error: any) {
+      const isTokenError = error.message?.includes('Token limit exceeded') || 
+                           error.message?.includes('limite de tokens') ||
+                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+      
+      if (isTokenError) {
+        toast.error('Limite de tokens atingido', {
+          description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+          action: {
+            label: 'Fazer Upgrade',
+            onClick: () => router.push('/settings?tab=payment'),
+          },
+          duration: 10000,
+        });
+      } else {
+        toast.error('Erro ao iniciar agente', {
+          description: error.message || 'Algo deu errado. Tente novamente.',
+          duration: 5000,
+        });
+      }
+      
+      setMessages(prev => prev.slice(0, -2));
+    } finally {
+      setLoading(false);
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 0);
+    }
+  }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models]);
+
   // Handle send message
   const handleSendMessage = useCallback(async () => {
     const messageText = inputMessage;
@@ -613,18 +886,57 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       return;
     }
 
+    // Save files before clearing selectedFiles
+    const filesToSend = [...selectedFiles];
+    
+    // Prepare file information for the message (convert images and PDFs to base64 for persistence)
+    const messageFilesPromises = filesToSend.map(async (file) => {
+      const kind = getFileKind(file);
+      const isImage = kind === 'image';
+      const isPdf = kind === 'pdf';
+      let base64Data: string | undefined;
+      
+      // Convert image or PDF to base64 for persistence
+      if (isImage || isPdf) {
+        try {
+          base64Data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const result = reader.result as string;
+              resolve(result); // This is already a data URL (data:image/...;base64,... or data:application/pdf;base64,...)
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        } catch (error) {
+          console.error('Error converting file to base64:', error);
+        }
+      }
+      
+      return {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        url: isImage ? (imagePreviewUrlsRef.current.get(fileKey(file)) || base64Data) : (isPdf ? base64Data : undefined),
+        base64: base64Data,
+      } as MessageFile;
+    });
+    
+    const messageFiles = await Promise.all(messageFilesPromises);
+
     const userMessage: Message = {
       id: `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       role: 'user',
-      content: messageText,
+      content: messageText || '',
       timestamp: new Date(),
+      files: messageFiles.length > 0 ? messageFiles : undefined,
     };
 
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
     setLoading(true);
     
-    // Clear selected files after sending
+    // Clear selected files after sending (but keep URLs for display)
     setSelectedFiles([]);
     
     if (inputRef.current) {
@@ -676,10 +988,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         console.log('📦 LLMAgent: Using hardcoded default:', selectedModel);
       }
       
+      // IMPORTANT: If this is the first real user message (after default message),
+      // don't pass session_id to ensure this message becomes the session title
+      // Check if we have messages but no sessionId (default message was sent)
+      const isFirstRealMessage = messages.length > 0 && !sessionId;
+      
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
-        session_id: sessionId || undefined,
+        // Don't pass session_id for first real message to ensure it becomes the session title
+        session_id: isFirstRealMessage ? undefined : (sessionId || undefined),
         // CRITICAL: Always send the selected model - guaranteed to be a valid string, never undefined
         // This ensures the user's selection is respected
         model: selectedModel,
@@ -1107,7 +1425,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     />
                   )}
                   {/* Config Menu - Only show if agent is owned by user */}
-                  {agent.user_id && user && agent.user_id === user.id && (
+                  {agent.user_id && user && agent.user_id === user.id && mounted && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -1191,7 +1509,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   />
                 )}
                 {/* Config Menu - Only show if agent is owned by user */}
-                {agent.user_id && user && agent.user_id === user.id && (
+                {agent.user_id && user && agent.user_id === user.id && mounted && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -1333,10 +1651,27 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 )}
                 
                 {/* Call to Action */}
-                <div className="flex flex-col items-center gap-3">
+                <div className="flex flex-col items-center gap-4">
+                  {/* Start Agent Button - Primary CTA */}
+                  <Button
+                    onClick={handleStartAgent}
+                    disabled={loading}
+                    className="bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 px-8 py-6 text-base font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    size="lg"
+                  >
+                    {loading ? (
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
+                        <span>Iniciando...</span>
+                      </div>
+                    ) : (
+                      'Iniciar agente'
+                    )}
+                  </Button>
+                  
                   <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800">
                     <HiInformationCircle className="h-4 w-4" />
-                    <span>Envie uma mensagem para começar</span>
+                    <span>Ou envie uma mensagem para começar</span>
                   </div>
                 </div>
               </div>
@@ -1348,16 +1683,80 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 {messages.map((msg, idx) => (
                   <div
                     key={msg.id}
-                    className={`flex ${
-                      msg.role === 'user' ? 'justify-end' : 'justify-start'
+                    className={`flex flex-col ${
+                      msg.role === 'user' ? 'items-end' : 'items-start'
                     }`}
                   >
                     {msg.role === 'user' ? (
-                      <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
-                        <div className="text-sm leading-relaxed md:text-base">
-                          <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                      <>
+                        {/* Display files above message bubble */}
+                        {msg.files && msg.files.length > 0 && (
+                          <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
+                            {msg.files.map((file, fileIdx) => {
+                              const kind = getFileKind({ name: file.name, type: file.type });
+                              const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
+                              
+                              // Ensure PDF files have base64 available when clicking
+                              const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
+                                ? { ...file, base64: file.url }
+                                : file;
+                              
+                              return (
+                                <button
+                                  key={fileIdx}
+                                  onClick={() => setViewingFile(fileWithBase64)}
+                                  className={kind === 'image' && imageUrl 
+                                    ? "cursor-pointer hover:opacity-90 transition-opacity" 
+                                    : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                                  }
+                                >
+                                  {kind === 'image' && imageUrl ? (
+                                    <>
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img 
+                                        src={imageUrl} 
+                                        alt={file.name} 
+                                        className="h-24 w-24 object-cover rounded"
+                                      />
+                                    </>
+                                  ) : (
+                                    <>
+                                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
+                                        {kind === 'pdf' ? (
+                                          <HiDocumentText className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                        ) : kind === 'doc' ? (
+                                          <HiDocumentText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                        ) : kind === 'text' ? (
+                                          <HiDocumentText className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                        ) : (
+                                          <HiDocument className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                        )}
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
+                                          {file.name}
+                                        </p>
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                          {(file.size / 1024).toFixed(1)} KB
+                                        </p>
+                                      </div>
+                                    </>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {/* Message bubble */}
+                        <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                          {/* Message content */}
+                          {msg.content && (
+                            <div className="text-sm leading-relaxed md:text-base">
+                              <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                            </div>
+                          )}
                         </div>
-                      </div>
+                      </>
                     ) : (
                       <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
                         <div className="text-sm leading-relaxed md:text-base break-words" key={`wrapper-${msg.id}-${msg.content.length}`}>
@@ -1646,6 +2045,125 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* File Viewer Modal */}
+      {viewingFile && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
+          onClick={() => setViewingFile(null)}
+        >
+          <div 
+            className="relative w-[75vw] h-[75vh] max-w-[900px] max-h-[80vh] bg-white dark:bg-zinc-900 rounded-lg shadow-lg flex flex-col border border-zinc-200 dark:border-zinc-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              onClick={() => setViewingFile(null)}
+              className="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 transition-colors"
+              aria-label="Fechar visualizador"
+            >
+              <HiXMark className="h-4 w-4" />
+            </button>
+
+            {/* File Content */}
+            <div className="p-3 flex-1 flex flex-col min-h-0">
+              {(() => {
+                const kind = getFileKind({ name: viewingFile.name, type: viewingFile.type });
+                const fileBase64 = (viewingFile as any).base64;
+                const fileUrl = viewingFile.url;
+                
+                // For PDFs, try url first, then base64, construct data URL if needed
+                let pdfUrl: string | null = null;
+                if (kind === 'pdf') {
+                  if (fileUrl) {
+                    pdfUrl = fileUrl;
+                  } else if (fileBase64) {
+                    // If base64 doesn't start with data:, construct the data URL
+                    pdfUrl = fileBase64.startsWith('data:') 
+                      ? fileBase64 
+                      : `data:application/pdf;base64,${fileBase64}`;
+                  }
+                }
+                
+                // For images, try url first, then base64
+                const imageUrl = kind === 'image' 
+                  ? (fileUrl || fileBase64)
+                  : null;
+                
+                if (kind === 'image' && imageUrl) {
+                  return (
+                    <div className="flex flex-col items-center flex-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img 
+                        src={imageUrl} 
+                        alt={viewingFile.name}
+                        className="max-w-full max-h-[calc(75vh-60px)] object-contain rounded"
+                      />
+                      <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        {viewingFile.name} ({(viewingFile.size / 1024).toFixed(1)} KB)
+                      </p>
+                    </div>
+                  );
+                } else if (kind === 'pdf') {
+                  if (pdfUrl) {
+                    return (
+                      <div className="flex flex-col items-center w-full h-full flex-1 min-h-0">
+                        <iframe
+                          src={pdfUrl}
+                          className="w-full h-full min-h-0 border-0 rounded"
+                          title={viewingFile.name}
+                        />
+                        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                          {viewingFile.name} ({(viewingFile.size / 1024).toFixed(1)} KB)
+                        </p>
+                      </div>
+                    );
+                  } else {
+                    // PDF detected but no URL/base64 available
+                    return (
+                      <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
+                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
+                          <HiDocumentText className="h-8 w-8 text-red-600 dark:text-red-400" />
+                        </div>
+                        <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                          {viewingFile.name}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                          PDF não disponível para visualização
+                        </p>
+                      </div>
+                    );
+                  }
+                } else {
+                  // Other file types (doc, text, other)
+                  return (
+                    <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
+                      <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
+                        {kind === 'doc' ? (
+                          <HiDocumentText className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                        ) : kind === 'text' ? (
+                          <HiDocumentText className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
+                        ) : (
+                          <HiDocument className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
+                        )}
+                      </div>
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
+                        {viewingFile.name}
+                      </p>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        {(viewingFile.size / 1024).toFixed(1)} KB
+                      </p>
+                      <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        Visualização não disponível para este tipo de arquivo
+                      </p>
+                    </div>
+                  );
+                }
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }
