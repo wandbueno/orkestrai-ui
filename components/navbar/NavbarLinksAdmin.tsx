@@ -25,7 +25,8 @@ import {
   HiOutlinePaintBrush,
   HiOutlineCreditCard,
   HiOutlineShieldCheck,
-  HiOutlineChartBar
+  HiOutlineChartBar,
+  HiOutlineRocketLaunch
 } from 'react-icons/hi2';
 // Removed Supabase import - using new auth system
 
@@ -141,7 +142,17 @@ export default function HeaderLinks(props: { [x: string]: any }) {
             className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
           >
             <HiOutlineCreditCard className="h-4 w-4 mr-2" />
-            <span>Pagamento</span>
+            <span>Pagamentos</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setDropdownOpen(false);
+              router?.push('/settings?tab=payment&upgrade=1');
+            }}
+            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+          >
+            <HiOutlineRocketLaunch className="h-4 w-4 mr-2" />
+            <span>Upgrade do Plano</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {

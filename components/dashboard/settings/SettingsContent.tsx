@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
@@ -14,13 +14,22 @@ import {
   HiOutlineSun,
   HiOutlineMoon,
   HiBars3,
-  HiOutlineChartBar
+  HiOutlineChartBar,
+  HiOutlineRocketLaunch
 } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { apiClient } from '@/lib/apiClient';
 import { toast } from 'sonner';
+import PricingPlans from './PricingPlans';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface SettingsContentProps {
   userDetails: any;
@@ -41,7 +50,7 @@ const menuItems = [
   },
   {
     id: 'payment' as TabType,
-    label: 'Pagamento',
+    label: 'Pagamentos',
     icon: HiOutlineCreditCard,
   },
   {
@@ -76,11 +85,22 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [tokenStats, setTokenStats] = useState<any>(null);
   const [tokenHistory, setTokenHistory] = useState<any[]>([]);
   const [loadingTokens, setLoadingTokens] = useState(false);
+  
+  // Subscription states
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loadingSubscription, setLoadingSubscription] = useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
     if (tab && ['account', 'appearance', 'payment', 'tokens', 'data'].includes(tab)) {
       setActiveTab(tab as TabType);
+    }
+    // Allow deep-link opening the upgrade modal via ?upgrade=1
+    const shouldOpenUpgrade = searchParams?.get('upgrade') === '1';
+    if (shouldOpenUpgrade) {
+      setActiveTab('payment');
+      setUpgradeModalOpen(true);
     }
   }, [searchParams]);
 
@@ -231,6 +251,33 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
     // This ensures avatarUrl is recalculated when userDetails changes
   }, [userDetails?.avatar_url]);
 
+  // Fetch subscription data when payment tab is active
+  useEffect(() => {
+    if (activeTab === 'payment') {
+      const loadSubscription = async () => {
+        try {
+          setLoadingSubscription(true);
+          const tokenResponse = await fetch('/api/auth/token');
+          if (tokenResponse.ok) {
+            const { token } = await tokenResponse.json();
+            if (token) {
+              apiClient.setToken(token);
+            }
+          }
+          const subData = await apiClient.getSubscription();
+          setSubscription(subData);
+        } catch (error: any) {
+          console.error('Error loading subscription:', error);
+          // Don't show error, just set to null
+          setSubscription(null);
+        } finally {
+          setLoadingSubscription(false);
+        }
+      };
+      loadSubscription();
+    }
+  }, [activeTab]);
+
   // Fetch token usage data when tokens tab is active
   useEffect(() => {
     if (activeTab === 'tokens' && typeof window !== 'undefined') {
@@ -318,22 +365,39 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
               {menuItems.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      handleTabChange(item.id);
-                      setSidebarOpen(false);
-                    }}
-                    className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap",
-                      activeTab === item.id
-                        ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
-                        : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                  <Fragment key={item.id}>
+                    {item.id === 'payment' && (
+                      <button
+                        onClick={() => {
+                          handleTabChange('payment');
+                          setUpgradeModalOpen(true);
+                          setSidebarOpen(false);
+                        }}
+                        className={cn(
+                          "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap",
+                          "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                        )}
+                      >
+                        <HiOutlineRocketLaunch className="h-4 w-4" />
+                        Upgrade
+                      </button>
                     )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </button>
+                    <button
+                      onClick={() => {
+                        handleTabChange(item.id);
+                        setSidebarOpen(false);
+                      }}
+                      className={cn(
+                        "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap",
+                        activeTab === item.id
+                          ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                          : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {item.label}
+                    </button>
+                  </Fragment>
                 );
               })}
             </div>
@@ -352,19 +416,35 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
             {menuItems.map((item) => {
               const Icon = item.icon;
               return (
-                <button
-                  key={item.id}
-                  onClick={() => handleTabChange(item.id)}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                    activeTab === item.id
-                      ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
-                      : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                <Fragment key={item.id}>
+                  {item.id === 'payment' && (
+                    <button
+                      onClick={() => {
+                        handleTabChange('payment');
+                        setUpgradeModalOpen(true);
+                      }}
+                      className={cn(
+                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                        "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                      )}
+                    >
+                      <HiOutlineRocketLaunch className="h-5 w-5" />
+                      Upgrade do Plano
+                    </button>
                   )}
-                >
-                  <Icon className="h-5 w-5" />
-                  {item.label}
-                </button>
+                  <button
+                    onClick={() => handleTabChange(item.id)}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                      activeTab === item.id
+                        ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                        : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
+                    {item.label}
+                  </button>
+                </Fragment>
               );
             })}
           </nav>
@@ -395,22 +475,39 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                 {menuItems.map((item) => {
                   const Icon = item.icon;
                   return (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        handleTabChange(item.id);
-                        setSidebarOpen(false);
-                      }}
-                      className={cn(
-                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                        activeTab === item.id
-                          ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
-                          : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                    <Fragment key={item.id}>
+                      {item.id === 'payment' && (
+                        <button
+                          onClick={() => {
+                            handleTabChange('payment');
+                            setUpgradeModalOpen(true);
+                            setSidebarOpen(false);
+                          }}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                            "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                          )}
+                        >
+                          <HiOutlineRocketLaunch className="h-5 w-5" />
+                          Upgrade do Plano
+                        </button>
                       )}
-                    >
-                      <Icon className="h-5 w-5" />
-                      {item.label}
-                    </button>
+                      <button
+                        onClick={() => {
+                          handleTabChange(item.id);
+                          setSidebarOpen(false);
+                        }}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                          activeTab === item.id
+                            ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                            : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {item.label}
+                      </button>
+                    </Fragment>
                   );
                 })}
               </nav>
@@ -602,27 +699,131 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
               <div className="space-y-6">
                 <div>
                   <h1 className="text-2xl font-bold text-zinc-950 dark:text-white mb-2">
-                    Pagamento
+                    Pagamentos
                   </h1>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    Gerencie seus métodos de pagamento e assinatura
+                    Gerencie seus pagamentos, recorrência e métodos de pagamento
                   </p>
                 </div>
 
-                <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
-                  <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-4 sm:p-6 text-center">
-                    <HiOutlineCreditCard className="h-12 w-12 mx-auto mb-4 text-zinc-400" />
-                    <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-2">
-                      Nenhum método de pagamento
-                    </h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
-                      Adicione um método de pagamento para acessar recursos premium
-                    </p>
-                    <Button className="bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 w-full sm:w-auto">
-                      Adicionar método de pagamento
-                    </Button>
+                {/* Current Subscription Status */}
+                {loadingSubscription ? (
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                    <div className="flex items-center justify-center py-12">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-950 dark:border-white"></div>
+                    </div>
                   </div>
-                </div>
+                ) : subscription ? (
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                    <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                            Plano Atual: {subscription.plan?.name?.toUpperCase() || 'Free'}
+                          </h3>
+                          <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                            {subscription.subscription_status === 'active' 
+                              ? 'Assinatura ativa' 
+                              : subscription.subscription_status === 'canceled'
+                              ? 'Assinatura cancelada (acesso até o fim do período)'
+                              : subscription.subscription_status || 'Status desconhecido'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {subscription.subscription_current_period_end && (
+                        <div className="mb-4">
+                          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                            Próxima renovação: {new Date(subscription.subscription_current_period_end).toLocaleDateString('pt-BR')}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Botão Gerenciar Pagamento (Portal Stripe) */}
+                      <div className="mb-3">
+                        <Button
+                          onClick={async () => {
+                            try {
+                              const tokenResponse = await fetch('/api/auth/token');
+                              if (tokenResponse.ok) {
+                                const { token } = await tokenResponse.json();
+                                if (token) {
+                                  apiClient.setToken(token);
+                                }
+                              }
+                              const response = await apiClient.getBillingPortalUrl();
+                              if (response.url) {
+                                window.location.href = response.url;
+                              }
+                            } catch (error: any) {
+                              toast.error(error.message || 'Erro ao abrir portal de pagamento');
+                            }
+                          }}
+                          className="w-full bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                        >
+                          Gerenciar Pagamento
+                        </Button>
+                      </div>
+
+                      {/* Botão Cancelar Assinatura - apenas se ativa */}
+                      {subscription.subscription_status === 'active' && (
+                        <Button
+                          variant="outline"
+                          onClick={async () => {
+                            if (confirm('Tem certeza que deseja cancelar sua assinatura? Você manterá o acesso até o fim do período pago.')) {
+                              try {
+                                const tokenResponse = await fetch('/api/auth/token');
+                                if (tokenResponse.ok) {
+                                  const { token } = await tokenResponse.json();
+                                  if (token) {
+                                    apiClient.setToken(token);
+                                  }
+                                }
+                                await apiClient.cancelSubscription();
+                                toast.success('Assinatura cancelada. Você manterá o acesso até o fim do período.');
+                                // Reload subscription data
+                                const subData = await apiClient.getSubscription();
+                                setSubscription(subData);
+                              } catch (error: any) {
+                                toast.error(error.message || 'Erro ao cancelar assinatura');
+                              }
+                            }
+                          }}
+                          className="w-full border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
+                        >
+                          Cancelar Assinatura
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Modal de Upgrade (usado pelos botões do menu lateral e avatar) */}
+                <Dialog
+                  open={upgradeModalOpen}
+                  onOpenChange={(open) => {
+                    setUpgradeModalOpen(open);
+                    // If opened via ?upgrade=1, remove param on close to avoid reopening
+                    if (!open && activeTab === 'payment') {
+                      router.replace('/settings?tab=payment', { scroll: false });
+                    }
+                  }}
+                >
+                  <DialogContent className="w-[98vw] max-w-6xl max-h-[90vh] overflow-y-auto p-8">
+                    <DialogHeader className="mb-6">
+                      <DialogTitle className="text-2xl font-bold text-zinc-950 dark:text-white">
+                        Escolha seu plano
+                      </DialogTitle>
+                      <DialogDescription className="text-base text-zinc-600 dark:text-zinc-400 mt-2">
+                        Selecione o plano ideal para suas necessidades. O pagamento é processado de forma segura pelo Stripe.
+                      </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="pt-4">
+                      <PricingPlans currentPlan={subscription?.plan?.name || 'free'} />
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             )}
 

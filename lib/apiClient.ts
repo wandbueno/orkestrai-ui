@@ -408,6 +408,23 @@ class ApiClient {
       }
     }
   }
+
+  // Stripe payment methods
+  async createCheckoutSession(planName: string): Promise<{ checkout_url: string; session_id: string }> {
+    return this.post('/api/stripe/create-checkout-session', { plan_name: planName });
+  }
+
+  async getSubscription(): Promise<any> {
+    return this.get('/api/stripe/subscription');
+  }
+
+  async cancelSubscription(): Promise<any> {
+    return this.post('/api/stripe/cancel-subscription', {});
+  }
+
+  async getBillingPortalUrl(): Promise<{ url: string }> {
+    return this.get('/api/stripe/billing-portal');
+  }
 }
 
 // Export singleton instance
