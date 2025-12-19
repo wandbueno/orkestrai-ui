@@ -1,15 +1,19 @@
 const nextConfig = {
-  reactStrictMode: false, // changed this to false
+  reactStrictMode: false,
+
+  // Disable Next.js Telemetry
+  telemetry: false,
+
   // Habilitar output standalone para Docker
   output: 'standalone',
-  // Allow cross-origin requests from IP addresses in development
+
   allowedDevOrigins: [
     '192.168.1.6:3000',
     'localhost:3000',
     '127.0.0.1:3000',
   ],
+
   images: {
-    // domains is deprecated in Next.js 16, using remotePatterns instead
     remotePatterns: [
       {
         protocol: 'https',
