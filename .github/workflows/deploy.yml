@@ -35,15 +35,14 @@ jobs:
 
       - name: Display deployment info
         run: |
-          echo "Deploy triggered by: ${{ github.event_name }}"
+          echo "Triggered by: ${{ github.event_name }}"
           echo "Branch: ${{ github.ref_name }}"
-          echo "Actor: ${{ github.actor }}"
           echo "Commit: ${{ github.sha }}"
 
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: 🧹 Clean NEXT build folder before sending to docker
+      - name: Clean .next folder
         run: rm -rf .next
 
       - name: Set up Docker Buildx
@@ -66,11 +65,12 @@ jobs:
             type=raw,value=latest
             type=raw,value=prod-{{date 'YYYYMMDD-HHmmss'}}
 
-      - name: Build and push Docker image (NO CACHE BUILD)
+      - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
+          pull: true
           no-cache: true
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
@@ -86,6 +86,8 @@ jobs:
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           source: "docker-compose.prod.yml"
           target: "/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
+          strip_components: 0
+          timeout: 3m
 
       - name: Deploy on GCP E2 instance
         uses: appleboy/ssh-action@v1.0.3
@@ -96,16 +98,18 @@ jobs:
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           command_timeout: 20m
           script: |
-            set -e
-
+            set -euo pipefail
+            
             DEPLOY_DIR="/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
+            IMAGE_NAME="${{ env.DOCKER_IMAGE }}"
             REGISTRY_IMAGE="${{ steps.vars.outputs.registry }}/${{ env.DOCKER_IMAGE }}"
             GIT_SHA="${{ github.sha }}"
             SHORT_SHA="${GIT_SHA:0:7}"
 
             docker login ghcr.io -u ${{ steps.vars.outputs.actor }} -p ${{ secrets.GITHUB_TOKEN }}
 
-            docker pull "${REGISTRY_IMAGE}:${SHORT_SHA}"            
+            docker pull "${REGISTRY_IMAGE}:${SHORT_SHA}"
+
             docker stop orkestrai-ui 2>/dev/null || true
             docker rm orkestrai-ui 2>/dev/null || true
             docker network create orkestrai-network 2>/dev/null || true
