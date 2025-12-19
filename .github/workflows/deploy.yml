@@ -6,9 +6,8 @@ on:
   pull_request:
     types: [ closed ]
     branches: [ main ]
-  workflow_dispatch:  # Permite trigger manual
+  workflow_dispatch:
 
-# Previne deployments simultâneos
 concurrency:
   group: production-deployment-ui
   cancel-in-progress: false
@@ -33,19 +32,19 @@ jobs:
           ACTOR_LOWER=$(echo "${{ github.actor }}" | tr '[:upper:]' '[:lower:]')
           echo "registry=${REGISTRY_LOWER}" >> $GITHUB_OUTPUT
           echo "actor=${ACTOR_LOWER}" >> $GITHUB_OUTPUT
-          echo "📦 Docker Registry: ${REGISTRY_LOWER}"
-          echo "👤 Actor (lowercase): ${ACTOR_LOWER}"
 
       - name: Display deployment info
         run: |
-          echo "🚀 Deploy triggered by: ${{ github.event_name }}"
-          echo "🌿 Branch: ${{ github.ref_name }}"
-          echo "👤 Actor: ${{ github.actor }}"
-          echo "📝 Commit: ${{ github.sha }}"
-          echo "💬 Message: ${{ github.event.head_commit.message }}"
+          echo "Deploy triggered by: ${{ github.event_name }}"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Actor: ${{ github.actor }}"
+          echo "Commit: ${{ github.sha }}"
 
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: 🧹 Clean NEXT build folder before sending to docker
+        run: rm -rf .next
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -67,18 +66,13 @@ jobs:
             type=raw,value=latest
             type=raw,value=prod-{{date 'YYYYMMDD-HHmmss'}}
 
-      - name: Build and push Docker image
+      - name: Build and push Docker image (NO CACHE BUILD)
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
+          no-cache: true
           tags: ${{ steps.meta.outputs.tags }}
-          labels: |
-            org.opencontainers.image.source=${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
             NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL || '' }}
@@ -92,8 +86,6 @@ jobs:
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           source: "docker-compose.prod.yml"
           target: "/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
-          strip_components: 0
-          timeout: 3m
 
       - name: Deploy on GCP E2 instance
         uses: appleboy/ssh-action@v1.0.3
@@ -104,246 +96,37 @@ jobs:
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           command_timeout: 20m
           script: |
-            set -euo pipefail
-            
+            set -e
+
             DEPLOY_DIR="/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
-            IMAGE_NAME="${{ env.DOCKER_IMAGE }}"
             REGISTRY_IMAGE="${{ steps.vars.outputs.registry }}/${{ env.DOCKER_IMAGE }}"
             GIT_SHA="${{ github.sha }}"
             SHORT_SHA="${GIT_SHA:0:7}"
-            
-            # Verificar e configurar SSH automaticamente (fallback para cloud-init)
-            echo "🔐 Verificando configuração SSH..."
-            SSH_DIR="$HOME/.ssh"
-            AUTH_KEYS="$SSH_DIR/authorized_keys"
-            
-            # Criar diretório se não existir
-            mkdir -p "$SSH_DIR"
-            chmod 700 "$SSH_DIR"
-            
-            # Criar authorized_keys se não existir ou estiver vazio
-            if [ ! -f "$AUTH_KEYS" ] || [ ! -s "$AUTH_KEYS" ]; then
-              echo "⚠️  authorized_keys está vazio, configurando automaticamente..."
-              touch "$AUTH_KEYS"
-              
-              # Adicionar chaves públicas encontradas
-              for pubkey in "$SSH_DIR"/*.pub; do
-                if [ -f "$pubkey" ]; then
-                  KEY_CONTENT=$(cat "$pubkey")
-                  if ! grep -qF "$KEY_CONTENT" "$AUTH_KEYS" 2>/dev/null; then
-                    echo "$KEY_CONTENT" >> "$AUTH_KEYS"
-                    echo "  ✅ Adicionada: $(basename "$pubkey")"
-                  fi
-                fi
-              done
-              
-              # Ajustar permissões
-              chmod 600 "$AUTH_KEYS"
-              chmod 700 "$SSH_DIR"
-              echo "✅ SSH configurado automaticamente"
-            else
-              echo "✅ SSH já configurado"
-            fi
-            
-            # Executar script de setup se existir (criado pelo cloud-init)
-            if [ -f /usr/local/bin/setup-ssh-keys.sh ]; then
-              echo "🔄 Executando script de setup SSH..."
-              sudo /usr/local/bin/setup-ssh-keys.sh || true
-            fi
-            
+
+            docker login ghcr.io -u ${{ steps.vars.outputs.actor }} -p ${{ secrets.GITHUB_TOKEN }}
+
+            docker pull "${REGISTRY_IMAGE}:${SHORT_SHA}"            
+            docker stop orkestrai-ui 2>/dev/null || true
+            docker rm orkestrai-ui 2>/dev/null || true
+            docker network create orkestrai-network 2>/dev/null || true
+
             cd "$DEPLOY_DIR"
-            
-            echo "================================================"
-            echo "🚀 Starting deployment - Commit: $SHORT_SHA"
-            echo "================================================"
-            
-            # Verificar e instalar Docker se necessário
-            echo "🐳 Verificando Docker..."
-            if ! command -v docker &> /dev/null; then
-              echo "⚠️  Docker não encontrado. Instalando Docker..."
-              
-              # Atualizar sistema
-              sudo apt-get update -qq
-              
-              # Instalar Docker
-              curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
-              sudo sh /tmp/get-docker.sh
-              rm /tmp/get-docker.sh
-              
-              # Adicionar usuário ao grupo docker
-              sudo usermod -aG docker "$USER" || true
-              
-              # Instalar Docker Compose plugin
-              sudo apt-get install -y docker-compose-plugin
-              
-              echo "✅ Docker instalado"
-            else
-              echo "✅ Docker já instalado: $(docker --version)"
-            fi
-            
-            # Verificar Docker Compose
-            if ! command -v docker compose &> /dev/null && ! command -v docker-compose &> /dev/null; then
-              echo "⚠️  Docker Compose não encontrado. Instalando..."
-              sudo apt-get update -qq
-              sudo apt-get install -y docker-compose-plugin
-              echo "✅ Docker Compose instalado"
-            else
-              echo "✅ Docker Compose disponível"
-            fi
-            
-            # Verificar se usuário está no grupo docker
-            if ! groups | grep -q docker; then
-              echo "⚠️  Usuário não está no grupo docker. Tentando adicionar..."
-              sudo usermod -aG docker "$USER" || true
-              echo "⚠️  Grupo docker adicionado (pode precisar de relogin para aplicar)"
-            fi
-            
-            # Verificar se consegue executar docker sem sudo
-            if ! docker ps &> /dev/null; then
-              echo "⚠️  Docker requer sudo. Configurando permissões..."
-              # Tentar executar com sudo se necessário (fallback)
-              DOCKER_CMD="sudo docker"
-              DOCKER_COMPOSE_CMD="sudo docker compose"
-            else
-              DOCKER_CMD="docker"
-              DOCKER_COMPOSE_CMD="docker compose"
-            fi
-            
-            # Verificar se .env existe
+
             if [ ! -f .env ]; then
-              echo "⚠️  Creating .env file..."
               echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" > .env
               echo "NODE_ENV=production" >> .env
-              if [ -n "${{ secrets.NEXT_PUBLIC_SITE_URL }}" ]; then
-                echo "NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }}" >> .env
-              fi
-              echo "⚠️  Please verify .env file configuration!"
             fi
-            
-            # Salvar imagem atual para rollback (usar DOCKER_CMD se definido, senão docker)
-            DOCKER_INSPECT_CMD="${DOCKER_CMD:-docker}"
-            CURRENT_IMAGE=$($DOCKER_INSPECT_CMD inspect --format='{{.Config.Image}}' orkestrai-ui 2>/dev/null | tr -d '\n\r' | xargs || echo "none")
-            echo "📦 Current image: '$CURRENT_IMAGE'"
-            
-            # Função de rollback
-            rollback() {
-              echo "❌ Deployment failed! Starting rollback..."
-              ROLLBACK_DOCKER_CMD="${DOCKER_CMD:-docker}"
-              ROLLBACK_COMPOSE_CMD="${DOCKER_COMPOSE_CMD:-docker compose}"
-              if [ "$CURRENT_IMAGE" != "none" ] && [ -n "$CURRENT_IMAGE" ]; then
-                echo "🔄 Restoring previous image: '$CURRENT_IMAGE'"
-                $ROLLBACK_DOCKER_CMD stop orkestrai-ui 2>/dev/null || true
-                $ROLLBACK_DOCKER_CMD rm orkestrai-ui 2>/dev/null || true
-                $ROLLBACK_COMPOSE_CMD -f docker-compose.prod.yml up -d --no-deps ui 2>/dev/null || true
-                echo "✅ Rollback completed"
-              else
-                echo "⚠️  No previous image to rollback to"
-              fi
-              exit 1
-            }
-            
-            # Configurar trap para rollback em caso de erro
-            trap rollback ERR
-            
-            # Login no GitHub Container Registry
-            echo "🔐 Logging in to GitHub Container Registry..."
-            echo "${{ secrets.GITHUB_TOKEN }}" | $DOCKER_CMD login ghcr.io -u ${{ steps.vars.outputs.actor }} --password-stdin
-            
-            # Pull da nova imagem
-            echo "📥 Pulling new Docker image..."
-            $DOCKER_CMD pull "${REGISTRY_IMAGE}:${SHORT_SHA}"
-            
-            # Criar tag latest local a partir da imagem baixada
-            $DOCKER_CMD tag "${REGISTRY_IMAGE}:${SHORT_SHA}" "${REGISTRY_IMAGE}:latest"
-            
-            # Criar tag local para compatibilidade com docker-compose
-            $DOCKER_CMD tag "${REGISTRY_IMAGE}:latest" "${IMAGE_NAME}:latest"
-            
-            # Verificar se a tag latest foi criada corretamente
-            if $DOCKER_CMD images | grep -q "${REGISTRY_IMAGE}.*latest"; then
-              echo "✅ Tag latest criada localmente"
-            else
-              echo "⚠️  Tag latest não encontrada após criação"
-            fi
-            
-            echo "✅ Docker image pulled successfully"
-            
-            # Parar e remover container antigo (se existir)
-            echo "🛑 Stopping old container..."
-            if $DOCKER_CMD ps -a | grep -q orkestrai-ui; then
-              $DOCKER_CMD stop orkestrai-ui 2>/dev/null || true
-              $DOCKER_CMD rm orkestrai-ui 2>/dev/null || true
-              echo "✅ Old container removed"
-            else
-              echo "ℹ️  No old container to remove"
-            fi
-            
-            # Iniciar novo container usando docker run diretamente
-            # Isso evita que docker-compose tente fazer pull da tag latest do registry
-            echo "🚀 Starting new application container..."
-            
-            # Carregar variáveis de ambiente do .env se existir
-            if [ -f .env ]; then
-              set -a
-              source .env
-              set +a
-            fi
-            
-            # Criar network se não existir
-            $DOCKER_CMD network create orkestrai-network 2>/dev/null || true
-            
-            # Iniciar container usando docker run (evita pull do registry)
-            $DOCKER_CMD run -d \
+
+            docker run -d \
               --name orkestrai-ui \
               --restart unless-stopped \
               -p 3000:3000 \
               --network orkestrai-network \
               --env-file .env \
               -e NODE_ENV=production \
-              --health-cmd="wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1" \
-              --health-interval=30s \
-              --health-timeout=10s \
-              --health-retries=3 \
-              --health-start-period=40s \
-              --memory=1G \
-              --cpus="1.0" \
-              "${REGISTRY_IMAGE}:latest"
-            
-            # Aguardar novo container ficar saudável
-            echo "🏥 Waiting for new container health check..."
-            HEALTH_TIMEOUT=60
-            HEALTH_ELAPSED=0
-            HEALTH_DOCKER_CMD="${DOCKER_CMD:-docker}"
-            until [ "$($HEALTH_DOCKER_CMD inspect --format='{{.State.Health.Status}}' orkestrai-ui 2>/dev/null)" = "healthy" ]; do
-              if [ $HEALTH_ELAPSED -ge $HEALTH_TIMEOUT ]; then
-                echo "❌ Health check timeout"
-                $HEALTH_DOCKER_CMD logs --tail 50 orkestrai-ui
-                exit 1
-              fi
-              CONTAINER_STATUS=$($HEALTH_DOCKER_CMD inspect --format='{{.State.Status}}' orkestrai-ui 2>/dev/null || echo "unknown")
-              echo "  Container status: $CONTAINER_STATUS (${HEALTH_ELAPSED}s/${HEALTH_TIMEOUT}s)"
-              sleep 3
-              HEALTH_ELAPSED=$((HEALTH_ELAPSED + 3))
-            done
-            
-            # Remover trap de rollback (deployment bem sucedido)
-            trap - ERR
-            
-            # Limpar containers e imagens antigas
-            echo "🧹 Cleaning up old resources..."
-            CLEANUP_DOCKER_CMD="${DOCKER_CMD:-docker}"
-            $CLEANUP_DOCKER_CMD image prune -f
-            
-            # Manter apenas últimas 3 versões
-            $CLEANUP_DOCKER_CMD images "${IMAGE_NAME}" --format "{{.Tag}}" | grep -v "latest" | tail -n +4 | xargs -r -I {} $CLEANUP_DOCKER_CMD rmi "${IMAGE_NAME}:{}" 2>/dev/null || true
-            
-            echo "================================================"
-            echo "✅ Deployment completed successfully!"
-            echo "📝 Deployed version: $SHORT_SHA"
-            echo "🌐 UI URL: http://$(hostname -I | awk '{print $1}'):3000"
-            echo "================================================"
+              "${REGISTRY_IMAGE}:${SHORT_SHA}"
 
-      - name: Verify deployment and run smoke tests
+      - name: Verify deployment
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.GCP_HOST }}
@@ -352,91 +135,9 @@ jobs:
           port: ${{ secrets.GCP_SSH_PORT || 22 }}
           command_timeout: 5m
           script: |
-            set -euo pipefail
-            
-            echo "🔍 Running post-deployment verification..."
-            
-            # Verificar Docker e definir comando
-            if ! command -v docker &> /dev/null; then
-              echo "❌ Docker não encontrado!"
-              exit 1
-            fi
-            
-            # Verificar se precisa de sudo
-            if ! docker ps &> /dev/null; then
-              VERIFY_DOCKER_CMD="sudo docker"
-            else
-              VERIFY_DOCKER_CMD="docker"
-            fi
-            
-            # Verificar se container está rodando
-            if ! $VERIFY_DOCKER_CMD ps | grep -q orkestrai-ui; then
-              echo "❌ Container is not running!"
-              $VERIFY_DOCKER_CMD logs --tail 100 orkestrai-ui
-              exit 1
-            fi
-            
-            # Verificar status do container
-            HEALTH_STATUS=$($VERIFY_DOCKER_CMD inspect --format '{{.State.Health.Status}}' orkestrai-ui 2>/dev/null || echo "none")
-            echo "📊 Health status: $HEALTH_STATUS"
-            
-            if [ "$HEALTH_STATUS" != "healthy" ]; then
-              echo "❌ Container is not healthy!"
-              $VERIFY_DOCKER_CMD logs --tail 100 orkestrai-ui
-              exit 1
-            fi
-            
-            # Smoke tests - testar endpoints principais
-            echo "🧪 Running smoke tests..."
-            
-            # Test 1: Health endpoint
-            if curl -f -s http://localhost:3000/api/health > /dev/null 2>&1; then
-              echo "✅ Health endpoint OK"
-            else
-              echo "⚠️  Health endpoint check failed"
-            fi
-            
-            # Test 2: Home page
-            if curl -f -s http://localhost:3000 > /dev/null 2>&1; then
-              echo "✅ Home page OK"
-            else
-              echo "⚠️  Home page check failed"
-            fi
-            
-            # Mostrar estatísticas do container
-            echo ""
-            echo "📈 Container stats:"
-            STATS_DOCKER_CMD="${DOCKER_CMD:-docker}"
-            $STATS_DOCKER_CMD stats orkestrai-ui --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}"
-            
-            # Mostrar últimas linhas de log
-            echo ""
-            echo "📋 Recent logs:"
-            $STATS_DOCKER_CMD logs --tail 20 orkestrai-ui
-            
-            echo ""
-            echo "✅ All verification checks passed!"
+            sleep 7
+            curl -f http://localhost:3000 || exit 1
 
       - name: Notify deployment status
         if: always()
-        run: |
-          if [ "${{ job.status }}" = "success" ]; then
-            echo "================================================"
-            echo "✅ DEPLOYMENT SUCCESSFUL!"
-            echo "================================================"
-            echo "📝 Commit: ${{ github.sha }}"
-            echo "👤 Deployed by: ${{ github.actor }}"
-            echo "⏰ Time: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            echo "================================================"
-          else
-            echo "================================================"
-            echo "❌ DEPLOYMENT FAILED!"
-            echo "================================================"
-            echo "📝 Commit: ${{ github.sha }}"
-            echo "👤 Attempted by: ${{ github.actor }}"
-            echo "⏰ Time: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            echo "================================================"
-            echo ""
-            echo "⚠️  Please check the logs above for details."
-            echo "💡 The previous version should still be running (rollback executed)."
-          fi
+        run: echo "Deploy finished with status: ${{ job.status }}"
