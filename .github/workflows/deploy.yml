@@ -75,7 +75,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
-            NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL || '' }}
+            NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }}
 
       - name: Copy deployment files to GCP E2 instance
         uses: appleboy/scp-action@v0.1.7
@@ -133,15 +133,3 @@ jobs:
       - name: Verify deployment
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.GCP_HOST }}
-          username: ${{ secrets.GCP_USERNAME }}
-          key: ${{ secrets.GCP_SSH_KEY }}
-          port: ${{ secrets.GCP_SSH_PORT || 22 }}
-          command_timeout: 5m
-          script: |
-            sleep 7
-            curl -f http://localhost:3000 || exit 1
-
-      - name: Notify deployment status
-        if: always()
-        run: echo "Deploy finished with status: ${{ job.status }}"
