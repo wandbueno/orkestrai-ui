@@ -68,14 +68,6 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
 
-      - name: Prepare docker-compose file content
-        id: prepare_compose
-        run: |
-          COMPOSE_CONTENT=$(cat docker-compose.prod.yml | base64 -w 0)
-          echo "compose_content<<EOF" >> $GITHUB_OUTPUT
-          echo "$COMPOSE_CONTENT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-
       - name: Setup remote directory and docker-compose file
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -91,9 +83,49 @@ jobs:
             mkdir -p /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
             cd /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
             
-            # Criar docker-compose.prod.yml usando base64
-            cat << 'COMPOSE_EOF' | base64 -d > docker-compose.prod.yml
-            ${{ steps.prepare_compose.outputs.compose_content }}
+            # Criar docker-compose.prod.yml diretamente
+            cat > docker-compose.prod.yml << 'COMPOSE_EOF'
+            # Docker Compose para Produção - Frontend
+            # Este arquivo usa a imagem pré-buildada do GHCR
+            
+            services:
+              ui:
+                image: ghcr.io/eliasantiago/orkestrai-ui:latest
+                container_name: orkestrai-ui
+                pull_policy: if_not_present
+                restart: unless-stopped
+                ports:
+                  - "3000:3000"
+                env_file:
+                  - .env
+                environment:
+                  - NODE_ENV=production
+                networks:
+                  - orkestrai-network
+                healthcheck:
+                  test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+                  interval: 30s
+                  timeout: 10s
+                  retries: 3
+                  start_period: 40s
+                deploy:
+                  resources:
+                    limits:
+                      cpus: '1.0'
+                      memory: 1G
+                    reservations:
+                      cpus: '0.5'
+                      memory: 512M
+                logging:
+                  driver: "json-file"
+                  options:
+                    max-size: "50m"
+                    max-file: "5"
+            
+            networks:
+              orkestrai-network:
+                driver: bridge
+                name: orkestrai-network
             COMPOSE_EOF
             
             # Verificar se arquivo foi criado
