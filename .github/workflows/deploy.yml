@@ -68,34 +68,42 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
 
-      - name: Test SSH connectivity
+      - name: Prepare docker-compose file content
+        id: prepare_compose
+        run: |
+          COMPOSE_CONTENT=$(cat docker-compose.prod.yml | base64 -w 0)
+          echo "compose_content<<EOF" >> $GITHUB_OUTPUT
+          echo "$COMPOSE_CONTENT" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Setup remote directory and docker-compose file
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USERNAME }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT }}
-          timeout: 30s
-          command_timeout: 10s
+          timeout: 60s
+          command_timeout: 30s
           debug: true
           script: |
-            echo "SSH connection test successful"
-            hostname
-            pwd
-
-      - name: Copy docker compose to remote target
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.GCP_HOST }}
-          username: ${{ secrets.GCP_USERNAME }}
-          key: ${{ secrets.GCP_SSH_KEY }}
-          port: ${{ secrets.GCP_SSH_PORT }}
-          source: "docker-compose.prod.yml"
-          target: "/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
-          timeout: 60s
-          command_timeout: 60s
-          debug: true
-          strip_components: 0
+            # Criar diretório se não existir
+            mkdir -p /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
+            cd /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
+            
+            # Criar docker-compose.prod.yml usando base64
+            cat << 'COMPOSE_EOF' | base64 -d > docker-compose.prod.yml
+            ${{ steps.prepare_compose.outputs.compose_content }}
+            COMPOSE_EOF
+            
+            # Verificar se arquivo foi criado
+            if [ -f docker-compose.prod.yml ]; then
+              echo "docker-compose.prod.yml criado com sucesso"
+              ls -lh docker-compose.prod.yml
+            else
+              echo "ERRO: docker-compose.prod.yml não foi criado"
+              exit 1
+            fi
 
       - name: Deploy new container version
         uses: appleboy/ssh-action@v1.0.3
