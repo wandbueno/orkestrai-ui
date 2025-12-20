@@ -68,6 +68,21 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
 
+      - name: Test SSH connectivity
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USERNAME }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: ${{ secrets.GCP_SSH_PORT }}
+          timeout: 30s
+          command_timeout: 10s
+          debug: true
+          script: |
+            echo "SSH connection test successful"
+            hostname
+            pwd
+
       - name: Copy docker compose to remote target
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -77,6 +92,10 @@ jobs:
           port: ${{ secrets.GCP_SSH_PORT }}
           source: "docker-compose.prod.yml"
           target: "/home/${{ secrets.GCP_USERNAME }}/orkestrai-ui"
+          timeout: 60s
+          command_timeout: 60s
+          debug: true
+          strip_components: 0
 
       - name: Deploy new container version
         uses: appleboy/ssh-action@v1.0.3
@@ -85,6 +104,9 @@ jobs:
           username: ${{ secrets.GCP_USERNAME }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT }}
+          timeout: 60s
+          command_timeout: 300s
+          debug: true
           script: |
             cd /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
 
@@ -125,6 +147,9 @@ jobs:
           username: ${{ secrets.GCP_USERNAME }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT }}
+          timeout: 60s
+          command_timeout: 30s
+          debug: true
           script: |
             sleep 6
             curl -f http://localhost:3000 || exit 1
