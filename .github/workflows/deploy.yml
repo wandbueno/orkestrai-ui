@@ -193,13 +193,10 @@ jobs:
           username: ${{ secrets.GCP_USERNAME }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT }}
-          timeout: 120s
+          timeout: 180s
           command_timeout: 60s
           debug: true
           use_insecure_cipher: false
-          cipher: []
-          proxy_host: ""
-          proxy_port: 0
           script: |
             sleep 6
             curl -f http://localhost:3000 || exit 1
