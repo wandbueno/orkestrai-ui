@@ -41,78 +41,9 @@ function Sidebar(props: SidebarProps) {
   const { routes, open = false, setOpen = () => {} } = props;
   const [dropdownOpen, setDropdownOpen] = useState(false);
   
-  // #region agent log
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const checkLayout = () => {
-      const portalElements = document.querySelectorAll('[data-radix-portal]');
-      const dropdownContent = document.querySelector('[data-radix-dropdown-menu-content]');
-      fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Sidebar.tsx:44',message:'useEffect monitoring dropdown state',data:{dropdownOpen,portalElementsCount:portalElements.length,hasDropdownContent:!!dropdownContent,bodyPaddingRight:document.body.style.paddingRight,bodyComputedPaddingRight:window.getComputedStyle(document.body).paddingRight,windowWidth:window.innerWidth,bodyWidth:document.body.scrollWidth,htmlWidth:document.documentElement.scrollWidth,bodyClientWidth:document.body.clientWidth,htmlClientWidth:document.documentElement.clientWidth},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
-    };
-    checkLayout();
-    const interval = setInterval(checkLayout, 100);
-    return () => clearInterval(interval);
-  }, [dropdownOpen]);
-  // #endregion
-  
-  // #region agent log
   const handleDropdownOpenChange = (open: boolean) => {
-    // #region agent log
-    const stateBefore = {
-      open,
-      bodyPaddingRight: document.body.style.paddingRight,
-      bodyComputedPaddingRight: window.getComputedStyle(document.body).paddingRight,
-      htmlOverflowX: document.documentElement.style.overflowX,
-      htmlComputedOverflowX: window.getComputedStyle(document.documentElement).overflowX,
-      bodyOverflow: document.body.style.overflow,
-      bodyComputedOverflow: window.getComputedStyle(document.body).overflow,
-      windowWidth: window.innerWidth,
-      bodyWidth: document.body.scrollWidth,
-      htmlWidth: document.documentElement.scrollWidth,
-      bodyClientWidth: document.body.clientWidth,
-      htmlClientWidth: document.documentElement.clientWidth
-    };
-    fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Sidebar.tsx:42',message:'Dropdown open change - BEFORE',data:stateBefore,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
     setDropdownOpen(open);
-    // #region agent log
-    setTimeout(() => {
-      const stateAfter = {
-        open,
-        bodyPaddingRight: document.body.style.paddingRight,
-        bodyComputedPaddingRight: window.getComputedStyle(document.body).paddingRight,
-        htmlOverflowX: document.documentElement.style.overflowX,
-        htmlComputedOverflowX: window.getComputedStyle(document.documentElement).overflowX,
-        bodyOverflow: document.body.style.overflow,
-        bodyComputedOverflow: window.getComputedStyle(document.body).overflow,
-        windowWidth: window.innerWidth,
-        bodyWidth: document.body.scrollWidth,
-        htmlWidth: document.documentElement.scrollWidth,
-        bodyClientWidth: document.body.clientWidth,
-        htmlClientWidth: document.documentElement.clientWidth
-      };
-      fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Sidebar.tsx:65',message:'Dropdown open change - AFTER',data:stateAfter,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-    }, 0);
-    setTimeout(() => {
-      const stateAfter100ms = {
-        open,
-        bodyPaddingRight: document.body.style.paddingRight,
-        bodyComputedPaddingRight: window.getComputedStyle(document.body).paddingRight,
-        htmlOverflowX: document.documentElement.style.overflowX,
-        htmlComputedOverflowX: window.getComputedStyle(document.documentElement).overflowX,
-        bodyOverflow: document.body.style.overflow,
-        bodyComputedOverflow: window.getComputedStyle(document.body).overflow,
-        windowWidth: window.innerWidth,
-        bodyWidth: document.body.scrollWidth,
-        htmlWidth: document.documentElement.scrollWidth,
-        bodyClientWidth: document.body.clientWidth,
-        htmlClientWidth: document.documentElement.clientWidth
-      };
-      fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Sidebar.tsx:80',message:'Dropdown open change - AFTER 100ms',data:stateAfter100ms,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-    }, 100);
-    // #endregion
   };
-  // #endregion
 
   const user = useContext(UserContext);
   const userDetails = useContext(UserDetailsContext);

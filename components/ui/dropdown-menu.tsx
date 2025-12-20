@@ -63,20 +63,6 @@ const DropdownMenuContent = React.forwardRef<
   // Aggressively prevent body padding and overflow when menu opens
   React.useEffect(() => {
     const preventBodyScroll = () => {
-      // #region agent log
-      const beforeState = {
-        bodyPaddingRight: document.body.style.paddingRight,
-        bodyComputedPaddingRight: window.getComputedStyle(document.body).paddingRight,
-        htmlOverflowX: document.documentElement.style.overflowX,
-        htmlComputedOverflowX: window.getComputedStyle(document.documentElement).overflowX,
-        bodyOverflow: document.body.style.overflow,
-        bodyComputedOverflow: window.getComputedStyle(document.body).overflow,
-        windowWidth: window.innerWidth,
-        bodyWidth: document.body.scrollWidth,
-        htmlWidth: document.documentElement.scrollWidth
-      };
-      // #endregion
-      
       // Force remove padding-right and overflow hidden immediately
       if (document.body.style.paddingRight) {
         document.body.style.paddingRight = '';
@@ -93,26 +79,7 @@ const DropdownMenuContent = React.forwardRef<
       if (document.documentElement.style.overflowX) {
         document.documentElement.style.overflowX = '';
       }
-      
-      // #region agent log
-      const afterState = {
-        bodyPaddingRight: document.body.style.paddingRight,
-        bodyComputedPaddingRight: window.getComputedStyle(document.body).paddingRight,
-        htmlOverflowX: document.documentElement.style.overflowX,
-        htmlComputedOverflowX: window.getComputedStyle(document.documentElement).overflowX,
-        bodyOverflow: document.body.style.overflow,
-        bodyComputedOverflow: window.getComputedStyle(document.body).overflow,
-        windowWidth: window.innerWidth,
-        bodyWidth: document.body.scrollWidth,
-        htmlWidth: document.documentElement.scrollWidth
-      };
-      fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dropdown-menu.tsx:66',message:'preventBodyScroll called',data:{before:beforeState,after:afterState},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
     };
-
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dropdown-menu.tsx:85',message:'useEffect started',data:{bodyPaddingRight:document.body.style.paddingRight,bodyComputedPaddingRight:window.getComputedStyle(document.body).paddingRight,htmlOverflowX:document.documentElement.style.overflowX,htmlComputedOverflowX:window.getComputedStyle(document.documentElement).overflowX,windowWidth:window.innerWidth,bodyWidth:document.body.scrollWidth,htmlWidth:document.documentElement.scrollWidth},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     
     // Remove immediately
     preventBodyScroll();
@@ -121,10 +88,6 @@ const DropdownMenuContent = React.forwardRef<
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
-          // #region agent log
-          const target = mutation.target as HTMLElement;
-          fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dropdown-menu.tsx:123',message:'MutationObserver detected style change',data:{target:target.nodeName,bodyPaddingRight:document.body.style.paddingRight,bodyComputedPaddingRight:window.getComputedStyle(document.body).paddingRight,htmlOverflowX:document.documentElement.style.overflowX,htmlComputedOverflowX:window.getComputedStyle(document.documentElement).overflowX,windowWidth:window.innerWidth,bodyWidth:document.body.scrollWidth,htmlWidth:document.documentElement.scrollWidth},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-          // #endregion
           preventBodyScroll();
         }
       });
@@ -160,17 +123,6 @@ const DropdownMenuContent = React.forwardRef<
       preventBodyScroll();
     };
   }, []);
-
-  // #region agent log
-  React.useEffect(() => {
-    const checkState = () => {
-      fetch('http://127.0.0.1:7242/ingest/b4c93646-d5f5-4b0e-a125-611a7b594d32',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dropdown-menu.tsx:127',message:'Content render check',data:{bodyPaddingRight:document.body.style.paddingRight,bodyComputedPaddingRight:window.getComputedStyle(document.body).paddingRight,htmlOverflowX:document.documentElement.style.overflowX,htmlComputedOverflowX:window.getComputedStyle(document.documentElement).overflowX,windowWidth:window.innerWidth,bodyWidth:document.body.scrollWidth,htmlWidth:document.documentElement.scrollWidth},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
-    };
-    checkState();
-    const interval = setInterval(checkState, 100);
-    return () => clearInterval(interval);
-  }, []);
-  // #endregion
   
   // Prevent horizontal overflow when dropdown is open
   React.useEffect(() => {
