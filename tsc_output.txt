@@ -1,0 +1,150 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm.
+npm warn Unknown project config "strict-peer-dependencies". This will stop working in the next major version of npm.
+components/dashboard/ai-chat/index.tsx(4,28): error TS2307: Cannot find module '@/components/MessageBoxChat' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(5,27): error TS6142: Module './ChatInput' was resolved to '/home/ignitor/projects/orkestrai/orkestrai-ui/components/dashboard/ai-chat/ChatInput.tsx', but '--jsx' is not set.
+components/dashboard/ai-chat/index.tsx(6,29): error TS2307: Cannot find module '@/components/layout' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(7,24): error TS2307: Cannot find module '@/components/ui/button' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(9,61): error TS2307: Cannot find module '@/lib/apiClient' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(10,26): error TS2307: Cannot find module '@/lib/auth' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(12,28): error TS2307: Cannot find module '@/hooks/use-mounted' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(14,41): error TS2307: Cannot find module '@/contexts/layout' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(15,26): error TS2307: Cannot find module '@/contexts/ModelContext' or its corresponding type declarations.
+components/dashboard/ai-chat/index.tsx(134,7): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(145,7): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(157,10): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(205,39): error TS2339: Property 'isCollapsed' does not exist on type 'unknown'.
+components/dashboard/ai-chat/index.tsx(1075,5): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1081,7): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1083,9): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1085,13): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1086,15): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1087,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1088,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1096,13): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1097,15): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1099,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1100,19): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1104,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1107,21): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1109,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1113,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1114,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1115,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1120,21): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1123,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1125,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1129,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1130,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1131,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1136,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1142,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1150,33): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1151,35): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1155,33): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1156,35): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1160,33): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1166,35): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1167,37): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1168,37): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1179,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1183,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1184,33): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1190,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1194,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1195,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1196,33): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1198,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1209,19): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1210,21): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1221,13): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1222,15): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1224,19): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1230,23): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1233,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1244,33): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1253,37): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1255,39): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1262,37): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1263,39): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1265,43): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1267,43): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1269,43): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1271,43): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1274,39): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1275,41): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1278,41): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1290,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1293,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1294,31): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1301,23): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1302,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1303,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1314,19): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1315,21): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1316,23): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1317,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1318,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1319,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1324,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1337,11): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1344,13): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1345,15): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1346,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1361,11): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1365,13): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1370,15): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1375,17): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1379,15): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1405,23): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1407,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1412,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1420,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1421,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1426,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1434,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1435,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1436,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1438,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1441,27): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1450,23): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1451,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1453,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1455,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1457,29): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1460,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1463,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+components/dashboard/ai-chat/index.tsx(1466,25): error TS17004: Cannot use JSX unless the '--jsx' flag is provided.
+node_modules/@types/mdx/types.d.ts(23,38): error TS2503: Cannot find namespace 'JSX'.
+node_modules/@types/mdx/types.d.ts(28,23): error TS2503: Cannot find namespace 'JSX'.
+node_modules/@types/mdx/types.d.ts(47,28): error TS2503: Cannot find namespace 'JSX'.
+node_modules/@types/mdx/types.d.ts(73,46): error TS2503: Cannot find namespace 'JSX'.
+node_modules/lucide-react/dist/lucide-react.d.ts(2,10): error TS2305: Module '"react"' has no exported member 'ReactSVG'.
+node_modules/next/dist/build/templates/app-page.d.ts(3,25): error TS2307: Cannot find module 'VAR_MODULE_GLOBAL_ERROR' or its corresponding type declarations.
+node_modules/next/dist/build/webpack-config.d.ts(10,104): error TS2694: Namespace '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/next/dist/compiled/webpack/webpack".webpack' has no exported member 'RuleSetUseItem'.
+node_modules/next/dist/build/webpack/loaders/next-app-loader/index.d.ts(1,13): error TS2613: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/next/dist/compiled/webpack/webpack"' has no default export. Did you mean to use 'import { webpack } from "/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/next/dist/compiled/webpack/webpack"' instead?
+node_modules/next/dist/client/components/error-boundary.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/client/components/http-access-fallback/error-boundary.d.ts(11,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/client/components/layout-router.d.ts(2,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/client/image-component.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/client/with-router.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/compiled/@edge-runtime/cookies/index.d.ts(146,26): error TS2552: Cannot find name 'MapIterator'. Did you mean 'Iterator'?
+node_modules/next/dist/lib/metadata/metadata.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/server/app-render/entry-base.d.ts(1,114): error TS2307: Cannot find module 'react-server-dom-webpack/server' or its corresponding type declarations.
+node_modules/next/dist/server/app-render/entry-base.d.ts(2,27): error TS2307: Cannot find module 'react-server-dom-webpack/static' or its corresponding type declarations.
+node_modules/next/dist/server/request/fallback-params.d.ts(28,104): error TS2552: Cannot find name 'MapIterator'. Did you mean 'Iterator'?
+node_modules/next/dist/server/web/spec-extension/adapters/headers.d.ts(39,16): error TS2304: Cannot find name 'HeadersIterator'.
+node_modules/next/dist/server/web/spec-extension/adapters/headers.d.ts(40,13): error TS2304: Cannot find name 'HeadersIterator'.
+node_modules/next/dist/server/web/spec-extension/adapters/headers.d.ts(41,15): error TS2304: Cannot find name 'HeadersIterator'.
+node_modules/next/dist/server/web/spec-extension/adapters/headers.d.ts(42,26): error TS2304: Cannot find name 'HeadersIterator'.
+node_modules/next/dist/shared/lib/app-router-context.shared-runtime.d.ts(4,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/app-router-types.d.ts(8,13): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/head-manager-context.shared-runtime.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/image-config-context.shared-runtime.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/loadable-context.shared-runtime.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/loadable.shared-runtime.d.ts(21,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/router-context.shared-runtime.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/server-inserted-html.shared-runtime.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag
+node_modules/next/dist/shared/lib/utils.d.ts(10,13): error TS1192: Module '"fs"' has no default export.
+node_modules/react-icons/lib/iconBase.d.ts(19,5): error TS2503: Cannot find namespace 'JSX'.
+node_modules/sonner/dist/index.d.ts(1,8): error TS1259: Module '"/home/ignitor/projects/orkestrai/orkestrai-ui/node_modules/@types/react/index"' can only be default-imported using the 'esModuleInterop' flag

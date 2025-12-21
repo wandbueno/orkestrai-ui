@@ -60,7 +60,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
     e.preventDefault();
     try {
       // Call logout API to clear server-side cookie
-      await fetch('/api/auth/logout', { 
+      await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',
       }).catch((fetchError) => {
@@ -82,19 +82,19 @@ export default function HeaderLinks(props: { [x: string]: any }) {
   };
 
   const avatarUrl = getAvatarUrl(
-    userDetails?.avatar_url || 
+    userDetails?.avatar_url ||
     (user && 'avatar_url' in user ? (user as any).avatar_url : null)
   );
 
   return (
     <div className="relative flex items-center justify-end gap-1 rounded-lg md:px-2 md:py-2 md:pl-3 xl:gap-2">
       {/* Dropdown Menu */}
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
+      <DropdownMenu modal={false} open={dropdownOpen} onOpenChange={setDropdownOpen}>
         <DropdownMenuTrigger asChild>
           <button className="flex-shrink-0 cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600">
             <Avatar className="h-8 w-8 md:h-10 md:w-10">
-              <AvatarImage 
-                src={avatarUrl || undefined} 
+              <AvatarImage
+                src={avatarUrl || undefined}
                 className="object-cover"
               />
               <AvatarFallback className={avatarUrl ? "bg-zinc-200 dark:bg-zinc-700 text-zinc-950 dark:text-white font-bold text-xs md:text-sm" : "bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs md:text-sm"}>
@@ -107,8 +107,8 @@ export default function HeaderLinks(props: { [x: string]: any }) {
             </Avatar>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent 
-          align="end" 
+        <DropdownMenuContent
+          align="end"
           side="bottom"
           sideOffset={8}
           className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"

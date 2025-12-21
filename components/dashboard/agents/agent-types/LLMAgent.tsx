@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import DashboardLayout from '@/components/layout';
 import MessageBoxChat from '@/components/MessageBoxChat';
+import { ChatInput } from '../../ai-chat/ChatInput';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -108,12 +109,12 @@ function getFileKind(file: File | { name: string; type: string }): 'image' | 'pd
 // Helper function to format model name for display
 function formatModelName(modelId: string): string {
   const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
-  
+
   // Special handling for Gemini 3 Pro models
   if (modelName === 'gemini-3-pro-preview') {
     return 'Gemini 3 Pro (Preview)';
   }
-  
+
   return modelName
     .split('-')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -173,7 +174,7 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
       />
     );
   }
-  
+
   return <HiSparklesSolid className={className} />;
 };
 
@@ -225,7 +226,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const searchParams = useSearchParams();
   const mounted = useMounted();
   const { model, setModel, models } = useModel(); // Use model from global context
-  const [inputMessage, setInputMessage] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -235,155 +235,93 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
-  // Container ref for files and textarea
-  const inputContainerRef = useRef<HTMLDivElement>(null);
-  
-  // File upload state
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const imagePreviewUrlsRef = useRef<Map<string, string>>(new Map());
-  const [previewUrlsReady, setPreviewUrlsReady] = useState(0); // Force re-render when URLs are ready
+
+  // Track if textarea has multiple lines
+
 
   // Manage object URLs for image previews (avoid memory leaks)
-  useEffect(() => {
-    const map = imagePreviewUrlsRef.current;
-    const currentKeys = new Set(selectedFiles.map(fileKey));
 
-    // Revoke URLs for files that were removed
-    for (const [key, url] of map.entries()) {
-      if (!currentKeys.has(key)) {
-        URL.revokeObjectURL(url);
-        map.delete(key);
-      }
-    }
 
-    // Create URLs for newly added image files
-    let hasNewUrls = false;
-    for (const file of selectedFiles) {
-      if (getFileKind(file) === 'image') {
-        const key = fileKey(file);
-        if (!map.has(key)) {
-          map.set(key, URL.createObjectURL(file));
-          hasNewUrls = true;
-        }
-      }
-    }
-
-    // Force re-render if new URLs were created
-    if (hasNewUrls) {
-      setPreviewUrlsReady(prev => prev + 1);
-    }
-  }, [selectedFiles]);
-
-  // Cleanup all URLs on unmount
-  useEffect(() => {
-    return () => {
-      const map = imagePreviewUrlsRef.current;
-      for (const url of map.values()) {
-        URL.revokeObjectURL(url);
-      }
-      map.clear();
-    };
-  }, []);
-  
   // File Search RAG state
   const [selectedStoreIds, setSelectedStoreIds] = useState<number[]>([]);
   const [selectedFileIds, setSelectedFileIds] = useState<number[]>([]);
-  
+
   // Speech recognition refs
-  const recognitionRef = useRef<any>(null);
-  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const recordingDurationIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const recordingStartTimeRef = useRef<number | null>(null);
-  const transcriptRef = useRef<string>('');
-  const isCanceledRef = useRef<boolean>(false);
-  
-  // Recording states
-  const [isRecording, setIsRecording] = useState<boolean>(false);
-  const [recordingDuration, setRecordingDuration] = useState<number>(0);
-  
+
+
   const providerKey = getProviderKey(agent.model);
-  
+
   // Sidebar context for fixed input bar positioning
   const sidebarContext = useContext(SidebarCollapsedContext);
-  
+
   // Get isCollapsed from context, with localStorage fallback
   // Initialize with false for SSR, update after mount
   const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
-  
+
   // Listen for localStorage changes (when sidebar is toggled)
   useEffect(() => {
     // Read initial value from localStorage after mount
     const saved = localStorage.getItem('sidebar_collapsed');
     setLocalIsCollapsed(saved === 'true');
-    
+
     const handleStorageChange = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
       setLocalIsCollapsed(saved === 'true');
     };
-    
+
     const handleSidebarToggle = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
       setLocalIsCollapsed(saved === 'true');
     };
-    
+
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('sidebarToggle', handleSidebarToggle);
-    
+
     // Poll localStorage every 100ms as a fallback
     const interval = setInterval(() => {
       const saved = localStorage.getItem('sidebar_collapsed');
       const newValue = saved === 'true';
       setLocalIsCollapsed(prev => prev !== newValue ? newValue : prev);
     }, 100);
-    
+
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('sidebarToggle', handleSidebarToggle);
       clearInterval(interval);
     };
   }, []);
-  
+
   // Use context value if available, otherwise use local state
-  const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
-  
+  const isCollapsed = (sidebarContext as any)?.isCollapsed ?? localIsCollapsed;
+
   // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
   // Initialize with false for SSR, update after mount
   const [isXlScreen, setIsXlScreen] = useState(false);
-  
+
   useEffect(() => {
     const checkScreenSize = () => {
       setIsXlScreen(window.innerWidth >= 1280);
     };
-    
+
     // Check initial size after mount
     checkScreenSize();
     window.addEventListener('resize', checkScreenSize);
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
-  
+
   // Ref to store the send function to avoid closure issues
-  const sendMessageRef = useRef<(() => Promise<void>) | null>(null);
+
 
   // Auto-resize textarea
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInputMessage(e.target.value);
-    
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 200)}px`;
-    }
-  };
+
 
   // Update model from agent ONLY when agent ID changes (switching to a different agent)
   // This ensures the dropdown shows the agent's default model when opening a NEW agent
   // But allows user to override by selecting a different model in the dropdown for the current agent
   const previousAgentIdRef = useRef<string | undefined>(undefined);
-  
+
   useEffect(() => {
     // Only update model when switching to a DIFFERENT agent
     // This preserves user's model selection when they change models in the dropdown
@@ -437,15 +375,15 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           for (const file of metadata.files) {
             const fileName = file.name || 'arquivo';
             const fileType = file.mime_type || file.type || 'application/octet-stream';
-            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' || 
-                         (fileName && fileName.toLowerCase().endsWith('.pdf')) ||
-                         (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
-            
+            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' ||
+              (fileName && fileName.toLowerCase().endsWith('.pdf')) ||
+              (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
+
             // If we already have this file, prefer PDF version over text version
             if (fileMap.has(fileName)) {
               const existing = fileMap.get(fileName);
               const existingIsPdf = existing.mime_type === 'application/pdf' || existing.type === 'pdf' ||
-                                   (existing.original_type === 'pdf' || existing.original_mime_type === 'application/pdf');
+                (existing.original_type === 'pdf' || existing.original_mime_type === 'application/pdf');
               if (isPdf && !existingIsPdf) {
                 fileMap.set(fileName, file);
               }
@@ -453,15 +391,15 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               fileMap.set(fileName, file);
             }
           }
-          
+
           files = Array.from(fileMap.values()).map((file: any) => {
             const fileType = file.mime_type || file.type || 'application/octet-stream';
             const isImage = fileType.startsWith('image/');
             // Check if it's a PDF by type, mime_type, or filename
-            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' || 
-                         (file.name && file.name.toLowerCase().endsWith('.pdf')) ||
-                         (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
-            
+            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' ||
+              (file.name && file.name.toLowerCase().endsWith('.pdf')) ||
+              (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
+
             // For images and PDFs, use base64 data if available
             let fileUrl: string | undefined;
             if ((isImage || isPdf) && file.base64) {
@@ -471,15 +409,15 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               // If backend saved base64 data in 'data' field, use it
               // For PDFs, ensure we use the correct MIME type
               const mimeType = isPdf ? 'application/pdf' : fileType;
-              fileUrl = typeof file.data === 'string' && file.data.startsWith('data:') 
-                ? file.data 
+              fileUrl = typeof file.data === 'string' && file.data.startsWith('data:')
+                ? file.data
                 : `data:${mimeType};base64,${file.data}`;
             }
-            
+
             // Use original type/mime_type if available (for converted PDFs)
             const finalType = file.original_mime_type || fileType;
             const finalMimeType = file.original_mime_type || file.mime_type || fileType;
-            
+
             return {
               name: file.name || 'arquivo',
               type: finalType,
@@ -489,7 +427,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             };
           });
         }
-        
+
         return {
           id: `msg-${msg.timestamp || Date.now()}-${idx}-${Math.random().toString(36).substr(2, 9)}`,
           role: msg.role as 'user' | 'assistant',
@@ -509,131 +447,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     }
   };
 
-  // Initialize Speech Recognition
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'pt-BR';
-        
-        recognition.onstart = () => {
-          transcriptRef.current = '';
-          isCanceledRef.current = false;
-          recordingStartTimeRef.current = Date.now();
-          setRecordingDuration(0);
-          
-          recordingDurationIntervalRef.current = setInterval(() => {
-            if (recordingStartTimeRef.current) {
-              const elapsed = Math.floor((Date.now() - recordingStartTimeRef.current) / 1000);
-              setRecordingDuration(elapsed);
-              
-              if (elapsed === 110) {
-              }
-            }
-          }, 1000);
-          
-          recordingTimerRef.current = setTimeout(() => {
-            if (recognitionRef.current) {
-              recognitionRef.current.stop();
-            }
-          }, 120000);
-        };
-        
-        recognition.onresult = (event: any) => {
-          let interimTranscript = '';
-          let finalTranscript = '';
-          
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-              finalTranscript += transcript + ' ';
-            } else {
-              interimTranscript += transcript;
-            }
-          }
-          
-          if (finalTranscript) {
-            transcriptRef.current += finalTranscript;
-          }
-          
-          const currentTranscript = transcriptRef.current + interimTranscript;
-          setInputMessage(currentTranscript.trim());
-          
-        };
-        
-        recognition.onerror = (event: any) => {
-          setIsRecording(false);
-          
-          if (event.error === 'no-speech') {
-            alert('Nenhuma fala detectada. Tente novamente.');
-          } else if (event.error === 'not-allowed') {
-            alert('Permissão de microfone negada. Por favor, permita o acesso ao microfone nas configurações do navegador.');
-          } else if (event.error === 'aborted') {
-          } else {
-            alert(`Erro ao reconhecer voz: ${event.error}. Tente novamente.`);
-          }
-        };
-        
-        recognition.onend = () => {
-          setIsRecording(false);
-          
-          if (recordingTimerRef.current) {
-            clearTimeout(recordingTimerRef.current);
-            recordingTimerRef.current = null;
-          }
-          
-          if (recordingDurationIntervalRef.current) {
-            clearInterval(recordingDurationIntervalRef.current);
-            recordingDurationIntervalRef.current = null;
-          }
-          
-          setRecordingDuration(0);
-          recordingStartTimeRef.current = null;
-          
-          if (isCanceledRef.current) {
-            transcriptRef.current = '';
-            setInputMessage('');
-            isCanceledRef.current = false;
-            return;
-          }
-          
-          const finalTranscript = transcriptRef.current.trim();
-          
-          if (finalTranscript) {
-            setInputMessage(finalTranscript);
-          } else {
-            setInputMessage('');
-          }
-        };
-        
-        recognitionRef.current = recognition;
-      } else {
-      }
-    }
-    
-    return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
-      if (recordingTimerRef.current) {
-        clearTimeout(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-      }
-      if (recordingDurationIntervalRef.current) {
-        clearInterval(recordingDurationIntervalRef.current);
-        recordingDurationIntervalRef.current = null;
-      }
-    };
-  }, []);
 
-  // Focus input on mount
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+
+
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -641,12 +457,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);
       }
-      
+
       scrollTimeoutRef.current = setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
       }, 100);
     }
-    
+
     return () => {
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);
@@ -666,11 +482,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       }
 
       const stats = await apiClient.get<any>('/api/tokens/usage');
-      
+
       // Check if user has remaining tokens
       const remaining = stats?.tokens?.remaining ?? 0;
       const limit = stats?.tokens?.limit ?? 0;
-      
+
       // User has limit if remaining > 0 or limit is 0 (unlimited)
       return remaining > 0 || limit === 0;
     } catch (error) {
@@ -683,7 +499,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   // Handle start agent with default message
   const handleStartAgent = useCallback(async () => {
     const defaultMessage = 'Assuma seu papel como especialista e me ajude com clareza e objetividade.';
-    
+
     // Use the same flow as handleSendMessage but with default message
     const userMessage: Message = {
       id: `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -694,10 +510,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
     setMessages(prev => [...prev, userMessage]);
     setLoading(true);
-    
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-    }
+
+
 
     // Scroll to bottom immediately when message is sent
     setTimeout(() => {
@@ -717,9 +531,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     try {
       // CRITICAL: Read localStorage FIRST as the primary source of truth
       const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
-      
+
       let selectedModel: string;
-      
+
       if (localStorageModel && localStorageModel.trim() !== '') {
         selectedModel = localStorageModel;
       } else if (model && model.trim() !== '') {
@@ -731,12 +545,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       } else {
         selectedModel = 'openai/gpt-4o';
       }
-      
+
       // IMPORTANT: Don't pass session_id for default message to prevent it from being used as title
       // The session will be created when user sends their first real message
       // Use a temporary session ID that won't be persisted
       const tempSessionId = `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      
+
       const requestBody = {
         message: defaultMessage,
         agent_id: agent.id,
@@ -745,11 +559,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
-      
+
       let fullResponseFromAPI = '';
       let displayedContent = '';
       let updateScheduled = false;
-      
+
       const updateMessageContent = (content: string) => {
         setMessages(prev => {
           const newMessages = [...prev];
@@ -765,7 +579,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           return newMessages;
         });
       };
-      
+
       const scheduleUpdate = (content: string) => {
         displayedContent = content;
         if (!updateScheduled) {
@@ -776,16 +590,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           });
         }
       };
-      
+
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
-      
+
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          
+
           if (!sessionMetadataProcessed) {
             try {
               const parsed = JSON.parse(chunk.trim());
@@ -793,17 +607,17 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 // Don't set session ID for default message - session will be created with first real user message
                 // This prevents the default message from being used as session title
                 sessionMetadataProcessed = true;
-                
+
                 // Don't dispatch newSessionCreated event or redirect for default message
                 // Session will be properly created when user sends their first real message
-                
+
                 return;
               }
             } catch (e) {
               // Not JSON metadata, continue processing as content
             }
           }
-          
+
           try {
             const parsed = JSON.parse(chunk.trim());
             if (parsed.type === 'error') {
@@ -822,7 +636,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   duration: 5000,
                 });
               }
-              
+
               setMessages(prev => prev.slice(0, -1));
               setLoading(false);
               return;
@@ -830,11 +644,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           } catch (e) {
             // Not error JSON, continue processing as content
           }
-          
+
           if (!chunk || !chunk.trim()) {
             return;
           }
-          
+
           fullResponseFromAPI += chunk;
           displayedContent = fullResponseFromAPI;
           scheduleUpdate(displayedContent);
@@ -842,16 +656,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         true,
         undefined // No files for default message
       );
-      
+
       requestAnimationFrame(() => {
         updateMessageContent(fullResponseFromAPI);
       });
 
     } catch (error: any) {
-      const isTokenError = error.message?.includes('Token limit exceeded') || 
-                           error.message?.includes('limite de tokens') ||
-                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
-      
+      const isTokenError = error.message?.includes('Token limit exceeded') ||
+        error.message?.includes('limite de tokens') ||
+        (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+
       if (isTokenError) {
         toast.error('Limite de tokens atingido', {
           description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
@@ -867,35 +681,30 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           duration: 5000,
         });
       }
-      
+
       setMessages(prev => prev.slice(0, -2));
     } finally {
       setLoading(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 0);
+
     }
   }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models]);
 
   // Handle send message
-  const handleSendMessage = useCallback(async () => {
-    const messageText = inputMessage;
-    
+  const handleSendMessage = useCallback(async (textToSend?: string, filesToSend: File[] = []) => {
+    const messageText = textToSend || '';
+
     // Allow sending if there's text OR files selected
-    if ((!messageText || !messageText.trim()) && selectedFiles.length === 0) {
+    if ((!messageText || !messageText.trim()) && filesToSend.length === 0) {
       return;
     }
 
-    // Save files before clearing selectedFiles
-    const filesToSend = [...selectedFiles];
-    
     // Prepare file information for the message (convert images and PDFs to base64 for persistence)
     const messageFilesPromises = filesToSend.map(async (file) => {
       const kind = getFileKind(file);
       const isImage = kind === 'image';
       const isPdf = kind === 'pdf';
       let base64Data: string | undefined;
-      
+
       // Convert image or PDF to base64 for persistence
       if (isImage || isPdf) {
         try {
@@ -912,16 +721,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           console.error('Error converting file to base64:', error);
         }
       }
-      
+
       return {
         name: file.name,
         type: file.type,
         size: file.size,
-        url: isImage ? (imagePreviewUrlsRef.current.get(fileKey(file)) || base64Data) : (isPdf ? base64Data : undefined),
+        url: isImage ? base64Data : (isPdf ? base64Data : undefined),
         base64: base64Data,
       } as MessageFile;
     });
-    
+
     const messageFiles = await Promise.all(messageFilesPromises);
 
     const userMessage: Message = {
@@ -933,15 +742,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInputMessage('');
     setLoading(true);
-    
-    // Clear selected files after sending (but keep URLs for display)
-    setSelectedFiles([]);
-    
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-    }
 
     // Scroll to bottom immediately when message is sent
     setTimeout(() => {
@@ -962,7 +763,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       // CRITICAL: Read localStorage FIRST as the primary source of truth
       // This is the most reliable way to get the user's selected model
       const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
-      
+
       // CRITICAL: Priority order for model selection:
       // 1. localStorage (most reliable - persisted user selection)
       // 2. model from context
@@ -970,7 +771,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       // 4. first available model
       // 5. hardcoded default
       let selectedModel: string;
-      
+
       if (localStorageModel && localStorageModel.trim() !== '') {
         selectedModel = localStorageModel;
         console.log('📦 LLMAgent: Using model from localStorage:', selectedModel);
@@ -987,12 +788,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         selectedModel = 'openai/gpt-4o';
         console.log('📦 LLMAgent: Using hardcoded default:', selectedModel);
       }
-      
+
       // IMPORTANT: If this is the first real user message (after default message),
       // don't pass session_id to ensure this message becomes the session title
       // Check if we have messages but no sessionId (default message was sent)
       const isFirstRealMessage = messages.length > 0 && !sessionId;
-      
+
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
@@ -1005,7 +806,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
-      
+
       // Debug: Log the model being sent
       console.log('📤 Sending message with model:', {
         selectedModel: selectedModel,
@@ -1014,12 +815,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         willSendModel: selectedModel
       });
 
-      
+
       let fullResponseFromAPI = '';
       let displayedContent = '';
       let isDisplaying = true;
       let updateScheduled = false;
-      
+
       // Function to update messages immediately
       const updateMessageContent = (content: string) => {
         setMessages(prev => {
@@ -1036,7 +837,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           return newMessages;
         });
       };
-      
+
       // Throttled update using requestAnimationFrame for smooth rendering
       const scheduleUpdate = (content: string) => {
         displayedContent = content;
@@ -1048,16 +849,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           });
         }
       };
-      
+
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
-      
+
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          
+
           // Process SSE format: chunk comes without "data: " prefix (already processed by apiClient)
           // Check if chunk is session metadata JSON
           if (!sessionMetadataProcessed) {
@@ -1067,22 +868,22 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               if (parsed.type === 'session') {
                 setSessionId(parsed.session_id);
                 sessionMetadataProcessed = true;
-                
+
                 // Dispatch event to notify sidebar
                 window.dispatchEvent(new CustomEvent('newSessionCreated', {
                   detail: { sessionId: parsed.session_id }
                 }));
-                
+
                 // If new session, redirect in background (non-blocking)
                 if (parsed.is_new && !sessionId) {
                   router.push(`/agents/${agent.id}?session=${parsed.session_id}`);
-                  
+
                   // Check token limit in background (non-blocking)
                   checkTokenLimit().catch(err => {
                     console.error('Error checking token limit:', err);
                   });
                 }
-                
+
                 // Skip this metadata chunk, continue processing content chunks
                 return;
               }
@@ -1090,7 +891,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               // Not JSON metadata, continue processing as content
             }
           }
-          
+
           // Check for error JSON
           try {
             const parsed = JSON.parse(chunk.trim());
@@ -1110,7 +911,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   duration: 5000,
                 });
               }
-              
+
               // Remove placeholder message and stop
               setMessages(prev => prev.slice(0, -1));
               setLoading(false);
@@ -1119,31 +920,31 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           } catch (e) {
             // Not error JSON, continue processing as content
           }
-          
+
           // Process as content chunk
           if (!chunk || !chunk.trim()) {
             return;
           }
-          
+
           // Add content to response and display immediately
           fullResponseFromAPI += chunk;
           displayedContent = fullResponseFromAPI;
-          
+
           // Schedule immediate update (throttled by requestAnimationFrame)
           scheduleUpdate(displayedContent);
-          
+
         },
         true,
-        selectedFiles.length > 0 ? selectedFiles : undefined
+        filesToSend.length > 0 ? filesToSend : undefined
       );
-      
+
       // Clear selected files after sending
-      setSelectedFiles([]);
-      
-      
+      // setSelectedFiles([]); // Removed
+
+
       isDisplaying = false;
-      
-      
+
+
       // Final update with complete response (ensure all content is displayed)
       requestAnimationFrame(() => {
         updateMessageContent(fullResponseFromAPI);
@@ -1151,10 +952,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
     } catch (error: any) {
       // Check if it's a token limit error
-      const isTokenError = error.message?.includes('Token limit exceeded') || 
-                           error.message?.includes('limite de tokens') ||
-                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
-      
+      const isTokenError = error.message?.includes('Token limit exceeded') ||
+        error.message?.includes('limite de tokens') ||
+        (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+
       if (isTokenError) {
         // Show toast with action button
         toast.error('Limite de tokens atingido', {
@@ -1172,105 +973,20 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           duration: 5000,
         });
       }
-      
+
       // Remove placeholder messages
       setMessages(prev => prev.slice(0, -2));
     } finally {
       setLoading(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 0);
+      // setTimeout(() => { inputRef.current?.focus(); }, 0); // Removed
     }
-  }, [inputMessage, sessionId, model, agent.id, agent.use_file_search, selectedFiles, selectedStoreIds, selectedFileIds, router]);
-  
+  }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models]);
+
   // Update ref when function changes
-  useEffect(() => {
-    sendMessageRef.current = handleSendMessage;
-  }, [handleSendMessage]);
+
 
   // Handle Enter key press
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !loading) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
 
-  // Voice recording handler
-  const handleVoiceRecord = () => {
-    
-    if (!recognitionRef.current) {
-      alert('Reconhecimento de voz não está disponível no seu navegador. Use Chrome ou Edge para esta funcionalidade.');
-      return;
-    }
-
-    if (!isRecording) {
-      try {
-        transcriptRef.current = '';
-        isCanceledRef.current = false;
-        setInputMessage('');
-        recognitionRef.current.start();
-        setIsRecording(true);
-      } catch (error: any) {
-        setIsRecording(false);
-        setRecordingDuration(0);
-        recordingStartTimeRef.current = null;
-        
-        if (error.name === 'InvalidStateError') {
-          alert('O reconhecimento já está em execução. Aguarde um momento e tente novamente.');
-        } else {
-          alert('Erro ao iniciar gravação. Tente novamente.');
-        }
-      }
-    }
-  };
-
-  // Stop recording and clean up
-  const stopRecording = () => {
-    try {
-      if (recordingTimerRef.current) {
-        clearTimeout(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-      }
-      
-      if (recordingDurationIntervalRef.current) {
-        clearInterval(recordingDurationIntervalRef.current);
-        recordingDurationIntervalRef.current = null;
-      }
-      
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
-      setIsRecording(false);
-      setRecordingDuration(0);
-      recordingStartTimeRef.current = null;
-    } catch (error) {
-      setIsRecording(false);
-      setRecordingDuration(0);
-      recordingStartTimeRef.current = null;
-      
-      if (recordingTimerRef.current) {
-        clearTimeout(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-      }
-      if (recordingDurationIntervalRef.current) {
-        clearInterval(recordingDurationIntervalRef.current);
-        recordingDurationIntervalRef.current = null;
-      }
-    }
-  };
-
-  // Cancel recording
-  const handleCancelRecording = () => {
-    isCanceledRef.current = true;
-    stopRecording();
-    transcriptRef.current = '';
-    setInputMessage('');
-    
-    setTimeout(() => {
-      isCanceledRef.current = false;
-    }, 100);
-  };
 
   // Handle delete agent
   const handleDeleteAgent = async () => {
@@ -1288,77 +1004,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   };
 
   // Confirm and send recording
-  const handleConfirmRecording = () => {
-    const finalTranscript = (transcriptRef.current.trim() || inputMessage.trim());
-    
-    if (finalTranscript) {
-      stopRecording();
-      setInputMessage(finalTranscript);
-      
-      setTimeout(() => {
-        if (sendMessageRef.current) {
-          sendMessageRef.current().catch((error: any) => {
-          });
-        }
-      }, 300);
-    } else {
-      stopRecording();
-      setInputMessage('');
-    }
-  };
-  
+
+
   // File handling functions
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    
-    // Limit to 5 files total
-    const remainingSlots = 5 - selectedFiles.length;
-    if (remainingSlots <= 0) {
-      alert('Você pode anexar no máximo 5 arquivos');
-      return;
-    }
-    
-    const filesToAdd = files.slice(0, remainingSlots);
-    
-    // Create preview URLs immediately for images BEFORE updating state
-    const map = imagePreviewUrlsRef.current;
-    for (const file of filesToAdd) {
-      if (getFileKind(file) === 'image') {
-        const key = fileKey(file);
-        if (!map.has(key)) {
-          map.set(key, URL.createObjectURL(file));
-        }
-      }
-    }
-    
-    // Update files state
-    setSelectedFiles(prev => [...prev, ...filesToAdd]);
-    
-    // Force re-render after a microtask to ensure URLs are available
-    requestAnimationFrame(() => {
-      setPreviewUrlsReady(prev => prev + 1);
-    });
-    
-    // Reset input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-  
-  const handleRemoveFile = (index: number) => {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-  };
-  
-  // Update container height when files change
-  useEffect(() => {
-    if (inputRef.current && inputContainerRef.current) {
-      // Reset height
-      inputRef.current.style.height = 'auto';
-      // Set new height
-      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 200)}px`;
-    }
-  }, [selectedFiles]);
+
 
   return (
     <DashboardLayout
@@ -1374,93 +1023,93 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
             {/* Mobile Layout - Stacked - Only visible when no messages */}
             {messages.length === 0 && (
-            <div className="flex flex-col md:hidden gap-3">
-              {/* Top Row: Back Button and Agent Name */}
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => router.back()}
-                  className="h-9 w-9 flex-shrink-0"
-                >
-                  <HiArrowLeft className="h-5 w-5" />
-                </Button>
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
-                    {(() => {
-                      const AgentIcon = getAgentIcon(agent.icon);
-                      return (
-                        <AnimatedGradientIcon 
-                          Icon={AgentIcon} 
-                          className="h-4 w-4" 
-                          uniqueId={`header-${agent.id}`}
-                          key={agent.icon || 'default'} 
-                        />
-                      );
-                    })()}
+              <div className="flex flex-col md:hidden gap-3">
+                {/* Top Row: Back Button and Agent Name */}
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => router.back()}
+                    className="h-9 w-9 flex-shrink-0"
+                  >
+                    <HiArrowLeft className="h-5 w-5" />
+                  </Button>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
+                      {(() => {
+                        const AgentIcon = getAgentIcon(agent.icon);
+                        return (
+                          <AnimatedGradientIcon
+                            Icon={AgentIcon}
+                            className="h-4 w-4"
+                            uniqueId={`header-${agent.id}`}
+                            key={agent.icon || 'default'}
+                          />
+                        );
+                      })()}
+                    </div>
+                    <h1 className="text-base font-bold text-zinc-950 dark:text-white truncate">
+                      {agent.name}
+                    </h1>
                   </div>
-                  <h1 className="text-base font-bold text-zinc-950 dark:text-white truncate">
-                    {agent.name}
-                  </h1>
+                </div>
+
+                {/* Bottom Row: Model Info and Actions */}
+                <div className="flex items-center justify-between gap-2 pl-12">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <ProviderLogo providerKey={providerKey} className="h-3 w-3 flex-shrink-0" />
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
+                      {formatModelName(agent.model)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/* File Search RAG Selector - Show when agent has RAG enabled */}
+                    {agent.use_file_search && (
+                      <FileSearchSelector
+                        selectedStoreIds={selectedStoreIds}
+                        selectedFileIds={selectedFileIds}
+                        onStoreSelectionChange={setSelectedStoreIds}
+                        onFileSelectionChange={setSelectedFileIds}
+                        enabled={agent.use_file_search || false}
+                      />
+                    )}
+                    {/* Config Menu - Only show if agent is owned by user */}
+                    {agent.user_id && user && agent.user_id === user.id && mounted && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                          >
+                            <HiCog6Tooth className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                          <DropdownMenuItem
+                            onClick={() => setConfigOpen(!configOpen)}
+                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                          >
+                            <span className="text-sm">Ver Configurações</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => router.push(`/agents/${agent.id}/edit`)}
+                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                          >
+                            <span className="text-sm">Editar Agente</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setDeleteDialogOpen(true)}
+                            className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
+                          >
+                            <span className="text-sm">Deletar Agente</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </div>
                 </div>
               </div>
-              
-              {/* Bottom Row: Model Info and Actions */}
-              <div className="flex items-center justify-between gap-2 pl-12">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <ProviderLogo providerKey={providerKey} className="h-3 w-3 flex-shrink-0" />
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
-                    {formatModelName(agent.model)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/* File Search RAG Selector - Show when agent has RAG enabled */}
-                  {agent.use_file_search && (
-                    <FileSearchSelector
-                      selectedStoreIds={selectedStoreIds}
-                      selectedFileIds={selectedFileIds}
-                      onStoreSelectionChange={setSelectedStoreIds}
-                      onFileSelectionChange={setSelectedFileIds}
-                      enabled={agent.use_file_search || false}
-                    />
-                  )}
-                  {/* Config Menu - Only show if agent is owned by user */}
-                  {agent.user_id && user && agent.user_id === user.id && mounted && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                        >
-                          <HiCog6Tooth className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                        <DropdownMenuItem
-                          onClick={() => setConfigOpen(!configOpen)}
-                          className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                        >
-                          <span className="text-sm">Ver Configurações</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/agents/${agent.id}/edit`)}
-                          className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                        >
-                          <span className="text-sm">Editar Agente</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setDeleteDialogOpen(true)}
-                          className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
-                        >
-                          <span className="text-sm">Deletar Agente</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-              </div>
-            </div>
             )}
 
             {/* Desktop Layout - Horizontal - Always visible */}
@@ -1510,37 +1159,37 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 )}
                 {/* Config Menu - Only show if agent is owned by user */}
                 {agent.user_id && user && agent.user_id === user.id && mounted && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9"
-                    >
-                      <HiCog6Tooth className="h-5 w-5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                    <DropdownMenuItem
-                      onClick={() => setConfigOpen(!configOpen)}
-                      className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                    >
-                      <span className="text-sm">Ver Configurações</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => router.push(`/agents/${agent.id}/edit`)}
-                      className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                    >
-                      <span className="text-sm">Editar Agente</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setDeleteDialogOpen(true)}
-                      className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
-                    >
-                      <span className="text-sm">Deletar Agente</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                      >
+                        <HiCog6Tooth className="h-5 w-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                      <DropdownMenuItem
+                        onClick={() => setConfigOpen(!configOpen)}
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                      >
+                        <span className="text-sm">Ver Configurações</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => router.push(`/agents/${agent.id}/edit`)}
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                      >
+                        <span className="text-sm">Editar Agente</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setDeleteDialogOpen(true)}
+                        className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
+                      >
+                        <span className="text-sm">Deletar Agente</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             </div>
@@ -1552,54 +1201,54 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           <CollapsibleContent>
             <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
               <div className="space-y-4">
-                  {/* Description */}
-                  {agent.description && (
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                        Descrição
-                      </h3>
-                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                        {agent.description}
-                      </p>
-                    </div>
-                  )}
+                {/* Description */}
+                {agent.description && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                      Descrição
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                      {agent.description}
+                    </p>
+                  </div>
+                )}
 
-                  {/* Instruction */}
-                  {agent.instruction && (
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                        Instruções
-                      </h3>
-                      <p className="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
-                        {agent.instruction}
-                      </p>
-                    </div>
-                  )}
+                {/* Instruction */}
+                {agent.instruction && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                      Instruções
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
+                      {agent.instruction}
+                    </p>
+                  </div>
+                )}
 
-                  {/* Tools */}
-                  {agent.tools && agent.tools.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
-                        Ferramentas ({agent.tools.length})
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {agent.tools.map((tool, idx) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">
-                            {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                          </Badge>
-                        ))}
-                      </div>
+                {/* Tools */}
+                {agent.tools && agent.tools.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
+                      Ferramentas ({agent.tools.length})
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {agent.tools.map((tool, idx) => (
+                        <Badge key={idx} variant="secondary" className="text-xs">
+                          {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </Badge>
+                      ))}
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {/* File Search */}
-                  {agent.use_file_search && (
-                    <div>
-                      <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-white">
-                        RAG / File Search Ativo
-                      </Badge>
-                    </div>
-                  )}
+                {/* File Search */}
+                {agent.use_file_search && (
+                  <div>
+                    <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-white">
+                      RAG / File Search Ativo
+                    </Badge>
+                  </div>
+                )}
               </div>
             </div>
           </CollapsibleContent>
@@ -1626,21 +1275,21 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   {(() => {
                     const AgentIcon = getAgentIcon(agent.icon);
                     return (
-                      <AnimatedGradientIcon 
-                        Icon={AgentIcon} 
-                        className="h-16 w-16" 
+                      <AnimatedGradientIcon
+                        Icon={AgentIcon}
+                        className="h-16 w-16"
                         uniqueId={`empty-${agent.id}`}
-                        key={agent.icon || 'default'} 
+                        key={agent.icon || 'default'}
                       />
                     );
                   })()}
                 </div>
-                
+
                 {/* Agent Name */}
                 <h2 className="text-4xl font-bold text-zinc-950 dark:text-white mb-4">
                   {agent.name}
                 </h2>
-                
+
                 {/* Agent Description - Better styled */}
                 {agent.description && (
                   <div className="mb-8 max-w-2xl">
@@ -1649,7 +1298,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     </p>
                   </div>
                 )}
-                
+
                 {/* Call to Action */}
                 <div className="flex flex-col items-center gap-4">
                   {/* Start Agent Button - Primary CTA */}
@@ -1668,7 +1317,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       'Iniciar agente'
                     )}
                   </Button>
-                  
+
                   <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800">
                     <HiInformationCircle className="h-4 w-4" />
                     <span>Ou envie uma mensagem para começar</span>
@@ -1683,9 +1332,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 {messages.map((msg, idx) => (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${
-                      msg.role === 'user' ? 'items-end' : 'items-start'
-                    }`}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
+                      }`}
                   >
                     {msg.role === 'user' ? (
                       <>
@@ -1695,27 +1343,27 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                             {msg.files.map((file, fileIdx) => {
                               const kind = getFileKind({ name: file.name, type: file.type });
                               const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
-                              
+
                               // Ensure PDF files have base64 available when clicking
                               const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
                                 ? { ...file, base64: file.url }
                                 : file;
-                              
+
                               return (
                                 <button
                                   key={fileIdx}
                                   onClick={() => setViewingFile(fileWithBase64)}
-                                  className={kind === 'image' && imageUrl 
-                                    ? "cursor-pointer hover:opacity-90 transition-opacity" 
+                                  className={kind === 'image' && imageUrl
+                                    ? "cursor-pointer hover:opacity-90 transition-opacity"
                                     : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
                                   }
                                 >
                                   {kind === 'image' && imageUrl ? (
                                     <>
                                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img 
-                                        src={imageUrl} 
-                                        alt={file.name} 
+                                      <img
+                                        src={imageUrl}
+                                        alt={file.name}
                                         className="h-24 w-24 object-cover rounded"
                                       />
                                     </>
@@ -1760,9 +1408,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     ) : (
                       <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
                         <div className="text-sm leading-relaxed md:text-base break-words" key={`wrapper-${msg.id}-${msg.content.length}`}>
-                          <MessageBoxChat 
-                            key={`${msg.id}-${msg.content.length}`} 
-                            output={msg.content} 
+                          <MessageBoxChat
+                            key={`${msg.id}-${msg.content.length}`}
+                            output={msg.content}
                             isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                           />
                         </div>
@@ -1790,7 +1438,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         {/* Input Bar - Fixed at bottom like Grok/ChatGPT */}
         {/* On xl screens: adjusts left position based on sidebar state */}
         {/* Hide until mounted to avoid flash, then apply dynamic positioning */}
-        <div 
+        <div
           className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
           style={{
             left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
@@ -1798,200 +1446,14 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           }}
         >
           <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
-            <div
-              className={`relative flex items-end gap-2 border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${
-                selectedFiles.length > 0 ? 'rounded-3xl' : 'rounded-full'
-              }`}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*,.pdf,.txt,.doc,.docx"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              
-              {/* Input Container with Files and Textarea */}
-              <div 
-                ref={inputContainerRef}
-                className="flex-1 flex flex-col gap-2 min-h-[24px]"
-              >
-                {/* Selected Files Preview - Inside textarea area */}
-                {selectedFiles.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {selectedFiles.map((file, index) => {
-                      const kind = getFileKind(file);
-                      const key = fileKey(file);
-                      // Access preview URL directly from ref - it's already created synchronously
-                      const previewUrl = kind === 'image' ? imagePreviewUrlsRef.current.get(key) : undefined;
-                      
-                      return (
-                      <div
-                        key={key}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                      >
-                        {(() => {
-
-                          const Wrapper = ({ children }: { children: React.ReactNode }) => (
-                            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/40 overflow-hidden flex-shrink-0">
-                              {children}
-                            </div>
-                          );
-
-                          if (kind === 'image' && previewUrl) {
-                            return (
-                              <Wrapper>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
-                              </Wrapper>
-                            );
-                          }
-
-                          if (kind === 'pdf') {
-                            return (
-                              <Wrapper>
-                                <HiDocumentText className="h-4 w-4 text-red-600 dark:text-red-400" />
-                              </Wrapper>
-                            );
-                          }
-
-                          if (kind === 'doc') {
-                            return (
-                              <Wrapper>
-                                <HiDocumentText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                              </Wrapper>
-                            );
-                          }
-
-                          if (kind === 'text') {
-                            return (
-                              <Wrapper>
-                                <HiDocumentText className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
-                              </Wrapper>
-                            );
-                          }
-
-                          return (
-                            <Wrapper>
-                              <HiDocument className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
-                            </Wrapper>
-                          );
-                        })()}
-                        <span className="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
-                          {file.name}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveFile(index)}
-                          className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
-                          title="Remover arquivo"
-                        >
-                          <HiXCircle className="h-4 w-4" />
-                        </button>
-                      </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Input Row: Paperclip + Textarea */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={selectedFiles.length >= 5}
-                    className="flex h-8 w-8 shrink-0 mb-1 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed self-center"
-                    title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
-                  >
-                    <HiPaperClip className="h-5 w-5" />
-                  </button>
-
-                  {/* Textarea Field - Auto-expanding */}
-                  <textarea
-                    ref={inputRef}
-                    value={inputMessage}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyPress}
-                    placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : "Digite sua mensagem..."}
-                    disabled={loading}
-                    rows={1}
-                    className="flex-1 resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
-                    style={{ 
-                      minHeight: '24px',
-                      paddingTop: '0.25rem',
-                      paddingBottom: '0.25rem',
-                      lineHeight: '1.5rem'
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Show cancel/confirm buttons when recording, otherwise show microphone and send buttons */}
-              {isRecording ? (
-                <>
-                  {/* Recording time indicator */}
-                  <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                    <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
-                    {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
-                  </div>
-
-                  {/* Cancel Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-400 text-white hover:bg-red-500 transition-colors"
-                    onClick={handleCancelRecording}
-                    disabled={loading}
-                    title="Cancelar gravação"
-                  >
-                    <HiXMark className="h-5 w-5" />
-                  </button>
-
-                  {/* Confirm/Send Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-400 text-white hover:bg-green-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={handleConfirmRecording}
-                    disabled={loading || (!transcriptRef.current.trim() && !inputMessage.trim())}
-                    title="Confirmar e enviar"
-                  >
-                    {loading ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                    ) : (
-                      <HiCheck className="h-5 w-5" />
-                    )}
-                  </button>
-                </>
-              ) : (
-                <>
-                  {/* Voice Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 transition-colors"
-                    onClick={handleVoiceRecord}
-                    disabled={loading}
-                    title="Gravar voz"
-                  >
-                    <HiMicrophone className="h-5 w-5" />
-                  </button>
-
-                  {/* Send Button */}
-                  <button
-                    type="button"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={handleSendMessage}
-                    disabled={loading || (!inputMessage.trim() && selectedFiles.length === 0)}
-                    title="Enviar mensagem"
-                  >
-                    {loading ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
-                    ) : (
-                      <HiArrowUp className="h-5 w-5" />
-                    )}
-                  </button>
-                </>
-              )}
-            </div>
+            <ChatInput
+              onSendMessage={(message, files) => {
+                handleSendMessage(message, files).catch(console.error);
+              }}
+              isLoading={loading}
+              placeholder="Pergunte algo..."
+              disabled={loading || loadingHistory}
+            />
           </div>
         </div>
       </div>
@@ -2022,7 +1484,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel 
+            <AlertDialogCancel
               disabled={deleting}
               className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-950 dark:text-white hover:bg-zinc-50 dark:hover:bg-zinc-800"
             >
@@ -2048,11 +1510,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       {/* File Viewer Modal */}
       {viewingFile && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
           onClick={() => setViewingFile(null)}
         >
-          <div 
+          <div
             className="relative w-[75vw] h-[75vh] max-w-[900px] max-h-[80vh] bg-white dark:bg-zinc-900 rounded-lg shadow-lg flex flex-col border border-zinc-200 dark:border-zinc-800"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2071,7 +1533,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 const kind = getFileKind({ name: viewingFile.name, type: viewingFile.type });
                 const fileBase64 = (viewingFile as any).base64;
                 const fileUrl = viewingFile.url;
-                
+
                 // For PDFs, try url first, then base64, construct data URL if needed
                 let pdfUrl: string | null = null;
                 if (kind === 'pdf') {
@@ -2079,23 +1541,23 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     pdfUrl = fileUrl;
                   } else if (fileBase64) {
                     // If base64 doesn't start with data:, construct the data URL
-                    pdfUrl = fileBase64.startsWith('data:') 
-                      ? fileBase64 
+                    pdfUrl = fileBase64.startsWith('data:')
+                      ? fileBase64
                       : `data:application/pdf;base64,${fileBase64}`;
                   }
                 }
-                
+
                 // For images, try url first, then base64
-                const imageUrl = kind === 'image' 
+                const imageUrl = kind === 'image'
                   ? (fileUrl || fileBase64)
                   : null;
-                
+
                 if (kind === 'image' && imageUrl) {
                   return (
                     <div className="flex flex-col items-center flex-1">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img 
-                        src={imageUrl} 
+                      <img
+                        src={imageUrl}
                         alt={viewingFile.name}
                         className="max-w-full max-h-[calc(75vh-60px)] object-contain rounded"
                       />

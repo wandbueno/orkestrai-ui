@@ -9,14 +9,21 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { HiMagnifyingGlass, HiSparkles, HiGlobeAlt, HiSparkles as HiSparklesSolid, HiChevronLeft, HiChevronRight, HiStar } from 'react-icons/hi2';
+import { HiMagnifyingGlass, HiSparkles, HiGlobeAlt, HiSparkles as HiSparklesSolid, HiChevronLeft, HiChevronRight, HiStar, HiArrowLeft } from 'react-icons/hi2';
 import { HiStar as HiStarOutline } from 'react-icons/hi';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import * as LucideIcons from 'lucide-react';
+import { AgentFilters, FilterState } from '../agents/AgentFilters';
 
 interface Props {
   user: any | null | undefined;
   userDetails: { [x: string]: any } | null;
+}
+
+interface Category {
+  id: number;
+  slug: string;
+  name: string;
 }
 
 interface Agent {
@@ -32,10 +39,11 @@ interface Agent {
   is_favorite: boolean;
   use_file_search?: boolean;
   tools?: string[];
+  categories?: Category[];
   created_at: string;
 }
 
-const AGENTS_PER_PAGE = 20;
+const AGENTS_PER_PAGE = 10;
 
 // Helper function to get agent icon component
 function getAgentIcon(iconName: string | null | undefined) {
@@ -63,7 +71,7 @@ function getAgentIcon(iconName: string | null | undefined) {
 // Provider Logo Component
 const ProviderLogo = ({ providerKey, className = "h-5 w-5" }: { providerKey: string; className?: string }) => {
   const normalizedKey = providerKey.toLowerCase();
-  
+
   const sizeMatch = className.match(/h-(\d+)/);
   const size = sizeMatch ? parseInt(sizeMatch[1]) * 4 : 20;
 
@@ -88,14 +96,14 @@ const ProviderLogo = ({ providerKey, className = "h-5 w-5" }: { providerKey: str
       />
     );
   }
-  
+
   return <HiSparklesSolid className={className} />;
 };
 
 function formatModelName(modelId: string): string {
   if (modelId.includes('/')) {
     const modelName = modelId.split('/')[1];
-    
+
     // Special handling for Gemini 3 Pro models
     if (modelName === 'gemini-3-pro-preview') {
       return 'Gemini 3 Pro (Preview)';
@@ -103,7 +111,7 @@ function formatModelName(modelId: string): string {
     if (modelName === 'gemini-3-pro') {
       return 'Gemini 3 Pro';
     }
-    
+
     return modelName.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
   return modelId;
@@ -137,22 +145,28 @@ export default function ListPublicAgents(props: Props) {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalAgents, setTotalAgents] = useState(0);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
-  const [searchLoading, setSearchLoading] = useState(false);
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    model: 'all',
+    agentType: 'all',
+    categoryIds: [],
+    tools: [],
+    isPublic: true,
+  });
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const totalPages = Math.ceil(totalAgents / AGENTS_PER_PAGE);
 
   // Debounce search term
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
+      setDebouncedSearch(filters.search);
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [filters.search]);
 
-  const loadPublicAgents = useCallback(async (page: number, search: string) => {
+  const loadPublicAgents = useCallback(async (page: number, currentFilters: FilterState) => {
     if (!getToken()) return;
 
     const offset = (page - 1) * AGENTS_PER_PAGE;
@@ -160,11 +174,14 @@ export default function ListPublicAgents(props: Props) {
     try {
       setLoading(true);
 
-      // Fetch public agents with filter
-      const url = search
-        ? `/api/agents?is_public=true&limit=${AGENTS_PER_PAGE}&offset=${offset}&search=${encodeURIComponent(search)}`
-        : `/api/agents?is_public=true&limit=${AGENTS_PER_PAGE}&offset=${offset}`;
-      
+      let url = `/api/agents?is_public=true&limit=${AGENTS_PER_PAGE}&offset=${offset}`;
+
+      if (currentFilters.search) url += `&search=${encodeURIComponent(currentFilters.search)}`;
+      if (currentFilters.model !== 'all') url += `&model=${encodeURIComponent(currentFilters.model)}`;
+      if (currentFilters.agentType !== 'all') url += `&agent_type=${encodeURIComponent(currentFilters.agentType)}`;
+      if (currentFilters.categoryIds.length > 0) url += `&category_ids=${currentFilters.categoryIds.join(',')}`;
+      if (currentFilters.tools.length > 0) url += `&tools=${encodeURIComponent(currentFilters.tools.join(','))}`;
+
       const response = await apiClient.get<{ items: Agent[]; total: number; limit: number; offset: number }>(url);
 
       if (!response || !response.items) {
@@ -189,23 +206,22 @@ export default function ListPublicAgents(props: Props) {
       setTotalAgents(0);
     } finally {
       setLoading(false);
-      setSearchLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadPublicAgents(currentPage, debouncedSearchTerm);
-  }, [currentPage, debouncedSearchTerm, loadPublicAgents]);
+    loadPublicAgents(currentPage, { ...filters, search: debouncedSearch });
+  }, [currentPage, debouncedSearch, filters.model, filters.agentType, filters.categoryIds, filters.tools, loadPublicAgents]);
 
-  const handleSearch = (value: string) => {
-    setSearchTerm(value);
-    setSearchLoading(true);
+  const handleFilterChange = (newFilters: FilterState) => {
+    setFilters(newFilters);
     setCurrentPage(1);
   };
 
+
   const handleToggleFavorite = async (agentId: string, currentFavorite: boolean, e: React.MouseEvent) => {
     e.stopPropagation();
-    
+
     try {
       if (currentFavorite) {
         // Remove from favorites
@@ -214,7 +230,7 @@ export default function ListPublicAgents(props: Props) {
         // Add to favorites
         await apiClient.post(`/api/agents/${agentId}/favorite`);
       }
-      
+
       // Update local state
       setAgents((prev) => {
         const updated = prev.map((agent) =>
@@ -257,53 +273,65 @@ export default function ListPublicAgents(props: Props) {
       title="Biblioteca de Agentes"
       description="Explore e use agentes públicos criados pela comunidade"
     >
-      <div className="w-full flex flex-col gap-4 md:gap-6 p-3 md:p-6 pb-6 md:pb-6">
+      <div className="mx-auto max-w-7xl space-y-6">
         {/* Header with Search */}
-        <div className="flex flex-col gap-3 md:gap-4">
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/20 flex-shrink-0">
-              <HiGlobeAlt className="h-5 w-5 md:h-6 md:w-6 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-xl md:text-2xl font-bold text-zinc-950 dark:text-white">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => router.back()}
+              className="h-10 w-10"
+            >
+              <HiArrowLeft className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold text-zinc-950 dark:text-white">
                 Biblioteca de Agentes
               </h1>
-              <p className="text-xs md:text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                 Descubra agentes públicos criados pela comunidade
               </p>
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full max-w-md">
-            <HiMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 md:h-5 md:w-5 text-zinc-400" />
-            <Input
-              type="text"
-              placeholder="Pesquisar agentes..."
-              value={searchTerm}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="pl-9 md:pl-10 h-9 md:h-10 text-sm md:text-base bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
+          {/* Filters */}
+          <div className="flex items-center gap-3">
+            <AgentFilters
+              onFilterChange={handleFilterChange}
+              initialFilters={filters}
+              showVisibilityFilter={false}
             />
           </div>
         </div>
 
         {/* Agents Grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-zinc-950 dark:border-white mx-auto mb-4"></div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">Carregando agentes...</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <Card key={i} className="animate-pulse overflow-hidden">
+                <div className="h-32 bg-gradient-to-br from-zinc-200 to-zinc-300 dark:from-zinc-800 dark:to-zinc-900" />
+                <CardHeader>
+                  <div className="h-5 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded" />
+                  <div className="h-4 w-1/2 bg-zinc-200 dark:bg-zinc-800 rounded mt-2" />
+                </CardHeader>
+                <CardContent>
+                  <div className="h-4 w-full bg-zinc-200 dark:bg-zinc-800 rounded" />
+                </CardContent>
+              </Card>
+            ))}
           </div>
         ) : agents.length === 0 ? (
-          <Card className="border-zinc-200 dark:border-zinc-800">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <HiGlobeAlt className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-2">
+          <Card className="border-2 border-dashed">
+            <CardContent className="flex flex-col items-center justify-center py-16">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-900 flex items-center justify-center mb-4">
+                <HiGlobeAlt className="h-10 w-10 text-zinc-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-zinc-950 dark:text-white mb-2">
                 Nenhum agente público encontrado
               </h3>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center max-w-md">
-                {searchTerm 
+                {filters.search
                   ? 'Tente ajustar os termos de busca.'
                   : 'Não há agentes públicos disponíveis no momento.'}
               </p>
@@ -311,99 +339,180 @@ export default function ListPublicAgents(props: Props) {
           </Card>
         ) : (
           <>
-            {/* Agents Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
               {agents.map((agent) => {
+                const providerKey = getProviderKey(agent.model);
+                const agentTypeName = getAgentTypeName(agent.agent_type);
+                const agentTypeColor = getAgentTypeColor(agent.agent_type);
                 const AgentIcon = getAgentIcon(agent.icon);
-                
+
+                // Get description (prefer description, fallback to instruction)
+                const displayText = agent.description || agent.instruction || '';
+                const truncatedText = displayText.length > 120
+                  ? displayText.substring(0, 120) + '...'
+                  : displayText;
+
                 return (
-                  <Card
-                    key={agent.id}
-                    className="group relative overflow-hidden border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 transition-all duration-300 cursor-pointer bg-white dark:bg-zinc-900 flex flex-col w-full min-w-0"
-                    onClick={() => handleUseAgent(agent.id)}
-                  >
-                    {/* Shine effect on hover */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-zinc-100/10 dark:via-white/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                    </div>
-                    
-                    <CardHeader className="relative pb-2 md:pb-3 flex-shrink-0 px-3 md:px-6 pt-3 md:pt-6">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="text-sm md:text-base font-semibold text-zinc-950 dark:text-white truncate">
+                  <div key={agent.id} className="relative group p-0.5 rounded-xl transition-all duration-500 h-full flex flex-col">
+                    {/* Animated gradient background - only visible on hover */}
+                    <div
+                      className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                      style={{
+                        background: 'linear-gradient(90deg, #a78bfa, #60a5fa, #c084fc, #3b82f6, #a78bfa)',
+                        backgroundSize: '200% 100%',
+                        animation: 'gradient-shift 3s ease infinite',
+                      }}
+                    />
+
+                    <Card
+                      className="relative overflow-hidden border-2 border-zinc-200 dark:border-zinc-800 group-hover:border-transparent transition-all duration-300 hover:shadow-lg cursor-pointer bg-gradient-to-br from-zinc-50 via-zinc-100 to-zinc-200 dark:from-zinc-900 dark:via-zinc-800 dark:to-zinc-900 flex flex-col h-full"
+                      onClick={() => handleUseAgent(agent.id)}
+                    >
+                      {/* Metallic Header */}
+                      <div className="h-24 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-800 relative shrink-0">
+                        <div className="absolute top-3 right-3 flex items-center gap-1">
+                          {/* Favorite Button */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/10"
+                            onClick={(e) => handleToggleFavorite(agent.id, agent.is_favorite, e)}
+                          >
+                            {agent.is_favorite ? (
+                              <HiStar className="h-4 w-4 text-yellow-400 fill-yellow-400 scale-110 transition-all" />
+                            ) : (
+                              <HiStarOutline className="h-4 w-4 text-white/50 hover:text-yellow-400 transition-all" />
+                            )}
+                          </Button>
+                        </div>
+                        <div className="absolute top-3 left-3 right-16">
+                          <h3 className="text-white font-bold text-base line-clamp-1 drop-shadow-lg">
                             {agent.name}
-                          </CardTitle>
+                          </h3>
                         </div>
-                        {/* Favorite button */}
-                        <button
-                          onClick={(e) => handleToggleFavorite(agent.id, agent.is_favorite, e)}
-                          className="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex-shrink-0"
-                          title={agent.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                        >
-                          {agent.is_favorite ? (
-                            <HiStar className="h-4 w-4 md:h-5 md:w-5 text-yellow-400 fill-yellow-400" />
-                          ) : (
-                            <HiStarOutline className="h-4 w-4 md:h-5 md:w-5 text-zinc-400 dark:text-zinc-500" />
-                          )}
-                        </button>
-                      </div>
-                      {agent.description && (
-                        <CardDescription className="text-xs md:text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-1 md:mt-2">
-                          {agent.description}
-                        </CardDescription>
-                      )}
-                    </CardHeader>
-                    
-                    <CardContent className="relative pt-0 flex flex-col flex-1 px-3 md:px-6 pb-3 md:pb-6">
-                      <div className="flex-1">
-                        <div className="flex flex-wrap gap-1.5 md:gap-2 mb-2 md:mb-3">
-                          <Badge variant="outline" className="text-xs md:text-sm bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700 px-1.5 md:px-2 py-0.5 md:py-1">
-                            {getAgentTypeName(agent.agent_type)}
-                          </Badge>
-                          {agent.use_file_search && (
-                            <Badge variant="outline" className="text-xs md:text-sm bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 px-1.5 md:px-2 py-0.5 md:py-1">
-                              File Search
-                            </Badge>
-                          )}
-                        </div>
-                        
-                        <div className="flex items-center gap-1.5 md:gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                          <ProviderLogo providerKey={getProviderKey(agent.model)} className="h-3.5 w-3.5 md:h-4 md:w-4 flex-shrink-0" />
-                          <span className="truncate">{formatModelName(agent.model)}</span>
+                        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 rounded-lg bg-zinc-300/90 dark:bg-zinc-700/90 backdrop-blur-sm border border-zinc-400/20 dark:border-zinc-600/20">
+                              <ProviderLogo providerKey={providerKey} className="h-5 w-5" />
+                            </div>
+                            <div className="text-white">
+                              <p className="text-xs font-semibold opacity-90 drop-shadow-lg">
+                                {providerKey.charAt(0).toUpperCase() + providerKey.slice(1)}
+                              </p>
+                            </div>
+                          </div>
+                          {/* Agent Type Badge */}
+                          <span className={`text-[10px] font-bold px-2 py-1 rounded border ${agentTypeColor} uppercase tracking-wide backdrop-blur-sm`}>
+                            {agentTypeName}
+                          </span>
                         </div>
                       </div>
 
-                      <Button
-                        className="w-full mt-3 md:mt-4 bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white border-0 h-9 md:h-10 text-sm md:text-base"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleUseAgent(agent.id);
-                        }}
-                      >
-                        <AgentIcon className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
-                        Usar Agente
-                      </Button>
-                    </CardContent>
-                  </Card>
+                      <CardHeader className="pb-3 flex-none shrink-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            {truncatedText && (
+                              <CardDescription className="line-clamp-2 text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed">
+                                {truncatedText}
+                              </CardDescription>
+                            )}
+                          </div>
+                        </div>
+                      </CardHeader>
+
+                      <CardContent className="flex-1 flex flex-col justify-between min-h-0">
+                        <div className="space-y-4 flex-1 min-h-0">
+                          {/* Model Badge */}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="text-xs border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">
+                              <ProviderLogo providerKey={providerKey} className="h-3 w-3 mr-1.5" />
+                              {formatModelName(agent.model)}
+                            </Badge>
+                            {agent.use_file_search && (
+                              <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-white text-xs">
+                                RAG
+                              </Badge>
+                            )}
+                          </div>
+
+                          {/* Categories */}
+                          {agent.categories && agent.categories.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                                Categorias
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {agent.categories.map((category) => (
+                                  <Badge
+                                    key={category.id}
+                                    variant="secondary"
+                                    className="text-[10px] px-1.5 py-0 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-800"
+                                  >
+                                    {category.name}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Tools */}
+                          {agent.tools && agent.tools.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                                Ferramentas ({agent.tools.length})
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {agent.tools.map((tool, idx) => (
+                                  <Badge key={idx} variant="secondary" className="text-[10px] px-1.5 py-0 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                                    {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Footer - Always at bottom */}
+                        <div className="pt-4 mt-4 border-t border-zinc-300 dark:border-zinc-700 shrink-0">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                              {new Date(agent.created_at).toLocaleDateString('pt-BR', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric'
+                              })}
+                            </span>
+                            <div className="flex items-center gap-1 text-blue-600 dark:text-blue-500">
+                              <HiGlobeAlt className="h-3 w-3" />
+                              <span className="font-semibold">Público</span>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+
+                      {/* Metallic Shimmer Overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/0 via-white/0 to-white/0 group-hover:from-white/5 group-hover:via-white/2 group-hover:to-white/0 dark:from-white/0 dark:via-white/0 dark:to-white/0 dark:group-hover:from-white/[0.02] dark:group-hover:via-white/[0.01] dark:group-hover:to-white/0 transition-all duration-500 pointer-events-none" />
+                    </Card>
+                  </div>
                 );
               })}
             </div>
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 md:gap-4 mt-4 md:mt-6 px-2">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handlePreviousPage}
                   disabled={currentPage === 1}
-                  className="border-zinc-300 dark:border-zinc-700 w-full sm:w-auto text-sm"
+                  className="border-zinc-300 dark:border-zinc-700"
                 >
                   <HiChevronLeft className="h-4 w-4 mr-1" />
                   Anterior
                 </Button>
-                
-                <div className="flex items-center gap-2 text-xs md:text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+
+                <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
                   <span>Página</span>
                   <span className="font-medium text-zinc-950 dark:text-white">{currentPage}</span>
                   <span>de</span>
@@ -415,7 +524,7 @@ export default function ListPublicAgents(props: Props) {
                   size="sm"
                   onClick={handleNextPage}
                   disabled={currentPage >= totalPages}
-                  className="border-zinc-300 dark:border-zinc-700 w-full sm:w-auto text-sm"
+                  className="border-zinc-300 dark:border-zinc-700"
                 >
                   Próxima
                   <HiChevronRight className="h-4 w-4 ml-1" />
@@ -424,7 +533,7 @@ export default function ListPublicAgents(props: Props) {
             )}
 
             {/* Results count */}
-            <div className="text-center text-xs md:text-sm text-zinc-600 dark:text-zinc-400 px-2 pb-2">
+            <div className="text-center text-sm text-zinc-600 dark:text-zinc-400 mt-4">
               Mostrando {agents.length} de {totalAgents} agentes públicos
             </div>
           </>

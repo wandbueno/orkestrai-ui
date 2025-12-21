@@ -18,6 +18,14 @@ export const routes: IRoute[] = [
     collapse: false
   },
   {
+    name: 'Agentes',
+    path: '/agents',
+    icon: (
+      <HiSparkles className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
     name: 'Biblioteca',
     path: '/library',
     icon: (
@@ -30,14 +38,6 @@ export const routes: IRoute[] = [
     path: '/files',
     icon: (
       <HiFolder className="h-4 w-4 text-inherit" />
-    ),
-    collapse: false
-  },
-  {
-    name: 'Agentes',
-    path: '/agents',
-    icon: (
-      <HiSparkles className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },

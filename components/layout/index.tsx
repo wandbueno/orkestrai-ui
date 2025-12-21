@@ -26,11 +26,11 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
   const pathname = usePathname();
   // Sidebar starts closed on mobile by default
   const [open, setOpen] = React.useState(false);
-  
+
   // Sidebar collapsed state - initialize as false to avoid hydration mismatch
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
-  
+
   // Load from localStorage only after mount to avoid hydration mismatch
   React.useEffect(() => {
     setMounted(true);
@@ -41,14 +41,14 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
       }
     }
   }, []);
-  
+
   // Save to localStorage when collapsed state changes (only after mount)
   React.useEffect(() => {
     if (mounted && typeof window !== 'undefined') {
       localStorage.setItem('sidebar_collapsed', isCollapsed.toString());
     }
   }, [isCollapsed, mounted]);
-  
+
   // Hide footer on AI Chat page, Agent pages, Library page, and Files page
   const isChatPage = pathname?.includes('/ai-chat');
   const isAgentPage = pathname?.includes('/agents/') && /\/agents\/\d+/.test(pathname || '');
@@ -62,21 +62,19 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
         <OpenContext.Provider value={{ open, setOpen }}>
           <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
             <ModelProvider>
-              <div className="dark:bg-background-900 flex h-full w-full bg-white overflow-x-hidden">
+              <div className="dark:bg-background-900 flex h-full w-full bg-white">
                 <Toaster />
                 <Sidebar routes={routes} open={open} setOpen={setOpen} />
                 <div className={`h-full w-full dark:bg-zinc-950 ${isLibraryPage || isFilesPage || isNewAgentPage ? 'overflow-y-auto' : 'overflow-hidden'}`}>
                   <main
-                    className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 overflow-x-hidden ${
-                      isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
-                    }`}
+                    className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 ${isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
+                      }`}
                   >
-                  <div className={`mx-auto ${isLibraryPage || isFilesPage || isNewAgentPage ? 'min-h-screen' : 'h-screen md:min-h-screen'} p-2 !pt-[90px] md:p-2 md:!pt-[118px] ${isLibraryPage || isFilesPage || isNewAgentPage ? '' : 'md:h-full'} overflow-x-hidden max-w-full ${
-                    isLibraryPage || isFilesPage || isNewAgentPage ? 'overflow-y-auto' : 'overflow-y-hidden md:overflow-y-auto'
-                  }`}>
-                    {props.children}
-                  </div>
-                  <Navbar brandText={getActiveRoute(routes, pathname)} />
+                    <div className={`mx-auto ${isLibraryPage || isFilesPage || isNewAgentPage ? 'min-h-screen' : 'h-screen md:min-h-screen'} p-2 !pt-[90px] md:p-2 md:!pt-[118px] ${isLibraryPage || isFilesPage || isNewAgentPage ? '' : 'md:h-full'} max-w-full ${isLibraryPage || isFilesPage || isNewAgentPage ? 'overflow-y-auto' : 'overflow-y-hidden md:overflow-y-auto'
+                      }`}>
+                      {props.children}
+                    </div>
+                    <Navbar brandText={getActiveRoute(routes, pathname)} />
                   </main>
                 </div>
               </div>

@@ -70,7 +70,7 @@ export default function RootLayout({
         )}
         <link rel="icon" href="/img/favicon.ico" />
       </head>
-      <body id={'root'} className="loading bg-white overflow-x-hidden">
+      <body id={'root'} className="loading">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <main id="skip">{children}</main>
         </ThemeProvider>
