@@ -10,6 +10,12 @@ interface PageProps {
 }
 
 // Define agent type
+interface Category {
+  id: number;
+  slug: string;
+  name: string;
+}
+
 interface Agent {
   id: string;  // UUID
   name: string;
@@ -23,6 +29,7 @@ interface Agent {
   custom_config?: any;
   is_favorite: boolean;
   icon?: string | null;
+  categories?: Category[];
   user_id: number;
   created_at: string;
   updated_at: string;

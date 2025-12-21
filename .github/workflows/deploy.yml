@@ -146,7 +146,7 @@ jobs:
           username: ${{ secrets.GCP_USERNAME }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: ${{ secrets.GCP_SSH_PORT }}
-          timeout: 120s
+          timeout: 180s
           command_timeout: 600s
           debug: true
           use_insecure_cipher: false

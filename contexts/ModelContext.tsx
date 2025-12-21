@@ -67,11 +67,10 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
 
   // Load models from API
   const loadModels = useCallback(async () => {
-    if (!getToken()) return;
-    
     try {
       setLoadingModels(true);
-      const response = await apiClient.get<{ providers: Record<string, string[]> }>('/api/models');
+      // Endpoint doesn't require authentication, so we pass requireAuth: false
+      const response = await apiClient.get<{ providers: Record<string, string[]> }>('/api/models', false);
       
       if (response && response.providers) {
         const modelList: ModelOption[] = [];
@@ -132,8 +131,22 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
           return currentModel;
         });
       }
-    } catch (error) {
-      console.error('Error loading models:', error);
+    } catch (error: any) {
+      // Silently handle errors - don't break the app if models can't be loaded
+      // Only log if it's not a timeout or network error (those are expected when backend is down)
+      const errorMessage = error?.message || String(error);
+      const isNetworkError = errorMessage.includes('timeout') || 
+                            errorMessage.includes('Network error') ||
+                            errorMessage.includes('Failed to fetch') ||
+                            errorMessage.includes('ECONNABORTED');
+      
+      if (!isNetworkError) {
+        // Only log unexpected errors
+        console.warn('⚠️ Could not load models from API:', errorMessage);
+      }
+      
+      // Set empty models array so UI doesn't break
+      setModels([]);
     } finally {
       setLoadingModels(false);
     }
@@ -143,16 +156,25 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const syncAndLoad = async () => {
       try {
-        const tokenResponse = await fetch('/api/auth/token');
-        if (tokenResponse.ok) {
-          const { token } = await tokenResponse.json();
-          if (token) {
-            apiClient.setToken(token);
+        // Try to sync token first (non-blocking)
+        try {
+          const tokenResponse = await fetch('/api/auth/token');
+          if (tokenResponse.ok) {
+            const { token } = await tokenResponse.json();
+            if (token) {
+              apiClient.setToken(token);
+            }
           }
+        } catch (tokenError) {
+          // Silently handle token sync errors - not critical for model loading
+          console.warn('⚠️ Could not sync auth token:', tokenError);
         }
+        
+        // Load models (this endpoint doesn't require auth, so it can run independently)
         await loadModels();
       } catch (error) {
-        console.error('Error syncing token:', error);
+        // Error already handled in loadModels
+        console.warn('⚠️ Error in syncAndLoad:', error);
       }
     };
     

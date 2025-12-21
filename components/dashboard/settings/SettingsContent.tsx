@@ -15,7 +15,8 @@ import {
   HiOutlineMoon,
   HiBars3,
   HiOutlineChartBar,
-  HiOutlineRocketLaunch
+  HiOutlineRocketLaunch,
+  HiOutlineLockClosed
 } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
@@ -80,6 +81,13 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Password change states
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
   
   // Token usage states
   const [tokenStats, setTokenStats] = useState<any>(null);
@@ -643,6 +651,154 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                     {saving ? 'Salvando...' : 'Salvar alterações'}
                   </Button>
                 </div>
+
+                {/* Password Change Section */}
+                <div className="space-y-4 border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium text-zinc-950 dark:text-white">
+                        Senha
+                      </Label>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-1">
+                        Altere sua senha para manter sua conta segura
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowPasswordModal(true)}
+                      className="flex items-center gap-2"
+                    >
+                      <HiOutlineLockClosed className="h-4 w-4" />
+                      Alterar senha
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Password Change Modal */}
+                <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+                  <DialogContent className="sm:max-w-[500px]">
+                    <DialogHeader>
+                      <DialogTitle className="text-xl font-semibold text-zinc-950 dark:text-white">
+                        Alterar senha
+                      </DialogTitle>
+                      <DialogDescription className="text-sm text-zinc-600 dark:text-zinc-400">
+                        Digite sua senha atual e a nova senha para alterar
+                      </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="modal-currentPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
+                          Senha atual
+                        </Label>
+                        <Input
+                          id="modal-currentPassword"
+                          type="password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Digite sua senha atual"
+                          className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="modal-newPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
+                          Nova senha
+                        </Label>
+                        <Input
+                          id="modal-newPassword"
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Mínimo de 8 caracteres"
+                          className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
+                        />
+                        <p className="text-xs text-zinc-500 dark:text-zinc-500">
+                          A senha deve ter no mínimo 8 caracteres
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="modal-confirmPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
+                          Confirmar nova senha
+                        </Label>
+                        <Input
+                          id="modal-confirmPassword"
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Digite a nova senha novamente"
+                          className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
+                        />
+                      </div>
+
+                      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setShowPasswordModal(false);
+                            setCurrentPassword('');
+                            setNewPassword('');
+                            setConfirmPassword('');
+                          }}
+                          className="w-full sm:w-auto"
+                          disabled={changingPassword}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          onClick={async () => {
+                            // Validation
+                            if (!currentPassword) {
+                              toast.error('Digite sua senha atual');
+                              return;
+                            }
+                            if (!newPassword || newPassword.length < 8) {
+                              toast.error('A nova senha deve ter no mínimo 8 caracteres');
+                              return;
+                            }
+                            if (newPassword !== confirmPassword) {
+                              toast.error('As senhas não coincidem');
+                              return;
+                            }
+                            if (currentPassword === newPassword) {
+                              toast.error('A nova senha deve ser diferente da senha atual');
+                              return;
+                            }
+
+                            try {
+                              setChangingPassword(true);
+                              const tokenResponse = await fetch('/api/auth/token');
+                              if (tokenResponse.ok) {
+                                const { token } = await tokenResponse.json();
+                                if (token) {
+                                  apiClient.setToken(token);
+                                }
+                              }
+
+                              await apiClient.changePassword(currentPassword, newPassword, confirmPassword);
+                              
+                              toast.success('Senha alterada com sucesso!');
+                              setShowPasswordModal(false);
+                              setCurrentPassword('');
+                              setNewPassword('');
+                              setConfirmPassword('');
+                            } catch (error: any) {
+                              toast.error(error.message || 'Erro ao alterar senha. Verifique se a senha atual está correta.');
+                            } finally {
+                              setChangingPassword(false);
+                            }
+                          }}
+                          disabled={changingPassword}
+                          className="bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 w-full sm:w-auto"
+                        >
+                          {changingPassword ? 'Alterando...' : 'Alterar senha'}
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             )}
 

@@ -1,4 +1,3 @@
-import Footer from '@/components/footer/FooterAdmin';
 import Navbar from '@/components/navbar/NavbarAdmin';
 import { routes } from '@/components/routes';
 import Sidebar from '@/components/sidebar/Sidebar';
@@ -78,11 +77,6 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
                     {props.children}
                   </div>
                   <Navbar brandText={getActiveRoute(routes, pathname)} />
-                  {!isChatPage && !isAgentPage && !isNewAgentPage && !isLibraryPage && !isFilesPage && (
-                    <div className="p-3">
-                      <Footer />
-                    </div>
-                  )}
                   </main>
                 </div>
               </div>

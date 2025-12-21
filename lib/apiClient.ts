@@ -425,6 +425,15 @@ class ApiClient {
   async getBillingPortalUrl(): Promise<{ url: string }> {
     return this.get('/api/stripe/billing-portal');
   }
+
+  // Password change method
+  async changePassword(currentPassword: string, newPassword: string, passwordConfirm: string): Promise<{ message: string; status: string }> {
+    return this.post('/api/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+      password_confirm: passwordConfirm,
+    });
+  }
 }
 
 // Export singleton instance

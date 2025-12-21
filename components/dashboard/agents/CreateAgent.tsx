@@ -33,6 +33,7 @@ import {
 } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
+import CategorySelector from './CategorySelector';
 
 interface Props {
   user: any | null | undefined;
@@ -238,6 +239,7 @@ export default function CreateAgent(props: Props) {
   const [useFileSearch, setUseFileSearch] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   
   // Workflow config
   const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>([]);
@@ -378,6 +380,10 @@ export default function CreateAgent(props: Props) {
       toast.error('Nome é obrigatório');
       return false;
     }
+    if (selectedCategoryIds.length === 0) {
+      toast.error('Selecione pelo menos uma categoria');
+      return false;
+    }
     if (agentType === 'llm' && !instruction.trim()) {
       toast.error('Instrução é obrigatória para agentes LLM');
       return false;
@@ -450,6 +456,7 @@ export default function CreateAgent(props: Props) {
         is_favorite: false,
         is_public: isPublic,
         icon: selectedIcon || undefined,
+        category_ids: selectedCategoryIds,
       };
 
       // LLM Agent fields
@@ -665,11 +672,17 @@ export default function CreateAgent(props: Props) {
                             </p>
                           </div>
 
-                          {/* Icon Picker */}
-                          <IconPicker
-                            selectedIcon={selectedIcon}
-                            onIconSelect={setSelectedIcon}
-                          />
+                          {/* Icon Picker and Category Selector */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                            <IconPicker
+                              selectedIcon={selectedIcon}
+                              onIconSelect={setSelectedIcon}
+                            />
+                            <CategorySelector
+                              selectedCategoryIds={selectedCategoryIds}
+                              onCategoryChange={setSelectedCategoryIds}
+                            />
+                          </div>
 
                           <div className="space-y-2 sm:space-y-3">
                             <Label htmlFor="instruction" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
