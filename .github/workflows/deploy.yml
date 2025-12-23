@@ -150,9 +150,6 @@ jobs:
           command_timeout: 600s
           debug: true
           use_insecure_cipher: false
-          cipher: []
-          proxy_host: ""
-          proxy_port: 0
           script: |
             cd /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
 
