@@ -68,7 +68,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
 
-      - name: Setup remote directory and docker-compose file
+      - name: Setup remote directory and configuration files
         uses: appleboy/ssh-action@v1.0.3
         continue-on-error: false
         with:
@@ -81,23 +81,47 @@ jobs:
           debug: true
           use_insecure_cipher: false
           script: |
-            # Criar diretório se não existir
-            mkdir -p /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
+            # Create directories
+            mkdir -p /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui/scripts
             cd /home/${{ secrets.GCP_USERNAME }}/orkestrai-ui
             
-            # Criar docker-compose.prod.yml diretamente
-            cat > docker-compose.prod.yml << 'COMPOSE_EOF'
-            # Docker Compose para Produção - Frontend
-            # Este arquivo usa a imagem pré-buildada do GHCR
-            
+            # Create docker-compose.prod.yml
+            cat > docker-compose.prod.yml << 'EOF'
             services:
+              nginx:
+                image: nginx:alpine
+                container_name: orkestrai-nginx
+                restart: unless-stopped
+                ports:
+                  - "80:80"
+                  - "443:443"
+                volumes:
+                  - ./nginx.conf:/etc/nginx/nginx.conf:ro
+                  - ./certbot/conf:/etc/nginx/certs:ro
+                  - ./certbot/www:/var/www/certbot:ro
+                depends_on:
+                  - ui
+                networks:
+                  - orkestrai-network
+                logging:
+                  driver: "json-file"
+                  options:
+                    max-size: "10m"
+                    max-file: "3"
+
+              certbot:
+                image: certbot/certbot
+                container_name: orkestrai-certbot
+                volumes:
+                  - ./certbot/conf:/etc/letsencrypt
+                  - ./certbot/www:/var/www/certbot
+                entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
               ui:
                 image: ghcr.io/eliasantiago/orkestrai-ui:latest
                 container_name: orkestrai-ui
                 pull_policy: if_not_present
                 restart: unless-stopped
-                ports:
-                  - "3000:3000"
                 env_file:
                   - .env
                 environment:
@@ -123,21 +147,163 @@ jobs:
                   options:
                     max-size: "50m"
                     max-file: "5"
-            
+
             networks:
               orkestrai-network:
                 driver: bridge
                 name: orkestrai-network
-            COMPOSE_EOF
-            
-            # Verificar se arquivo foi criado
-            if [ -f docker-compose.prod.yml ]; then
-              echo "docker-compose.prod.yml criado com sucesso"
-              ls -lh docker-compose.prod.yml
-            else
-              echo "ERRO: docker-compose.prod.yml não foi criado"
+            EOF
+
+            # Create nginx.conf
+            cat > nginx.conf << 'EOF'
+            events {
+                worker_connections 1024;
+            }
+
+            http {
+                include       mime.types;
+                default_type  application/octet-stream;
+
+                # Security headers
+                add_header X-Frame-Options "SAMEORIGIN";
+                add_header X-XSS-Protection "1; mode=block";
+                add_header X-Content-Type-Options "nosniff";
+                add_header Referrer-Policy "strict-origin-when-cross-origin";
+                
+                # Optimization
+                sendfile        on;
+                keepalive_timeout  65;
+                gzip  on;
+                gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+                upstream nextjs_upstream {
+                    server orkestrai-ui:3000;
+                }
+
+                server {
+                    listen 80;
+                    server_name orkestrai.com.br www.orkestrai.com.br;
+                    
+                    location /.well-known/acme-challenge/ {
+                        root /var/www/certbot;
+                    }
+
+                    location / {
+                        return 301 https://$host$request_uri;
+                    }
+                }
+
+                server {
+                    listen 443 ssl;
+                    server_name orkestrai.com.br www.orkestrai.com.br;
+
+                    ssl_certificate /etc/nginx/certs/live/orkestrai.com.br/fullchain.pem;
+                    ssl_certificate_key /etc/nginx/certs/live/orkestrai.com.br/privkey.pem;
+
+                    # Proxy to Next.js
+                    location / {
+                        proxy_pass http://nextjs_upstream;
+                        proxy_http_version 1.1;
+                        proxy_set_header Upgrade $http_upgrade;
+                        proxy_set_header Connection 'upgrade';
+                        proxy_set_header Host $host;
+                        proxy_cache_bypass $http_upgrade;
+                        
+                        # Forward real IP
+                        proxy_set_header X-Real-IP $remote_addr;
+                        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto $scheme;
+                    }
+
+                    # Health check
+                    location /health {
+                        access_log off;
+                        return 200 'healthy\n';
+                    }
+                }
+            }
+            EOF
+
+            # Create setup_letsencrypt.sh
+            cat > scripts/setup_letsencrypt.sh << 'EOF'
+            #!/bin/bash
+
+            if ! [ -x "$(command -v docker-compose)" ]; then
+              echo 'Error: docker-compose is not installed.' >&2
               exit 1
             fi
+
+            domains=(orkestrai.com.br www.orkestrai.com.br)
+            rsa_key_size=4096
+            data_path="./certbot"
+            email="admin@orkestrai.com.br"
+            staging=0
+
+            if [ -d "$data_path" ]; then
+              echo "Existing data found for $domains. Checking if certificates exist..."
+              if [ -d "$data_path/conf/live/orkestrai.com.br" ]; then
+                  echo "Certificates already exist. Skipping setup."
+                  exit 0
+              fi
+            fi
+
+            if [ ! -e "$data_path/conf/options-ssl-nginx.conf" ] || [ ! -e "$data_path/conf/ssl-dhparams.pem" ]; then
+              echo "### Downloading recommended TLS parameters ..."
+              mkdir -p "$data_path/conf"
+              curl -s https://raw.githubusercontent.com/certbot/certbot/master/certbot-nginx/certbot_nginx/_internal/tls_configs/options-ssl-nginx.conf > "$data_path/conf/options-ssl-nginx.conf"
+              curl -s https://raw.githubusercontent.com/certbot/certbot/master/certbot/certbot/ssl-dhparams.pem > "$data_path/conf/ssl-dhparams.pem"
+              echo
+            fi
+
+            echo "### Creating dummy certificate for $domains ..."
+            path="/etc/letsencrypt/live/$domains"
+            mkdir -p "$data_path/conf/live/$domains"
+            docker-compose -f docker-compose.prod.yml run --rm --entrypoint "\
+              openssl req -x509 -nodes -newkey rsa:4096 -days 1\
+                -keyout '$path/privkey.pem' \
+                -out '$path/fullchain.pem' \
+                -subj '/CN=localhost'" certbot
+            echo
+
+            echo "### Starting nginx ..."
+            docker-compose -f docker-compose.prod.yml up --force-recreate -d nginx
+            echo
+
+            echo "### Deleting dummy certificate for $domains ..."
+            docker-compose -f docker-compose.prod.yml run --rm --entrypoint "\
+              rm -Rf /etc/letsencrypt/live/$domains && \
+              rm -Rf /etc/letsencrypt/archive/$domains && \
+              rm -Rf /etc/letsencrypt/renewal/$domains.conf" certbot
+            echo
+
+            echo "### Requesting Let's Encrypt certificate for $domains ..."
+            domain_args=""
+            for domain in "${domains[@]}"; do
+              domain_args="$domain_args -d $domain"
+            done
+
+            case "$email" in
+              "") email_arg="--register-unsafely-without-email" ;;
+              *) email_arg="--email $email" ;;
+            esac
+
+            if [ $staging != "0" ]; then staging_arg="--staging"; fi
+
+            docker-compose -f docker-compose.prod.yml run --rm --entrypoint "\
+              certbot certonly --webroot -w /var/www/certbot \
+                $staging_arg \
+                $email_arg \
+                $domain_args \
+                --rsa-key-size $rsa_key_size \
+                --agree-tos \
+                --force-renewal" certbot
+            echo
+
+            echo "### Reloading nginx ..."
+            docker-compose -f docker-compose.prod.yml exec nginx nginx -s reload
+            EOF
+
+            chmod +x scripts/setup_letsencrypt.sh
 
       - name: Deploy new container version
         uses: appleboy/ssh-action@v1.0.3
@@ -160,28 +326,17 @@ jobs:
             # pull nova imagem do registry
             docker pull "$IMAGE"
 
-            # derruba container anterior
-            docker stop orkestrai-ui || true
-            docker rm orkestrai-ui || true
-
-            # remove imagem antiga local para impedir cache
-            docker rmi "$IMAGE" || true
-
             # criar .env se não existir
             if [ ! -f .env ]; then
               echo "NODE_ENV=production" > .env
               echo "NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}" >> .env
             fi
 
-            docker network create orkestrai-network || true
+            # Setup SSL (idempotent)
+            ./scripts/setup_letsencrypt.sh
 
-            docker run -d \
-              --name orkestrai-ui \
-              --restart unless-stopped \
-              -p 3000:3000 \
-              --env-file .env \
-              --network orkestrai-network \
-              "$IMAGE"
+            # Start containers
+            docker-compose -f docker-compose.prod.yml up -d --remove-orphans
 
       - name: Verify HTTP
         uses: appleboy/ssh-action@v1.0.3
