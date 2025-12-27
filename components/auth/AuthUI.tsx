@@ -14,7 +14,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 export default function AuthUI(props: any) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
+
   // Get error/status messages from URL params
   const error = props.error || searchParams?.get('error');
   const errorDescription = props.errorDescription || searchParams?.get('error_description');
@@ -48,7 +48,7 @@ export default function AuthUI(props: any) {
           </AlertDescription>
         </Alert>
       )}
-      
+
       {/* Status Message */}
       {status && (
         <Alert className="mb-4 bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200">
@@ -58,28 +58,28 @@ export default function AuthUI(props: any) {
           </AlertDescription>
         </Alert>
       )}
-      
+
       <p className="text-[32px] font-bold text-zinc-950 dark:text-white">
         {props.viewProp === 'signup'
           ? 'Sign Up'
           : props.viewProp === 'forgot_password'
-          ? 'Forgot Password'
-          : props.viewProp === 'update_password'
-          ? 'Update Password'
-          : props.viewProp === 'email_signin'
-          ? 'Email Sign In'
-          : 'Sign In'}
+            ? 'Forgot Password'
+            : props.viewProp === 'update_password'
+              ? 'Update Password'
+              : props.viewProp === 'email_signin'
+                ? 'Email Sign In'
+                : 'Sign In'}
       </p>
       <p className="mb-2.5 mt-2.5 font-normal text-zinc-950 dark:text-zinc-400">
         {props.viewProp === 'signup'
           ? 'Enter your email and password to sign up!'
           : props.viewProp === 'forgot_password'
-          ? 'Enter your email to get a passoword reset link!'
-          : props.viewProp === 'update_password'
-          ? 'Choose a new password for your account!'
-          : props.viewProp === 'email_signin'
-          ? 'Enter your email to get a magic link!'
-          : 'Enter your email and password to sign in!'}
+            ? 'Enter your email to get a passoword reset link!'
+            : props.viewProp === 'update_password'
+              ? 'Choose a new password for your account!'
+              : props.viewProp === 'email_signin'
+                ? 'Enter your email to get a magic link!'
+                : 'Enter your email and password to sign in!'}
       </p>
       {props.viewProp !== 'update_password' &&
         props.viewProp !== 'signup' &&
@@ -116,6 +116,7 @@ export default function AuthUI(props: any) {
         <SignUp
           allowEmail={props.allowEmail}
           redirectMethod={props.redirectMethod}
+          invitationCode={props.invitationCode}
         />
       )}
     </div>

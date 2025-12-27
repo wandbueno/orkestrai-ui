@@ -10,9 +10,9 @@ import { HiClipboard, HiCheck } from 'react-icons/hi2';
 // Função para detectar linguagem automaticamente baseada no conteúdo
 function detectLanguage(code: string, specifiedLang?: string): string {
   if (specifiedLang) return specifiedLang;
-  
+
   const codeLower = code.trim().toLowerCase();
-  
+
   // Padrões para detectar linguagens comuns
   const patterns: { [key: string]: RegExp[] } = {
     javascript: [/^import\s+.*from|^const\s+\w+\s*=|^function\s+\w+|^export\s+(default\s+)?(function|const|class)/m],
@@ -31,13 +31,13 @@ function detectLanguage(code: string, specifiedLang?: string): string {
     bash: [new RegExp('^#!/bin/|^echo\\s+|^export\\s+\\w+|^if\\s+\\[', 'm')],
     yaml: [/^---|^[a-zA-Z_]\w*:/m],
   };
-  
+
   for (const [lang, regexes] of Object.entries(patterns)) {
     if (regexes.some(regex => regex.test(codeLower))) {
       return lang;
     }
   }
-  
+
   return 'text';
 }
 
@@ -47,10 +47,10 @@ function formatCode(code: string, lang: string): string {
   if (code.includes('\n') && code.split('\n').length > 3) {
     return code;
   }
-  
+
   // Tenta adicionar quebras de linha baseado em padrões comuns
   let formatted = code;
-  
+
   // Padrões para adicionar quebras de linha antes
   const breakBefore = [
     /(})([a-zA-Z])/g,  // } seguido de letra
@@ -62,7 +62,7 @@ function formatCode(code: string, lang: string): string {
     /(function\s+\w+)(\()/g,  // function name(
     /(def\s+\w+)(\()/g,  // def name(
   ];
-  
+
   breakBefore.forEach(pattern => {
     formatted = formatted.replace(pattern, (match, p1, p2) => {
       // Não adiciona quebra se já existe espaço ou quebra
@@ -70,27 +70,28 @@ function formatCode(code: string, lang: string): string {
       return `${p1}\n${p2}`;
     });
   });
-  
+
   // Padrões para adicionar quebras de linha depois
   const breakAfter = [
     /(\{)([^}])/g,  // { seguido de não-}
     /(\})([^{])/g,  // } seguido de não-{
   ];
-  
+
   breakAfter.forEach(pattern => {
     formatted = formatted.replace(pattern, (match, p1, p2) => {
       if (p2.startsWith(' ') || p2.startsWith('\n')) return match;
       return `${p1}\n${p2}`;
     });
   });
-  
+
   return formatted;
 }
 
 // Componente para bloco de código com botão de copiar
-function CodeBlock({ language, children }: { language: string; children: string }) {
+// Aceita isStreaming para decidir se mostra syntax highlighting ou texto simples
+function CodeBlock({ language, children, isStreaming = false }: { language: string; children: string; isStreaming?: boolean }) {
   const [copied, setCopied] = useState(false);
-  
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(children);
@@ -100,20 +101,20 @@ function CodeBlock({ language, children }: { language: string; children: string 
       console.error('Failed to copy:', err);
     }
   };
-  
+
   // Detecta a linguagem automaticamente se não especificada
   const detectedLang = detectLanguage(children, language);
-  
+
   // Formata o código para melhorar legibilidade
   const formattedCode = formatCode(children, detectedLang);
-  
+
   // Detecta o tema atual (dark/light)
-  const isDark = typeof window !== 'undefined' && 
-    (document.documentElement.classList.contains('dark') || 
-     window.matchMedia('(prefers-color-scheme: dark)').matches);
-  
+  const isDark = typeof window !== 'undefined' &&
+    (document.documentElement.classList.contains('dark') ||
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+
   const codeStyle = isDark ? vscDarkPlus : vs;
-  
+
   return (
     <div className="relative group my-4 rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50">
       {/* Header com linguagem e botão copiar */}
@@ -139,25 +140,36 @@ function CodeBlock({ language, children }: { language: string; children: string 
           )}
         </button>
       </div>
-      
-      {/* Código com syntax highlighting */}
+
+      {/* Código - durante streaming mostra texto simples, após streaming mostra com syntax highlighting */}
       <div className="overflow-x-auto">
-        <SyntaxHighlighter
-          language={detectedLang}
-          style={codeStyle}
-          customStyle={{
-            margin: 0,
-            padding: '1rem',
-            background: 'transparent',
-            fontSize: '0.875rem',
-            lineHeight: '1.6',
-          }}
-          showLineNumbers={false}
-          wrapLines={true}
-          wrapLongLines={true}
-        >
-          {formattedCode}
-        </SyntaxHighlighter>
+        {isStreaming ? (
+          // Durante streaming: texto simples com estilo de código
+          <pre
+            className="m-0 p-4 bg-transparent text-sm leading-relaxed font-mono text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap break-words"
+          >
+            {formattedCode}
+          </pre>
+        ) : (
+          // Após streaming: syntax highlighting completo
+          <SyntaxHighlighter
+            key={`syntax-${formattedCode.length}-${detectedLang}`}
+            language={detectedLang}
+            style={codeStyle}
+            customStyle={{
+              margin: 0,
+              padding: '1rem',
+              background: 'transparent',
+              fontSize: '0.875rem',
+              lineHeight: '1.6',
+            }}
+            showLineNumbers={false}
+            wrapLines={true}
+            wrapLongLines={true}
+          >
+            {formattedCode}
+          </SyntaxHighlighter>
+        )}
       </div>
     </div>
   );
@@ -165,42 +177,42 @@ function CodeBlock({ language, children }: { language: string; children: string 
 
 // Internal component that renders ReactMarkdown
 function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content: string; renderKey: number; isStreaming?: boolean }) {
-  // Memoize normalized content para evitar re-processamento desnecessário
-  const normalizedContent = useMemo(() => {
+  // Force timestamp-based key during streaming to prevent React caching
+  const [streamingKey, setStreamingKey] = useState(0);
+
+  // Increment key on every content change during streaming
+  useEffect(() => {
+    if (isStreaming) {
+      setStreamingKey(prev => prev + 1);
+    }
+  }, [content, isStreaming]);
+
+  // Process content - NOT memoized during streaming to ensure fresh processing
+  const processContent = useCallback(() => {
     let normalized = content;
-    
+
     // Fix code blocks that might be incomplete during streaming
-    // Regex mais robusto que lida com blocos de código incompletos
-    const codeBlockStartPattern = /```(\w*)\n?/g;
-    const codeBlockEndPattern = /```/g;
-    
-    // Contar blocos de código abertos e fechados
-    const openMatches = normalized.match(codeBlockStartPattern) || [];
-    const closeMatches = normalized.match(codeBlockEndPattern) || [];
-    
-    // Se número de aberturas é maior que fechamentos, temos bloco incompleto
-    const hasUnclosedCodeBlock = openMatches.length > closeMatches.length / 2;
-    
+    // Count opening and closing code fence markers properly
+    const codeFencePattern = /```/g;
+    const matches = normalized.match(codeFencePattern) || [];
+    const fenceCount = matches.length;
+
+    // If odd number of fences, we have an unclosed code block
+    const hasUnclosedCodeBlock = fenceCount % 2 !== 0;
+
     // Se está em streaming e tem bloco incompleto, adicionar fechamento temporário
     if (isStreaming && hasUnclosedCodeBlock) {
-      // Encontrar o último bloco de código aberto sem fechamento
-      const lastOpenIndex = normalized.lastIndexOf('```');
-      const contentAfterLastOpen = normalized.slice(lastOpenIndex);
-      
-      // Verificar se o último ``` é uma abertura (seguido de nome de linguagem ou quebra de linha)
-      if (contentAfterLastOpen.match(/^```\w*\n/) || contentAfterLastOpen.match(/^```\w*$/)) {
-        // É uma abertura sem fechamento - adicionar fechamento
-        normalized = normalized + '\n```';
-      }
+      // Adicionar fechamento - não interfere na renderização real
+      normalized = normalized + '\n```';
     }
-    
+
     // Fix words stuck together (e.g., "vocêhoje" -> "você hoje", "ajudar vocêhoje" -> "ajudar você hoje")
     // Add space between lowercase letter followed by uppercase letter (word boundary)
     normalized = normalized.replace(/([a-záàâãéêíóôõúç])([A-ZÁÀÂÃÉÊÍÓÔÕÚÇ])/g, '$1 $2');
-    
+
     // Add space after punctuation if missing (but preserve existing spaces)
     normalized = normalized.replace(/([.!?,:;])([^\s\n])/g, '$1 $2');
-    
+
     // Fix common stuck words in Portuguese - detect and fix words that are stuck together
     // Only apply if not inside code blocks to avoid breaking code
     if (!hasUnclosedCodeBlock) {
@@ -232,46 +244,51 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
         // Common prepositions + pronouns
         /\b(para|com|de|em|por|sobre|entre|até|desde)(você|vocês|eu|ele|ela|eles|elas)\b/gi,
       ];
-      
+
       // Apply all fixes - add space between captured groups
       stuckWordFixes.forEach(pattern => {
         normalized = normalized.replace(pattern, '$1 $2');
       });
-      
+
       // Fix patterns with 3 groups (verb + você + word)
       normalized = normalized.replace(/\b(ajudar|tem|gostaria|preciso|quero)\s+(você)(hoje|tem|gostaria|preciso|quero)\b/gi, '$1 $2 $3');
     }
-    
+
     // Ensure numbered lists have proper line breaks before them
     normalized = normalized.replace(/([^\n])(\d+\.\s)/g, '$1\n$2');
-    
+
     // Ensure bold markers are preserved
     normalized = normalized.replace(/\*\*([^*]+)\*\*/g, '**$1**');
-    
+
     // Normalize multiple line breaks
     normalized = normalized.replace(/\n{3,}/g, '\n\n');
-    
+
     // Ensure proper spacing around headings
     normalized = normalized.replace(/([^\n])(#{1,6}\s)/g, '$1\n\n$2');
-    
+
     // Normalize multiple spaces (but preserve single spaces)
     normalized = normalized.replace(/[ \t]+/g, ' ');
-    
+
     // Trim apenas se não está em streaming
     return isStreaming ? normalized : normalized.trim();
   }, [content, isStreaming]);
-  
-  // Create a content-based hash for the key to force re-mount when content changes significantly
-  const contentHash = useMemo(() => {
-    return normalizedContent.slice(-200).split('').reduce((acc, char, idx) => {
-      return ((acc << 5) - acc) + char.charCodeAt(0) + idx;
-    }, normalizedContent.length);
-  }, [normalizedContent]);
-  
+
+  // Get normalized content - recalculated on every render during streaming
+  const normalizedContent = processContent();
+
+  // Detectar estrutura de código
+  const fenceCount = (normalizedContent.match(/```/g) || []).length;
+  const isCodeComplete = fenceCount % 2 === 0;
+  const languageMatches = normalizedContent.match(/```(\w+)/g) || [];
+  const languages = languageMatches.map(m => m.replace('```', '')).join(',');
+
   // Key única que força re-montagem do ReactMarkdown
-  // Quando isStreaming muda para false, o renderKey muda e força re-montagem
-  const markdownKey = `markdown-${renderKey}-${isStreaming ? 'streaming' : 'complete'}-${normalizedContent.length}`;
-  
+  // Durante streaming: usa streamingKey que incrementa a cada mudança
+  // Após streaming: usa renderKey estável
+  const markdownKey = isStreaming
+    ? `streaming-${streamingKey}-${fenceCount}-${isCodeComplete}-${normalizedContent.length}`
+    : `complete-${renderKey}-${fenceCount}-${languages}-${normalizedContent.length}`;
+
   return (
     <ReactMarkdown
       key={markdownKey}
@@ -306,11 +323,11 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
           const match = /language-(\w+)/.exec(className || '');
           const language = match ? match[1] : '';
           const codeString = String(children).replace(/\n$/, '');
-          
+
           // Se não é inline, verifica se está dentro de um pre
           // Se não estiver, força como inline para evitar erro de hidratação
           const isInsidePre = node?.parent?.tagName === 'pre';
-          
+
           if (inline || (!isInsidePre && !match)) {
             return (
               <code className="bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded text-sm font-mono text-pink-600 dark:text-pink-400" {...props}>
@@ -318,9 +335,10 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
               </code>
             );
           }
-          
+
           // Só renderiza CodeBlock se estiver dentro de um pre
-          return <CodeBlock language={language} children={codeString} />;
+          // Passa isStreaming para controlar se mostra texto simples ou syntax highlighting
+          return <CodeBlock language={language} children={codeString} isStreaming={isStreaming} />;
         },
         pre: ({ node, children, ...props }: any) => {
           // O react-markdown renderiza <pre><code> para blocos de código
@@ -336,19 +354,19 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
             // Verifica se é um pre ou div
             if (child.type === 'pre' || child.type === 'div') return true;
             // Verifica se tem className que indica CodeBlock
-            if (child.props && child.props.className && 
-                typeof child.props.className === 'string' && 
-                child.props.className.includes('relative group')) {
+            if (child.props && child.props.className &&
+              typeof child.props.className === 'string' &&
+              child.props.className.includes('relative group')) {
               return true;
             }
             return false;
           });
-          
+
           // Se tem elemento de bloco, renderiza como div em vez de p
           if (hasBlockElement) {
             return <div className="mb-3 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props}>{children}</div>;
           }
-          
+
           return <p className="mb-3 leading-7 text-zinc-700 dark:text-zinc-300 last:mb-0" {...props}>{children}</p>;
         },
         // Blockquotes - estilo elegante
@@ -365,11 +383,11 @@ function MarkdownRenderer({ content, renderKey, isStreaming = false }: { content
         ),
         // Links - estilo ChatGPT
         a: ({ node, ...props }: any) => (
-          <a 
-            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline transition-colors font-medium" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            {...props} 
+          <a
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline transition-colors font-medium"
+            target="_blank"
+            rel="noopener noreferrer"
+            {...props}
           />
         ),
         // Horizontal rule
@@ -405,96 +423,135 @@ interface MessageBoxChatProps {
 
 export default function MessageBoxChat(props: MessageBoxChatProps) {
   const { output, isStreaming = false } = props;
-  
-  // Estado para forçar re-montagem completa do ReactMarkdown
-  const [forceRemount, setForceRemount] = useState(0);
-  
-  // Referências para rastrear estado anterior
-  const prevOutputRef = useRef<string>('');
-  const prevStreamingRef = useRef<boolean>(false);
-  const stableTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastContentUpdateRef = useRef<number>(Date.now());
-  
-  // Detectar quando o streaming termina ou conteúdo fica estável
-  useEffect(() => {
-    const outputChanged = output !== prevOutputRef.current;
-    const streamingChanged = isStreaming !== prevStreamingRef.current;
-    
-    // Atualizar referências
-    prevOutputRef.current = output;
-    prevStreamingRef.current = isStreaming;
-    
-    // Limpar timeout pendente
-    if (stableTimeoutRef.current) {
-      clearTimeout(stableTimeoutRef.current);
-      stableTimeoutRef.current = null;
-    }
-    
-    // Atualizar timestamp de última mudança
-    if (outputChanged) {
-      lastContentUpdateRef.current = Date.now();
-    }
-    
-    // CASO 1: Streaming acabou de terminar -> força re-montagem imediata
-    if (streamingChanged && !isStreaming && output.length > 0) {
-      // Força re-montagem completa para garantir formatação correta
-      setForceRemount(prev => prev + 1);
-      return;
-    }
-    
-    // CASO 2: Durante streaming, agendar verificação de estabilidade
-    if (isStreaming) {
-      // Verificar a cada 300ms se o conteúdo parou de chegar
-      stableTimeoutRef.current = setTimeout(() => {
-        const timeSinceLastUpdate = Date.now() - lastContentUpdateRef.current;
-        // Se passou mais de 300ms sem atualização, força re-render
-        if (timeSinceLastUpdate >= 300) {
-          setForceRemount(prev => prev + 1);
-        }
-      }, 350);
-    }
-    
-    // CASO 3: Conteúdo mudou enquanto NÃO está em streaming (ex: carregou histórico)
-    if (outputChanged && !isStreaming) {
-      setForceRemount(prev => prev + 1);
-    }
-    
-    return () => {
-      if (stableTimeoutRef.current) {
-        clearTimeout(stableTimeoutRef.current);
-      }
-    };
-  }, [output, isStreaming]);
-  
-  // Efeito adicional para garantir re-montagem após streaming terminar
-  useEffect(() => {
-    if (!isStreaming && output.length > 0) {
-      // Pequeno delay para garantir que o último chunk foi processado
-      const finalTimeout = setTimeout(() => {
-        setForceRemount(prev => prev + 1);
+
+  // Estado para forçar re-montagem completa do ReactMarkdown quando streaming termina
+  const [renderVersion, setRenderVersion] = useState(0);
+
+  // Estado para rastrear o valor anterior de isStreaming
+  const [prevIsStreaming, setPrevIsStreaming] = useState(isStreaming);
+
+  // Detectar quando o streaming termina e forçar re-render
+  // Usa padrão getDerivedStateFromProps para detecção síncrona
+  if (prevIsStreaming !== isStreaming) {
+    setPrevIsStreaming(isStreaming);
+
+    // Streaming acabou de terminar
+    if (prevIsStreaming && !isStreaming && output.length > 0) {
+      // Agendar re-render para próximo ciclo
+      setTimeout(() => {
+        setRenderVersion(prev => prev + 1);
       }, 100);
-      
-      return () => clearTimeout(finalTimeout);
     }
-  }, [isStreaming]);
-  
+  }
+
   if (!output) return null;
-  
-  // Key única que força re-montagem completa do ReactMarkdown
-  // Combina: forceRemount (para controle manual) + tamanho do conteúdo + hash do final
-  const contentHash = output.slice(-100).split('').reduce((acc, char, idx) => {
-    return ((acc << 5) - acc) + char.charCodeAt(0);
-  }, 0);
-  
-  const renderKey = `msg-${forceRemount}-${output.length}-${Math.abs(contentHash)}`;
-  
+
+  // DURANTE STREAMING: usar StreamingContent (texto simples com detecção básica de código)
+  if (isStreaming) {
+    return (
+      <div className="streaming-content">
+        <StreamingContent content={output} />
+      </div>
+    );
+  }
+
+  // APÓS STREAMING: usar ReactMarkdown com formatação completa
+  // A key inclui renderVersion para forçar remontagem quando streaming termina
+  const renderKey = `formatted-${renderVersion}-${output.length}`;
+
   return (
     <div key={renderKey}>
-      <MarkdownRenderer 
-        content={output} 
-        renderKey={forceRemount} 
-        isStreaming={isStreaming}
+      <MarkdownRenderer
+        content={output}
+        renderKey={renderVersion}
+        isStreaming={false}
       />
+    </div>
+  );
+}
+
+// Componente para renderizar conteúdo durante streaming
+// Mostra texto simples com blocos de código detectados
+function StreamingContent({ content }: { content: string }) {
+  // Dividir conteúdo em partes: texto normal e blocos de código
+  const parts = useMemo(() => {
+    const result: Array<{ type: 'text' | 'code'; content: string; language?: string }> = [];
+
+    // Regex para encontrar blocos de código completos e incompletos
+    const codeBlockRegex = /```(\w*)\n?([\s\S]*?)(?:```|$)/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = codeBlockRegex.exec(content)) !== null) {
+      // Adicionar texto antes do bloco de código
+      if (match.index > lastIndex) {
+        const textBefore = content.slice(lastIndex, match.index);
+        if (textBefore.trim()) {
+          result.push({ type: 'text', content: textBefore });
+        }
+      }
+
+      // Adicionar bloco de código
+      const language = match[1] || 'text';
+      const codeContent = match[2] || '';
+      result.push({ type: 'code', content: codeContent, language });
+
+      lastIndex = match.index + match[0].length;
+    }
+
+    // Adicionar texto restante após último bloco de código
+    if (lastIndex < content.length) {
+      const remainingText = content.slice(lastIndex);
+      if (remainingText.trim()) {
+        result.push({ type: 'text', content: remainingText });
+      }
+    }
+
+    // Se não encontrou nenhum bloco, retornar todo o conteúdo como texto
+    if (result.length === 0) {
+      result.push({ type: 'text', content });
+    }
+
+    return result;
+  }, [content]);
+
+  return (
+    <div className="space-y-4">
+      {parts.map((part, idx) => {
+        if (part.type === 'code') {
+          return (
+            <div
+              key={`code-${idx}`}
+              className="relative my-4 rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
+            >
+              {/* Header com linguagem */}
+              <div className="flex items-center justify-between px-4 py-2 bg-zinc-100 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-700">
+                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">
+                  {part.language || 'code'}
+                </span>
+              </div>
+              {/* Código como texto simples - usando style inline para garantir tamanho correto */}
+              <pre
+                className="m-0 p-4 bg-transparent font-mono text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap break-words overflow-x-auto"
+                style={{ fontSize: '0.875rem', lineHeight: '1.6' }}
+              >
+                {part.content}
+              </pre>
+            </div>
+          );
+        }
+
+        // Texto normal - renderizar como parágrafo com tamanho fixo
+        return (
+          <div
+            key={`text-${idx}`}
+            className="text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap"
+            style={{ fontSize: '0.875rem', lineHeight: '1.75' }}
+          >
+            {part.content}
+          </div>
+        );
+      })}
     </div>
   );
 }

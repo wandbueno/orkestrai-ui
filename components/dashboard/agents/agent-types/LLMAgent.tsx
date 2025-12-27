@@ -1196,64 +1196,65 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           </div>
         </div>
 
-        {/* Agent Configuration Panel */}
-        <Collapsible open={configOpen}>
-          <CollapsibleContent>
-            <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
-              <div className="space-y-4">
-                {/* Description */}
-                {agent.description && (
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      Descrição
-                    </h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                      {agent.description}
-                    </p>
-                  </div>
-                )}
-
-                {/* Instruction */}
-                {agent.instruction && (
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      Instruções
-                    </h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
-                      {agent.instruction}
-                    </p>
-                  </div>
-                )}
-
-                {/* Tools */}
-                {agent.tools && agent.tools.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
-                      Ferramentas ({agent.tools.length})
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {agent.tools.map((tool, idx) => (
-                        <Badge key={idx} variant="secondary" className="text-xs">
-                          {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                        </Badge>
-                      ))}
+        {/* Agent Configuration Panel - Only render on client to avoid hydration mismatch */}
+        {mounted && (
+          <Collapsible open={configOpen}>
+            <CollapsibleContent>
+              <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
+                <div className="space-y-4">
+                  {/* Description */}
+                  {agent.description && (
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                        Descrição
+                      </h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                        {agent.description}
+                      </p>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* File Search */}
-                {agent.use_file_search && (
-                  <div>
-                    <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-white">
-                      RAG / File Search Ativo
-                    </Badge>
-                  </div>
-                )}
+                  {/* Instruction */}
+                  {agent.instruction && (
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                        Instruções
+                      </h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
+                        {agent.instruction}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Tools */}
+                  {agent.tools && agent.tools.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
+                        Ferramentas ({agent.tools.length})
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {agent.tools.map((tool, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">
+                            {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* File Search */}
+                  {agent.use_file_search && (
+                    <div>
+                      <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-white">
+                        RAG / File Search Ativo
+                      </Badge>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-
+            </CollapsibleContent>
+          </Collapsible>
+        )}
         {/* Messages Area - Scrollable content */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {loadingHistory ? (
@@ -1268,7 +1269,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             </div>
           ) : messages.length === 0 ? (
             /* Empty State - Centered with improved layout */
-            <div className="flex h-full items-center justify-center px-4 py-8">
+            <div className="flex h-full items-center justify-center px-4 py-8 pb-32">
               <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center pt-8 md:pt-16">
                 {/* Agent Icon - Larger and more prominent */}
                 <div className="mb-8 flex h-32 w-32 items-center justify-center rounded-2xl bg-transparent">
@@ -1327,7 +1328,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             </div>
           ) : (
             /* Messages List */
-            <div className="px-4 py-8">
+            <div className="px-4 py-8 pb-32">
               <div className="mx-auto max-w-4xl space-y-6">
                 {messages.map((msg, idx) => (
                   <div
@@ -1407,9 +1408,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       </>
                     ) : (
                       <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                        <div className="text-sm leading-relaxed md:text-base break-words" key={`wrapper-${msg.id}-${msg.content.length}`}>
+                        <div className="text-sm leading-relaxed md:text-base break-words">
                           <MessageBoxChat
-                            key={`${msg.id}-${msg.content.length}`}
+                            key={msg.id}
                             output={msg.content}
                             isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                           />
@@ -1439,7 +1440,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         {/* On xl screens: adjusts left position based on sidebar state */}
         {/* Hide until mounted to avoid flash, then apply dynamic positioning */}
         <div
-          className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
+          className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
           style={{
             left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
             right: isXlScreen ? '18px' : '0'

@@ -13,9 +13,10 @@ import { Input } from '../ui/input';
 interface SignUpProps {
   allowEmail: boolean;
   redirectMethod: string;
+  invitationCode: string;  // Required invitation code
 }
 
-export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
+export default function SignUp({ allowEmail, redirectMethod, invitationCode }: SignUpProps) {
   const routerHook = useRouter();
   const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,6 +34,12 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
         className="mb-4"
         onSubmit={(e) => handleSubmit(e)}
       >
+        {/* Hidden invitation code field */}
+        <input
+          type="hidden"
+          name="invitationCode"
+          value={invitationCode}
+        />
         <div className="grid gap-2">
           <div className="grid gap-1">
             <label className="text-zinc-950 dark:text-white" htmlFor="name">

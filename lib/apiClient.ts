@@ -19,19 +19,19 @@ function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    
+
     // If accessing via IP (not localhost), use same IP for API
     if (hostname !== 'localhost' && hostname !== '127.0.0.1' && /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
       // Always use http:// for IP addresses (not https://)
       const apiUrl = `http://${hostname}:8001`;
       return apiUrl;
     }
-    
+
     // If accessing via localhost, use localhost API
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
       return 'http://localhost:8001';
     }
-    
+
     // For other hostnames (e.g., domain names), try to use same host with API port
     // This handles cases where the app is accessed via a domain name
     // Use http:// for development, or same protocol as current page
@@ -54,7 +54,7 @@ class ApiClient {
 
   constructor() {
     const baseURL = getApiBaseUrl();
-    
+
     this.axiosInstance = axios.create({
       baseURL,
       timeout: 60000, // 60 seconds timeout (increased for mobile/Safari)
@@ -73,13 +73,13 @@ class ApiClient {
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
-        
+
         // Remove Content-Type header if data is FormData
         // Browser will set it automatically with proper boundary
         if (config.data instanceof FormData) {
           delete config.headers['Content-Type'];
         }
-        
+
         return config;
       },
       (error) => {
@@ -94,36 +94,36 @@ class ApiClient {
         if (error.response) {
           // Server responded with error status
           const errorData = error.response.data;
-          
+
           // Handle validation errors (array of errors)
           if (errorData?.detail && Array.isArray(errorData.detail)) {
             const messages = errorData.detail.map((err) => err.msg).join(', ');
             throw new Error(messages);
           }
-          
+
           // Handle string detail
           if (typeof errorData?.detail === 'string') {
             throw new Error(errorData.detail);
           }
-          
+
           // Handle message field
           if (errorData?.message) {
             throw new Error(errorData.message);
           }
-          
+
           // Fallback error message
           throw new Error(`Request failed with status ${error.response.status}`);
         } else if (error.request) {
           // Request was made but no response received (network error)
           const baseURL = getApiBaseUrl();
-          
-          
+
+
           // Provide more helpful error message based on error code
           let errorMessage = 'Network error: Unable to reach the server. Please check your connection.';
-          
+
           const errorCode = error.code || '';
           const errorMsg = error.message || '';
-          
+
           if (errorCode === 'ECONNABORTED' || errorMsg.includes('timeout') || errorMsg.includes('Timeout')) {
             errorMessage = 'Request timeout: The server took too long to respond. Please try again.';
           } else if (errorCode === 'ERR_NETWORK' || errorMsg.includes('Network Error') || errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError')) {
@@ -135,7 +135,7 @@ class ApiClient {
           } else if (errorMsg) {
             errorMessage = `Network error: ${errorMsg}`;
           }
-          
+
           throw new Error(errorMessage);
         } else {
           // Something else happened
@@ -176,12 +176,12 @@ class ApiClient {
    */
   async get<T>(endpoint: string, requireAuth: boolean = true, token?: string): Promise<T> {
     const config: AxiosRequestConfig = {};
-    
+
     if (!requireAuth) {
       config.headers = { ...config.headers };
       delete config.headers['Authorization'];
     }
-    
+
     if (token) {
       config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
     }
@@ -195,12 +195,12 @@ class ApiClient {
    */
   async post<T>(endpoint: string, data?: any, requireAuth: boolean = true, token?: string): Promise<T> {
     const config: AxiosRequestConfig = {};
-    
+
     if (!requireAuth) {
       config.headers = { ...config.headers };
       delete config.headers['Authorization'];
     }
-    
+
     if (token) {
       config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
     }
@@ -232,11 +232,11 @@ class ApiClient {
     const config: AxiosRequestConfig = {
       headers: {}
     };
-    
+
     // CRITICAL: Remove Content-Type header to let browser set it automatically with boundary
     // The default 'application/json' header from axios config will break file uploads
     // Browser will automatically set 'multipart/form-data' with proper boundary
-    
+
     if (!requireAuth) {
       delete config.headers!['Authorization'];
     }
@@ -267,27 +267,27 @@ class ApiClient {
   ): Promise<void> {
     const baseURL = getApiBaseUrl();
     const token = this.getToken();
-    
+
     let headers: HeadersInit = {};
     let body: BodyInit;
     let finalEndpoint = endpoint;
-    
+
     if (files && files.length > 0) {
       // Use multipart/form-data endpoint for file uploads
       finalEndpoint = endpoint.replace('/chat/stream', '/chat/stream/multipart');
-      
+
       const formData = new FormData();
       formData.append('message', data.message || '');
       if (data.agent_id) formData.append('agent_id', data.agent_id);  // Already a string (UUID)
       if (data.session_id) formData.append('session_id', data.session_id);
       if (data.model) formData.append('model', data.model);
-      
+
       // Add files (limit to 5)
       const filesToUpload = files.slice(0, 5);
       filesToUpload.forEach((file, idx) => {
         formData.append('files', file);
       });
-      
+
       body = formData;
       // Don't set Content-Type header - browser will set it with boundary
     } else {
@@ -298,7 +298,7 @@ class ApiClient {
       };
       body = JSON.stringify(data);
     }
-    
+
     if (requireAuth && token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -306,7 +306,7 @@ class ApiClient {
     // Create AbortController for timeout handling (Safari compatible)
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 seconds timeout
-    
+
     let response: Response;
     try {
       response = await fetch(`${baseURL}${finalEndpoint}`, {
@@ -337,14 +337,14 @@ class ApiClient {
       } catch {
         errorData = { message: errorText || response.statusText };
       }
-      
+
       if (errorData.detail && Array.isArray(errorData.detail)) {
         const messages = errorData.detail.map((err) => err.msg).join(', ');
         throw new Error(messages);
       }
-      
+
       throw new Error(
-        (typeof errorData.detail === 'string' ? errorData.detail : errorData.message) || 
+        (typeof errorData.detail === 'string' ? errorData.detail : errorData.message) ||
         'Stream request failed'
       );
     }
@@ -363,21 +363,30 @@ class ApiClient {
       done = doneReading;
       if (value) {
         buffer += decoder.decode(value, { stream: true });
-        
+
         // Process SSE format: lines starting with "data: "
         // SSE messages are separated by \n\n (double newline)
         // Process line by line to handle chunks immediately
         const lines = buffer.split('\n');
         buffer = lines.pop() || ''; // Keep incomplete line in buffer
-        
+
         for (const line of lines) {
+          // CRITICAL: Do NOT trim the content - preserve spaces!
+          // Only use trimmed version for checking prefixes
           const trimmedLine = line.trim();
           if (trimmedLine.startsWith('data: ')) {
             // Extract content after "data: " prefix
-            const content = trimmedLine.substring(6); // Remove "data: " prefix
-            if (content) {
-              // Call onChunk immediately for each chunk (no buffering)
-              onChunk(content);
+            // Find "data: " in the ORIGINAL line (not trimmed) to preserve leading spaces
+            const dataIndex = line.indexOf('data: ');
+            if (dataIndex !== -1) {
+              // Get content after "data: " from original line, preserving spaces
+              const content = line.substring(dataIndex + 6);
+              // Only remove trailing newlines/carriage returns, NOT spaces
+              const cleanContent = content.replace(/[\r\n]+$/, '');
+              if (cleanContent) {
+                // Call onChunk immediately for each chunk (no buffering)
+                onChunk(cleanContent);
+              }
             }
           } else if (trimmedLine === '') {
             // Empty line (separator between SSE messages), ignore
@@ -387,20 +396,24 @@ class ApiClient {
             continue;
           } else if (trimmedLine) {
             // Line without "data: " prefix - might be legacy format or error
-            // Pass through as-is for backward compatibility
+            // Pass through as-is for backward compatibility (use trimmed for safety)
             onChunk(trimmedLine);
           }
         }
       }
     }
-    
+
     // Process any remaining buffer content
     if (buffer.trim()) {
       const trimmedBuffer = buffer.trim();
       if (trimmedBuffer.startsWith('data: ')) {
-        const content = trimmedBuffer.substring(6);
-        if (content) {
-          onChunk(content);
+        // Same fix: find in original and preserve content
+        const dataIndex = buffer.indexOf('data: ');
+        if (dataIndex !== -1) {
+          const content = buffer.substring(dataIndex + 6).replace(/[\r\n]+$/, '');
+          if (content) {
+            onChunk(content);
+          }
         }
       } else if (trimmedBuffer) {
         // Pass through as-is for backward compatibility

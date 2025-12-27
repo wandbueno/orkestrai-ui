@@ -17,10 +17,10 @@ export async function redirectToPath(path: string) {
 export async function SignOut(formData: FormData) {
   const pathName = String(formData.get('pathName')).trim();
   const cookieStore = await cookies();
-  
+
   // Remove auth token cookie
   cookieStore.delete('auth_token');
-  
+
   return '/signin';
 }
 
@@ -29,7 +29,7 @@ export async function signInWithEmail(formData: FormData) {
   // Redirect to password sign-in instead
   const cookieStore = await cookies();
   cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
-  
+
   return getErrorRedirect(
     '/signin',
     'Magic link sign-in not available',
@@ -107,12 +107,12 @@ export async function signInWithPassword(formData: FormData) {
 
   try {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
-    
+
     // Validate API URL is configured
     if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
       console.error('[SignIn] NEXT_PUBLIC_API_BASE_URL not configured, using default:', API_BASE_URL);
     }
-    
+
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: {
@@ -151,7 +151,7 @@ export async function signInWithPassword(formData: FormData) {
       );
     } else {
       const data = await response.json();
-      
+
       // Validate that we received an access_token
       if (!data.access_token) {
         redirectPath = getErrorRedirect(
@@ -161,7 +161,7 @@ export async function signInWithPassword(formData: FormData) {
         );
         return redirectPath;
       }
-      
+
       // Store token in cookie (HttpOnly for security)
       // Note: secure should only be true for HTTPS, not HTTP
       // In production with HTTP, we need secure: false
@@ -179,7 +179,7 @@ export async function signInWithPassword(formData: FormData) {
     // Better error handling for connection issues
     let errorMessage = 'You could not be signed in.';
     let errorTitle = 'Hmm... Something went wrong.';
-    
+
     if (error.message && error.message.includes('fetch failed')) {
       errorTitle = 'Connection Error';
       errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
@@ -191,7 +191,7 @@ export async function signInWithPassword(formData: FormData) {
     } else if (error.message) {
       errorMessage = error.message;
     }
-    
+
     redirectPath = getErrorRedirect(
       '/signin',
       errorTitle,
@@ -208,6 +208,7 @@ export async function signUp(formData: FormData) {
   const password = String(formData.get('password')).trim();
   const passwordConfirm = String(formData.get('passwordConfirm') || formData.get('password')).trim();
   const name = String(formData.get('name') || email.split('@')[0]).trim(); // Use name from form or email prefix as default
+  const invitationCode = String(formData.get('invitationCode') || '').trim(); // Invitation code
   let redirectPath: string;
 
   if (!isValidEmail(email)) {
@@ -219,14 +220,23 @@ export async function signUp(formData: FormData) {
     return redirectPath;
   }
 
+  if (!invitationCode) {
+    redirectPath = getErrorRedirect(
+      '/signup',
+      'Código de convite obrigatório.',
+      'Você precisa de um código de convite válido para criar uma conta.'
+    );
+    return redirectPath;
+  }
+
   try {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
-    
+
     // Validate API URL is configured
     if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
       console.error('[SignUp] NEXT_PUBLIC_API_BASE_URL not configured, using default:', API_BASE_URL);
     }
-    
+
     // Register user
     const registerResponse = await fetch(`${API_BASE_URL}/api/auth/register`, {
       method: 'POST',
@@ -238,6 +248,7 @@ export async function signUp(formData: FormData) {
         email,
         password,
         password_confirm: passwordConfirm,
+        invitation_code: invitationCode,
       }),
     });
 
@@ -319,13 +330,13 @@ export async function signUp(formData: FormData) {
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
-    
+
     redirectPath = '/ai-chat';
   } catch (error: any) {
     // Better error handling for connection issues
     let errorMessage = 'You could not be signed up.';
     let errorTitle = 'Hmm... Something went wrong.';
-    
+
     if (error.message && error.message.includes('fetch failed')) {
       errorTitle = 'Connection Error';
       errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
@@ -337,7 +348,7 @@ export async function signUp(formData: FormData) {
     } else if (error.message) {
       errorMessage = error.message;
     }
-    
+
     redirectPath = getErrorRedirect(
       '/signup',
       errorTitle,
