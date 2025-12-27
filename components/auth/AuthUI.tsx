@@ -85,8 +85,8 @@ export default function AuthUI(props: any) {
         props.viewProp !== 'signup' &&
         props.allowOauth && (
           <>
-            <OauthSignIn />
-            <Separator />
+            {/* <OauthSignIn />
+            <Separator /> */}
           </>
         )}
       {props.viewProp === 'password_signin' && (
