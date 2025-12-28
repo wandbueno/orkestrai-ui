@@ -347,6 +347,12 @@ jobs:
                 exit 1
             fi
 
+            # Cleanup old resources to avoid conflicts
+            echo "Cleaning up old resources..."
+            docker stop orkestrai-ui || true
+            docker rm orkestrai-ui || true
+            docker network rm orkestrai-network || true
+
             # Setup SSL (idempotent)
             ./scripts/setup_letsencrypt.sh
 
