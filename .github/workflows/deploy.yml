@@ -227,6 +227,9 @@ jobs:
             # Create setup_letsencrypt.sh
             cat > scripts/setup_letsencrypt.sh << 'EOF'
             #!/bin/bash
+            
+            # Exit immediately if a command exits with a non-zero status
+            set -e
 
             # Detect docker compose command
             if docker compose version >/dev/null 2>&1; then
