@@ -5,7 +5,10 @@ export type OpenAIModel =
   | 'gpt-3.5-turbo'
   | 'gpt-4'
   | 'gpt-4-1106-preview'
-  | 'gpt-4o';
+  | 'gpt-4o'
+  | 'gpt-5'
+  | 'gpt-5.1'
+  | 'gpt-5.2';
 
 export interface TranslateBody {
   // inputLanguage: string;
@@ -74,7 +77,7 @@ export interface Price {
   products?: Product;
 }
 
-export interface PriceWithProduct extends Price {}
+export interface PriceWithProduct extends Price { }
 
 export interface Subscription {
   id: string /* primary key */;
@@ -122,19 +125,19 @@ export interface PremiumEssayBody {
   words: string;
   topic: string;
   essayType:
-    | ''
-    | 'Argumentative'
-    | 'Classic'
-    | 'Persuasive'
-    | 'Memoir'
-    | 'Critique'
-    | 'Compare/Contrast'
-    | 'Narrative'
-    | 'Descriptive'
-    | 'Expository'
-    | 'Cause and Effect'
-    | 'Reflective'
-    | 'Informative';
+  | ''
+  | 'Argumentative'
+  | 'Classic'
+  | 'Persuasive'
+  | 'Memoir'
+  | 'Critique'
+  | 'Compare/Contrast'
+  | 'Narrative'
+  | 'Descriptive'
+  | 'Expository'
+  | 'Cause and Effect'
+  | 'Reflective'
+  | 'Informative';
   tone: string;
   citation: string;
   level: string;
