@@ -118,7 +118,7 @@ jobs:
                 entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
 
               ui:
-                image: ghcr.io/eliasantiago/orkestrai-ui:latest
+                image: ghcr.io/eliassantiago/orkestrai-ui:latest
                 container_name: orkestrai-ui
                 pull_policy: if_not_present
                 restart: unless-stopped
