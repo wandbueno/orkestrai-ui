@@ -52,7 +52,7 @@ export async function requestPasswordUpdate(formData: FormData) {
   }
 
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
     const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
       method: 'POST',
       headers: {
@@ -106,7 +106,7 @@ export async function signInWithPassword(formData: FormData) {
   }
 
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
 
     // Validate API URL is configured
     if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
@@ -184,7 +184,7 @@ export async function signInWithPassword(formData: FormData) {
       errorTitle = 'Connection Error';
       errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
       console.error('[SignIn] Connection error:', {
-        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001',
+        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br',
         error: error.message,
         cause: error.cause
       });
@@ -230,7 +230,7 @@ export async function signUp(formData: FormData) {
   }
 
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
 
     // Validate API URL is configured
     if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
@@ -341,7 +341,7 @@ export async function signUp(formData: FormData) {
       errorTitle = 'Connection Error';
       errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
       console.error('[SignUp] Connection error:', {
-        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001',
+        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br',
         error: error.message,
         cause: error.cause
       });
@@ -379,7 +379,7 @@ export async function updatePassword(formData: FormData) {
   // For password reset, we need token and email
   if (token && email) {
     try {
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
       const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
         method: 'POST',
         headers: {

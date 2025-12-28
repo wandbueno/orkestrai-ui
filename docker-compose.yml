@@ -7,7 +7,7 @@ services:
         # Essas variáveis serão passadas durante o build
         # Elas são necessárias porque NEXT_PUBLIC_* são embutidas no código no momento do build
         # O Docker Compose lê automaticamente o arquivo .env na mesma pasta
-        - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8001}
+        - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-https://orkestrai.com.br}
         - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-}
     image: orkestrai-ui:latest
     container_name: orkestrai-ui
