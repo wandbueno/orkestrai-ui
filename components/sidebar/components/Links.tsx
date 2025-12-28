@@ -1019,7 +1019,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                 {route.icon}
               </div>
             </TooltipTrigger>
-            <TooltipContent side="right">
+            <TooltipContent side="right" className="bg-zinc-950 text-white dark:bg-zinc-800 dark:text-zinc-400 border-zinc-950 dark:border-zinc-800">
               <p>{route.name}</p>
             </TooltipContent>
           </Tooltip>
@@ -1089,8 +1089,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
                             key={session.id}
                             onClick={(e) => !isEditing && handleSessionClick(session.id, e)}
                             className={`group relative cursor-pointer rounded-lg py-1.5 pl-2 ${isEditing ? 'pr-2' : 'pr-4'} text-xs mb-0.5 ml-2 flex items-center ${isEditing ? '' : 'justify-between'} ${isActive
-                                ? 'bg-zinc-100 dark:bg-zinc-800 font-medium'
-                                : ''
+                              ? 'bg-zinc-100 dark:bg-zinc-800 font-medium'
+                              : ''
                               }`}
                           >
                             {isEditing ? (
@@ -1136,8 +1136,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
                             ) : (
                               <>
                                 <div className={`truncate font-medium flex-1 ${isActive
-                                    ? 'text-zinc-950 dark:text-white'
-                                    : 'text-zinc-600 dark:text-zinc-400'
+                                  ? 'text-zinc-950 dark:text-white'
+                                  : 'text-zinc-600 dark:text-zinc-400'
                                   }`}>
                                   {session.title}
                                 </div>
@@ -1278,7 +1278,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                   <TooltipTrigger asChild>
                     {linkContent}
                   </TooltipTrigger>
-                  <TooltipContent side="right">
+                  <TooltipContent side="right" className="bg-zinc-950 text-white dark:bg-zinc-800 dark:text-zinc-400 border-zinc-950 dark:border-zinc-800">
                     <p>{route.name}</p>
                   </TooltipContent>
                 </Tooltip>
