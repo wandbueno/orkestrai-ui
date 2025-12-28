@@ -371,5 +371,5 @@ jobs:
           debug: true
           use_insecure_cipher: false
           script: |
-            sleep 6
-            curl -f http://localhost:3000 || exit 1
+            sleep 15
+            curl -k -f https://localhost/ || exit 1
