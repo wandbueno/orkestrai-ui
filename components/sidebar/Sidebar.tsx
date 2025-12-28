@@ -314,13 +314,7 @@ function Sidebar(props: SidebarProps) {
                         <HiOutlineRocketLaunch className="h-4 w-4 mr-2" />
                         <span>Upgrade do Plano</span>
                       </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => router.push('/settings?tab=data')}
-                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
-                      >
-                        <HiOutlineShieldCheck className="h-4 w-4 mr-2" />
-                        <span>Controle de dados</span>
-                      </DropdownMenuItem>
+
                       <DropdownMenuItem
                         onClick={() => router.push('/settings?tab=tokens')}
                         className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
