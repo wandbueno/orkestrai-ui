@@ -6,10 +6,10 @@ import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { 
-  HiOutlineUser, 
-  HiOutlinePaintBrush, 
-  HiOutlineCreditCard, 
+import {
+  HiOutlineUser,
+  HiOutlinePaintBrush,
+  HiOutlineCreditCard,
   HiOutlineShieldCheck,
   HiOutlineSun,
   HiOutlineMoon,
@@ -36,7 +36,7 @@ interface SettingsContentProps {
   userDetails: any;
 }
 
-type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'data';
+type TabType = 'account' | 'appearance' | 'payment' | 'tokens';
 
 const menuItems = [
   {
@@ -59,11 +59,7 @@ const menuItems = [
     label: 'Uso de Tokens',
     icon: HiOutlineChartBar,
   },
-  {
-    id: 'data' as TabType,
-    label: 'Controle de dados',
-    icon: HiOutlineShieldCheck,
-  },
+
 ];
 
 export default function SettingsContent({ userDetails: initialUserDetails }: SettingsContentProps) {
@@ -72,7 +68,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<TabType>('account');
   const [userDetails, setUserDetails] = useState(initialUserDetails);
-  
+
   // Form states
   const [fullName, setFullName] = useState(initialUserDetails?.name || '');
   const [occupation, setOccupation] = useState(initialUserDetails?.occupation || '');
@@ -81,19 +77,19 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Password change states
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  
+
   // Token usage states
   const [tokenStats, setTokenStats] = useState<any>(null);
   const [tokenHistory, setTokenHistory] = useState<any[]>([]);
   const [loadingTokens, setLoadingTokens] = useState(false);
-  
+
   // Subscription states
   const [subscription, setSubscription] = useState<any>(null);
   const [loadingSubscription, setLoadingSubscription] = useState(false);
@@ -101,7 +97,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
-    if (tab && ['account', 'appearance', 'payment', 'tokens', 'data'].includes(tab)) {
+    if (tab && ['account', 'appearance', 'payment', 'tokens'].includes(tab)) {
       setActiveTab(tab as TabType);
     }
     // Allow deep-link opening the upgrade modal via ?upgrade=1
@@ -197,7 +193,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
       }
 
       const data = await response.json();
-      
+
       // Update local state with new avatar URL
       const updatedUserDetails = {
         ...userDetails,
@@ -219,7 +215,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   const handleThemeChange = async (newTheme: string) => {
     setTheme(newTheme);
-    
+
     // Save theme preference to backend
     try {
       const tokenResponse = await fetch('/api/auth/token');
@@ -244,7 +240,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
       return url;
     }
     // If it's a relative path, construct full URL using API base URL
-    const apiBaseUrl = typeof window !== 'undefined' 
+    const apiBaseUrl = typeof window !== 'undefined'
       ? (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001')
       : 'http://localhost:8001';
     // Ensure the URL starts with / if it doesn't already
@@ -254,7 +250,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   // Recalculate avatar URL when userDetails changes
   const avatarUrl = getAvatarUrl(userDetails?.avatar_url);
-  
+
   useEffect(() => {
     // This ensures avatarUrl is recalculated when userDetails changes
   }, [userDetails?.avatar_url]);
@@ -359,11 +355,11 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
               <HiBars3 className="h-5 w-5" />
             </Button>
           </div>
-          
+
           {/* Mobile Tabs - Horizontal Scroll */}
-          <div 
+          <div
             className="mt-4 overflow-x-auto"
-            style={{ 
+            style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
               WebkitOverflowScrolling: 'touch'
@@ -461,7 +457,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
         {/* Mobile Sidebar Overlay */}
         {sidebarOpen && (
           <>
-            <div 
+            <div
               className="fixed inset-0 bg-black/50 z-40 lg:hidden"
               onClick={() => setSidebarOpen(false)}
             />
@@ -557,8 +553,8 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         onChange={handleAvatarUpload}
                         className="hidden"
                       />
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         size="sm"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploadingAvatar}
@@ -686,7 +682,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         Digite sua senha atual e a nova senha para alterar
                       </DialogDescription>
                     </DialogHeader>
-                    
+
                     <div className="space-y-4 mt-4">
                       <div className="space-y-2">
                         <Label htmlFor="modal-currentPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
@@ -778,7 +774,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               }
 
                               await apiClient.changePassword(currentPassword, newPassword, confirmPassword);
-                              
+
                               toast.success('Senha alterada com sucesso!');
                               setShowPasswordModal(false);
                               setCurrentPassword('');
@@ -878,11 +874,11 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                             Plano Atual: {subscription.plan?.name?.toUpperCase() || 'Free'}
                           </h3>
                           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                            {subscription.subscription_status === 'active' 
-                              ? 'Assinatura ativa' 
+                            {subscription.subscription_status === 'active'
+                              ? 'Assinatura ativa'
                               : subscription.subscription_status === 'canceled'
-                              ? 'Assinatura cancelada (acesso até o fim do período)'
-                              : subscription.subscription_status || 'Status desconhecido'}
+                                ? 'Assinatura cancelada (acesso até o fim do período)'
+                                : subscription.subscription_status || 'Status desconhecido'}
                           </p>
                         </div>
                       </div>
@@ -1014,7 +1010,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               {tokenStats?.plan?.name || 'Free'}
                             </p>
                           </div>
-                          <Button 
+                          <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleTabChange('payment')}
@@ -1032,10 +1028,10 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               {getTokenValue(tokenStats?.tokens?.used).toLocaleString()} / {getTokenValue(tokenStats?.tokens?.limit).toLocaleString()} tokens
                             </span>
                           </div>
-                          
+
                           {/* Progress Bar */}
                           <div className="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-2.5 overflow-hidden">
-                            <div 
+                            <div
                               className={`h-full transition-all duration-300 ${getProgressColor()}`}
                               style={{ width: `${Math.min(getUsagePercentage(), 100)}%` }}
                             />
@@ -1066,7 +1062,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                       <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-4">
                         Histórico de Uso
                       </h3>
-                      
+
                       {tokenHistory && tokenHistory.length > 0 ? (
                         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                           <div className="overflow-x-auto">
@@ -1123,7 +1119,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                       <p className="text-sm text-zinc-600 dark:text-zinc-400">
                         Erro ao carregar informações de uso
                       </p>
-                      <Button 
+                      <Button
                         variant="outline"
                         size="sm"
                         onClick={fetchTokenUsage}
@@ -1137,18 +1133,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
               </div>
             )}
 
-            {activeTab === 'data' && (
-              <div className="space-y-6">
-                <div>
-                  <h1 className="text-2xl font-bold text-zinc-950 dark:text-white mb-2">
-                    Controle de dados
-                  </h1>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    Gerencie como seus dados são usados e armazenados
-                  </p>
-                </div>
-              </div>
-            )}
+
           </div>
         </div>
       </div>
