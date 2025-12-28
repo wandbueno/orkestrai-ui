@@ -50,7 +50,7 @@ const plans = [
 
 export default function LandingPricing() {
     return (
-        <section id="pricing" className="py-24 relative overflow-hidden">
+        <section id="pricing" className="py-24 relative overflow-hidden w-full">
             <div className="container mx-auto px-4">
                 <div className="text-center max-w-3xl mx-auto mb-16">
                     <h2 className="text-3xl md:text-4xl font-bold mb-4">
@@ -67,7 +67,7 @@ export default function LandingPricing() {
                             key={index}
                             className={`relative rounded-2xl p-8 border ${plan.popular
                                     ? 'border-primary bg-primary/5 shadow-2xl scale-105 z-10'
-                                    : 'border-border bg-background/50 hover:border-primary/30'
+                                    : 'border-zinc-800 bg-zinc-900/20 hover:border-zinc-700'
                                 } transition-all duration-300 flex flex-col`}
                         >
                             {plan.popular && (
@@ -98,7 +98,7 @@ export default function LandingPricing() {
 
                             <Button
                                 variant={plan.popular ? 'default' : 'outline'}
-                                className="w-full"
+                                className={`w-full ${!plan.popular && 'bg-transparent border-zinc-700 hover:bg-zinc-800'}`}
                             >
                                 {plan.cta}
                             </Button>

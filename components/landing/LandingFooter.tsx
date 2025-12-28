@@ -5,7 +5,7 @@ import { FaTwitter, FaGithub, FaDiscord } from 'react-icons/fa';
 
 export default function LandingFooter() {
     return (
-        <footer className="bg-secondary/20 border-t border-border pt-16 pb-8">
+        <footer className="bg-zinc-950 border-t border-zinc-900 pt-16 pb-8 w-full">
             <div className="container mx-auto px-4">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
                     <div className="col-span-1 md:col-span-2">
@@ -73,7 +73,7 @@ export default function LandingFooter() {
                     </div>
                 </div>
 
-                <div className="border-t border-border pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="border-t border-zinc-900 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
                     <p className="text-sm text-muted-foreground">
                         © {new Date().getFullYear()} Orkestrai. All rights reserved.
                     </p>

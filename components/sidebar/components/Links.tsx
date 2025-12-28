@@ -66,7 +66,7 @@ const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
           <MoreHorizontal className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent 
+      <DropdownMenuContent
         align="end"
         sideOffset={4}
         alignOffset={0}
@@ -117,20 +117,20 @@ const SESSIONS_CACHE_TIMESTAMP_KEY = 'orkestrai_sessions_cache_timestamp';
 const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes cache expiry
 
 // Helper functions for cache management
-const getCachedSessions = (): Array<{ 
-  id: string; 
-  title: string; 
+const getCachedSessions = (): Array<{
+  id: string;
+  title: string;
   lastActivity?: string | null;
   dateLabel?: string;
 }> | null => {
   if (typeof window === 'undefined') return null;
-  
+
   try {
     const cached = localStorage.getItem(SESSIONS_CACHE_KEY);
     const timestamp = localStorage.getItem(SESSIONS_CACHE_TIMESTAMP_KEY);
-    
+
     if (!cached || !timestamp) return null;
-    
+
     const cacheAge = Date.now() - parseInt(timestamp, 10);
     if (cacheAge > CACHE_EXPIRY_MS) {
       // Cache expired, clear it
@@ -138,21 +138,21 @@ const getCachedSessions = (): Array<{
       localStorage.removeItem(SESSIONS_CACHE_TIMESTAMP_KEY);
       return null;
     }
-    
+
     return JSON.parse(cached);
   } catch (e) {
     return null;
   }
 };
 
-const setCachedSessions = (sessions: Array<{ 
-  id: string; 
-  title: string; 
+const setCachedSessions = (sessions: Array<{
+  id: string;
+  title: string;
   lastActivity?: string | null;
   dateLabel?: string;
 }>): void => {
   if (typeof window === 'undefined') return;
-  
+
   try {
     localStorage.setItem(SESSIONS_CACHE_KEY, JSON.stringify(sessions));
     localStorage.setItem(SESSIONS_CACHE_TIMESTAMP_KEY, Date.now().toString());
@@ -188,12 +188,12 @@ export function SidebarLinks(props: SidebarLinksProps) {
       if (isSessionsMenu) {
         return false;
       }
-      
+
       // For "Novo Chat", only highlight if we're on /ai-chat without session param
       if (routeName === '/ai-chat' && !isSessionsMenu) {
         return pathname === '/ai-chat' && !currentSessionId;
       }
-      
+
       // For other routes, check exact match
       return pathname === routeName;
     },
@@ -211,9 +211,9 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const router = useRouter();
     // Start closed - will open if there's a session in URL or if sessions are loaded
     const [isOpen, setIsOpen] = useState(false);
-    const [sessions, setSessions] = useState<Array<{ 
-      id: string; 
-      title: string; 
+    const [sessions, setSessions] = useState<Array<{
+      id: string;
+      title: string;
       lastActivity?: string | null;
       dateLabel?: string;
     }>>([]);
@@ -224,7 +224,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const [currentOffset, setCurrentOffset] = useState(0);
     // Reduce limit on mobile devices to save space
     const [isMobile, setIsMobile] = useState(false);
-    
+
     useEffect(() => {
       const checkMobile = () => {
         setIsMobile(window.innerWidth < 768);
@@ -233,11 +233,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
       window.addEventListener('resize', checkMobile);
       return () => window.removeEventListener('resize', checkMobile);
     }, []);
-    
+
     const limit = isMobile ? 5 : 12;
     const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
     const [editingTitle, setEditingTitle] = useState<string>('');
-    
+
     // Use global refs to track loading state that persists across component recreations
     const isLoadingRef = globalIsLoadingRef;
     const lastLoadTimeRef = globalLastLoadTimeRef;
@@ -265,18 +265,18 @@ export function SidebarLinks(props: SidebarLinksProps) {
     // Helper function to get date label
     const getDateLabel = (dateString: string | null | undefined): string => {
       if (!dateString) return '';
-      
+
       try {
         const date = new Date(dateString);
         const today = new Date();
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
-        
+
         // Reset time to compare only dates
         const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
         const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         const yesterdayOnly = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate());
-        
+
         if (dateOnly.getTime() === todayOnly.getTime()) {
           return 'Hoje';
         } else if (dateOnly.getTime() === yesterdayOnly.getTime()) {
@@ -299,7 +299,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
       if (isLoadingRef.current) {
         return;
       }
-      
+
       // If reset and we have cached sessions, load from cache first (instant display)
       if (reset && useCache) {
         const cachedSessions = getCachedSessions();
@@ -309,17 +309,17 @@ export function SidebarLinks(props: SidebarLinksProps) {
           // Continue to load fresh data in background
         }
       }
-      
+
       // Prevent loading if we just loaded recently (cooldown) - but allow initial load
       const timeSinceLastLoad = Date.now() - lastLoadTimeRef.current;
       if (timeSinceLastLoad < LOAD_COOLDOWN && !reset && hasInitialLoadAttemptedRef.current) {
         return;
       }
-      
+
       if (!getToken() || (loading && !reset) || (loadingMore && !reset)) {
         return;
       }
-      
+
       // Prevent duplicate initial loads using global ref
       // But allow if we're loading from cache (useCache = false means force refresh)
       if (reset && hasLoaded && !loading && hasInitialLoadAttemptedRef.current && useCache) {
@@ -370,7 +370,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
           }
           // Capitalize first letter
           const title = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
-          
+
           // CRITICAL: Use session_id (UUID) instead of id (numeric database ID)
           // The session_id is the UUID used in URLs and should be used throughout the frontend
           return {
@@ -414,8 +414,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
         // If we got fewer sessions than requested, there are no more
         setHasMore(rankedSessions.length >= limit);
         setCurrentOffset(offset + rankedSessions.length);
-          } catch (error: any) {
-          if (reset) {
+      } catch (error: any) {
+        if (reset) {
           setSessions([]);
           setHasLoaded(true);
         }
@@ -435,11 +435,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
     // Track previous isOpen to prevent unnecessary re-renders
     const prevIsOpenRef = useRef(isOpen);
-    
+
     // Use global refs to persist across component recreations
     const hasMountedRef = globalHasMountedRef;
     const hasInitialLoadAttemptedRef = globalHasInitialLoadAttemptedRef;
-    
+
     // Load sessions on initial mount - only once (using global refs)
     useEffect(() => {
       // Try to load from cache first
@@ -448,14 +448,14 @@ export function SidebarLinks(props: SidebarLinksProps) {
         setSessions(cachedSessions);
         setHasLoaded(true);
       }
-      
+
       // Only run once globally (across all component recreations)
       if (hasMountedRef.current || hasInitialLoadAttemptedRef.current) {
         return;
       }
       hasMountedRef.current = true;
       hasInitialLoadAttemptedRef.current = true;
-      
+
       // Load sessions if user has token (always load on mount if logged in)
       // Menu is open by default (isOpen = true), so we should load
       if (getToken() && !hasLoaded && !loading && !isLoadingRef.current) {
@@ -469,7 +469,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // Only run once on mount
-    
+
     // Check for token availability periodically to handle login after component mount
     // This ensures sessions load when user logs in even if component was already mounted
     useEffect(() => {
@@ -487,7 +487,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
               // Handle network errors (common on Safari)
               return null;
             });
-            
+
             if (response && response.ok) {
               try {
                 const text = await response.text();
@@ -506,7 +506,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             // Ignore errors, just continue with check
           }
         }
-        
+
         // If token is available, we haven't loaded, and not currently loading
         if (token && !hasLoaded && !loading && !isLoadingRef.current) {
           const timeSinceLastLoad = Date.now() - lastLoadTimeRef.current;
@@ -519,10 +519,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
           }
         }
       };
-      
+
       // Check immediately
       checkTokenAndLoad();
-      
+
       // Also check periodically (every 500ms) to catch login events
       // Stop checking once we've loaded sessions
       const interval = setInterval(() => {
@@ -532,12 +532,12 @@ export function SidebarLinks(props: SidebarLinksProps) {
           clearInterval(interval);
         }
       }, 500);
-      
+
       return () => clearInterval(interval);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hasLoaded, loading]); // Re-run when hasLoaded or loading changes
-    
-    
+
+
     // Load sessions when menu opens (if not already loaded)
     // But only if initial load was already attempted (menu was closed and reopened)
     useEffect(() => {
@@ -546,7 +546,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
         return;
       }
       prevIsOpenRef.current = isOpen;
-      
+
       // Only load if:
       // 1. Menu is open
       // 2. Hasn't loaded yet
@@ -587,7 +587,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
           lastActivity: new Date().toISOString(),
           dateLabel: 'Agora'
         };
-        
+
         // Update state
         setSessions(prev => {
           // Check again to avoid duplicates
@@ -596,7 +596,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
           }
           return [tempSession, ...prev];
         });
-        
+
         // Also add to cache immediately
         const currentCached = getCachedSessions() || [];
         if (!currentCached.some(s => s.id === sessionId)) {
@@ -608,11 +608,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
       try {
         // Wait a moment for backend to save (increased delay for agent sessions)
         await new Promise(resolve => setTimeout(resolve, 2000));
-        
+
         // Try to get session info with title - retry up to 3 times
         let sessionInfo: any = null;
         let title: string | null = null;
-        
+
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
             sessionInfo = await apiClient.get<{
@@ -623,12 +623,12 @@ export function SidebarLinks(props: SidebarLinksProps) {
             }>(`/api/conversations/sessions/${sessionId}/info`);
 
             title = sessionInfo.title;
-            
+
             // If we have a valid title, break
             if (title && title.trim() !== '' && title !== 'Nova conversa') {
               break;
             }
-            
+
             // If no title yet, wait a bit more and try again
             if (attempt < 2) {
               await new Promise(resolve => setTimeout(resolve, 1000));
@@ -640,7 +640,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             }
           }
         }
-        
+
         // If still no title, get from first message
         if (!title || title.trim() === '' || title === 'Nova conversa') {
           try {
@@ -677,17 +677,17 @@ export function SidebarLinks(props: SidebarLinksProps) {
         setSessions(prev => {
           const existingIndex = prev.findIndex(s => s.id === sessionId);
           let updated: typeof prev;
-          
+
           if (existingIndex >= 0) {
             // Update existing session
-            updated = prev.map(s => 
+            updated = prev.map(s =>
               s.id === sessionId ? updatedSession : s
             );
           } else {
             // Add new session at the beginning
             updated = [updatedSession, ...prev];
           }
-          
+
           // Sort by lastActivity (most recent first)
           return updated.sort((a, b) => {
             if (!a.lastActivity && !b.lastActivity) return 0;
@@ -696,22 +696,22 @@ export function SidebarLinks(props: SidebarLinksProps) {
             return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
           });
         });
-        
+
         // Update cache - ensure session is added/updated in cache
         const currentCached = getCachedSessions() || [];
         const cachedIndex = currentCached.findIndex(s => s.id === sessionId);
-        
+
         let updatedCache: typeof currentCached;
         if (cachedIndex >= 0) {
           // Update existing session in cache
-          updatedCache = currentCached.map(s => 
+          updatedCache = currentCached.map(s =>
             s.id === sessionId ? updatedSession : s
           );
         } else {
           // Add new session to cache
           updatedCache = [updatedSession, ...currentCached];
         }
-        
+
         // Sort cache by lastActivity
         updatedCache.sort((a, b) => {
           if (!a.lastActivity && !b.lastActivity) return 0;
@@ -719,7 +719,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
           if (!b.lastActivity) return -1;
           return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
         });
-        
+
         setCachedSessions(updatedCache);
       } catch (error) {
         // If error, update to fallback title
@@ -729,15 +729,15 @@ export function SidebarLinks(props: SidebarLinksProps) {
           lastActivity: new Date().toISOString(),
           dateLabel: getDateLabel(new Date().toISOString())
         };
-        
+
         setSessions(prev => {
           const existingIndex = prev.findIndex(s => s.id === sessionId);
           let updated: typeof prev;
-          
+
           if (existingIndex >= 0) {
             // Update existing session with fallback title
-            updated = prev.map(s => 
-              s.id === sessionId 
+            updated = prev.map(s =>
+              s.id === sessionId
                 ? { ...s, title: 'Nova conversa' }
                 : s
             );
@@ -745,7 +745,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             // Add new session with fallback title
             updated = [fallbackSession, ...prev];
           }
-          
+
           // Sort by lastActivity
           updated.sort((a, b) => {
             if (!a.lastActivity && !b.lastActivity) return 0;
@@ -753,32 +753,32 @@ export function SidebarLinks(props: SidebarLinksProps) {
             if (!b.lastActivity) return -1;
             return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
           });
-          
+
           return updated;
         });
-        
+
         // Update cache with fallback session
         const currentCached = getCachedSessions() || [];
         const cachedIndex = currentCached.findIndex(s => s.id === sessionId);
-        
+
         let updatedCache: typeof currentCached;
         if (cachedIndex >= 0) {
-          updatedCache = currentCached.map(s => 
+          updatedCache = currentCached.map(s =>
             s.id === sessionId ? fallbackSession : s
           );
         } else {
           updatedCache = [fallbackSession, ...currentCached];
         }
-        
+
         updatedCache.sort((a, b) => {
           if (!a.lastActivity && !b.lastActivity) return 0;
           if (!a.lastActivity) return 1;
           if (!b.lastActivity) return -1;
           return new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
         });
-        
+
         setCachedSessions(updatedCache);
-        
+
         if (!hasLoaded) {
           setHasLoaded(true);
         }
@@ -790,7 +790,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
       const handleNewSession = (event: Event) => {
         const customEvent = event as CustomEvent<{ sessionId: string }>;
         const sessionId = customEvent.detail?.sessionId;
-        
+
         if (!sessionId) return;
 
         // Open menu if not already open
@@ -829,11 +829,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
     // Handle session click - redirect to agent page if it's an agent session
     const handleSessionClick = async (sessionId: string, e?: React.MouseEvent) => {
       // Don't navigate if clicking on the dropdown button or its menu
-      if (e && (e.target as HTMLElement).closest('[data-dropdown-trigger]') || 
-          (e.target as HTMLElement).closest('[role="menu"]')) {
+      if (e && (e.target as HTMLElement).closest('[data-dropdown-trigger]') ||
+        (e.target as HTMLElement).closest('[role="menu"]')) {
         return;
       }
-      
+
       try {
         // First, fetch session info to check if it has an agent_id
         const sessionInfo = await apiClient.get<{
@@ -842,7 +842,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
           last_activity?: string | null;
           agent_id?: string | null;  // UUID
         }>(`/api/conversations/sessions/${sessionId}/info`);
-        
+
         if (sessionInfo && sessionInfo.agent_id) {
           // If session has an agent, redirect to agent page with session param
           router.push(`/agents/${sessionInfo.agent_id}?session=${sessionId}`);
@@ -860,12 +860,12 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const handleDeleteSession = async (sessionId: string) => {
       try {
         await apiClient.delete(`/api/conversations/sessions/${sessionId}`);
-        
+
         // Remove from local state
         setSessions(prev => {
           return prev.filter(s => s.id !== sessionId);
         });
-        
+
         // Update cache - remove deleted session
         const currentCached = getCachedSessions() || [];
         const filteredCache = currentCached.filter(s => s.id !== sessionId);
@@ -893,7 +893,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
         }
         return;
       }
-      
+
       try {
         // Try /api/sessions/{session_id} first (consistent with /api/sessions/rank)
         // Fallback to /api/conversations/sessions/{session_id} if needed
@@ -911,8 +911,8 @@ export function SidebarLinks(props: SidebarLinksProps) {
         const trimmedTitle = newTitle.trim();
         const displayTitle = trimmedTitle.length > 40 ? trimmedTitle.substring(0, 40) + '...' : trimmedTitle;
         setSessions(prev => {
-          const updated = prev.map(s => 
-            s.id === sessionId 
+          const updated = prev.map(s =>
+            s.id === sessionId
               ? { ...s, title: displayTitle }
               : s
           );
@@ -1005,7 +1005,26 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
     // Hide Chats menu completely when sidebar is collapsed
     if (isCollapsed) {
-      return null;
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div
+                onClick={() => router.push('/ai-chat')}
+                className={cn(
+                  "flex items-center justify-center mx-auto w-10 h-10 rounded-xl transition-all duration-300 cursor-pointer",
+                  "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                )}
+              >
+                {route.icon}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p>{route.name}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
     }
 
     return (
@@ -1013,7 +1032,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
         {menuContent}
         {isOpen && (
           <div className="ml-6 border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
-            <div 
+            <div
               className="flex-1 max-h-[400px] overflow-y-auto pr-2 sessions-scrollbar"
             >
               {loading ? (
@@ -1064,16 +1083,15 @@ export function SidebarLinks(props: SidebarLinksProps) {
                       {labelSessions.map((session) => {
                         const isActive = currentSessionId === session.id;
                         const isEditing = editingSessionId === session.id;
-                        
+
                         return (
                           <div
                             key={session.id}
                             onClick={(e) => !isEditing && handleSessionClick(session.id, e)}
-                            className={`group relative cursor-pointer rounded-lg py-1.5 pl-2 ${isEditing ? 'pr-2' : 'pr-4'} text-xs mb-0.5 ml-2 flex items-center ${isEditing ? '' : 'justify-between'} ${
-                              isActive
+                            className={`group relative cursor-pointer rounded-lg py-1.5 pl-2 ${isEditing ? 'pr-2' : 'pr-4'} text-xs mb-0.5 ml-2 flex items-center ${isEditing ? '' : 'justify-between'} ${isActive
                                 ? 'bg-zinc-100 dark:bg-zinc-800 font-medium'
                                 : ''
-                            }`}
+                              }`}
                           >
                             {isEditing ? (
                               <div className="flex items-center gap-1.5 flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
@@ -1085,9 +1103,9 @@ export function SidebarLinks(props: SidebarLinksProps) {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
                                       handleRenameSession(session.id, editingTitle);
-                                  } else if (e.key === 'Escape') {
-                                    cancelEditing(session.id);
-                                  }
+                                    } else if (e.key === 'Escape') {
+                                      cancelEditing(session.id);
+                                    }
                                   }}
                                   autoFocus
                                   className="flex-1 min-w-0 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 rounded px-2 py-1 text-xs font-medium text-zinc-950 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
@@ -1117,11 +1135,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
                               </div>
                             ) : (
                               <>
-                                <div className={`truncate font-medium flex-1 ${
-                                  isActive
+                                <div className={`truncate font-medium flex-1 ${isActive
                                     ? 'text-zinc-950 dark:text-white'
                                     : 'text-zinc-600 dark:text-zinc-400'
-                                }`}>
+                                  }`}>
                                   {session.title}
                                 </div>
                                 <SessionActionsMenu
@@ -1168,7 +1185,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             key={key}
             className={cn(
               "flex items-center rounded-lg font-medium transition-all duration-300 cursor-not-allowed",
-              isCollapsed ? "justify-center px-2 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-800" : "w-full pl-2 py-3"
+              isCollapsed ? "justify-center mx-auto w-10 h-10 hover:bg-zinc-100 dark:hover:bg-zinc-800" : "w-full pl-2 py-3"
             )}
           >
             <div className={cn(
@@ -1178,7 +1195,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
               <div
                 className={cn(
                   "flex items-center justify-center",
-                  isCollapsed ? "w-10 h-10" : "mr-3 flex-shrink-0",
+                  isCollapsed ? "w-6 h-6" : "mr-3 flex-shrink-0",
                   "text-zinc-400 dark:text-zinc-500"
                 )}
               >
@@ -1201,8 +1218,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
         const linkContent = (
           <div
             className={cn(
-              "flex items-center rounded-lg transition-all duration-300",
-              isCollapsed ? "justify-center pt-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" : "w-full px-4 py-3",
+              "flex items-center rounded-xl transition-all duration-300",
+              isCollapsed
+                ? "justify-center mx-auto w-10 h-10 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                : "w-full px-4 py-3",
               // Only show background when expanded and active
               !isCollapsed && activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
                 ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white'
@@ -1221,10 +1240,12 @@ export function SidebarLinks(props: SidebarLinksProps) {
                 <div
                   className={cn(
                     "flex items-center justify-center",
-                    isCollapsed ? "w-10 h-10" : "mr-3 flex-shrink-0",
-                    // When collapsed, no color change for active state
-                    isCollapsed 
-                      ? 'text-zinc-600 dark:text-zinc-400'
+                    isCollapsed ? "w-6 h-6" : "mr-3 flex-shrink-0",
+                    // When collapsed, check active state for color
+                    isCollapsed
+                      ? activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
+                        ? 'text-zinc-950 dark:text-white'
+                        : 'text-zinc-600 dark:text-zinc-400'
                       : activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
                         ? 'font-semibold text-white dark:text-white'
                         : 'text-zinc-600 dark:text-zinc-400'
@@ -1270,10 +1291,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
       }
     });
   }, [activeRoute, currentSessionId, pathname]); // Memoize createLinks
-  
+
   // Memoize the links result to prevent recreation on every render
   const links = useMemo(() => createLinks(routes), [createLinks, routes]);
-  
+
   //  BRAND
   return <>{links}</>;
 }

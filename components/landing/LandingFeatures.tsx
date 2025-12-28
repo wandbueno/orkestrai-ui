@@ -57,7 +57,7 @@ const features = [
 
 export default function LandingFeatures() {
     return (
-        <section id="features" className="py-24 bg-secondary/30 relative">
+        <section id="features" className="py-24 bg-zinc-950/50 relative w-full border-t border-zinc-900">
             <div className="container mx-auto px-4">
                 <div className="text-center max-w-3xl mx-auto mb-16">
                     <h2 className="text-3xl md:text-4xl font-bold mb-4">
@@ -77,7 +77,7 @@ export default function LandingFeatures() {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
                             transition={{ duration: 0.5, delay: index * 0.1 }}
-                            className="bg-background border border-border/50 rounded-2xl p-8 hover:border-primary/50 transition-colors group"
+                            className="bg-zinc-900/20 border border-zinc-800 rounded-2xl p-8 hover:border-primary/50 hover:bg-zinc-900/40 transition-all group"
                         >
                             <div className={`w-12 h-12 rounded-xl ${feature.bg} ${feature.color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
                                 <feature.icon className="w-6 h-6" />

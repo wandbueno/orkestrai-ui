@@ -9,7 +9,7 @@ export default async function LandingPage() {
     const user = await getUser();
 
     return (
-        <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30">
+        <div className="min-h-screen bg-gradient-to-b from-zinc-950 via-black to-zinc-950 text-foreground font-sans selection:bg-primary/30">
             <LandingNavbar user={user} />
             <main>
                 <LandingHero />

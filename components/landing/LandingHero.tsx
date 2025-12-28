@@ -7,11 +7,11 @@ import { HiOutlineRocketLaunch, HiOutlinePlay } from 'react-icons/hi2';
 
 export default function LandingHero() {
     return (
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
+        <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16 w-full">
             {/* Background Elements */}
             <div className="absolute inset-0 z-0">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/20 rounded-full blur-[120px] opacity-50" />
-                <div className="absolute bottom-0 right-0 w-[800px] h-[600px] bg-purple-500/10 rounded-full blur-[100px] opacity-30" />
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 rounded-full blur-[120px] opacity-30" />
+                <div className="absolute bottom-0 right-0 w-[800px] h-[600px] bg-zinc-900/50 rounded-full blur-[100px] opacity-20" />
             </div>
 
             <div className="container mx-auto px-4 z-10 text-center">
@@ -75,10 +75,10 @@ export default function LandingHero() {
                     initial={{ opacity: 0, y: 40 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8, delay: 0.5 }}
-                    className="mt-20 relative mx-auto max-w-5xl"
+                    className="mt-20 relative mx-auto max-w-5xl px-4"
                 >
-                    <div className="rounded-xl border border-border/50 bg-background/50 backdrop-blur-xl shadow-2xl overflow-hidden p-2">
-                        <div className="rounded-lg bg-card border border-border overflow-hidden aspect-video relative">
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/50 backdrop-blur-xl shadow-2xl overflow-hidden p-2">
+                        <div className="rounded-lg bg-zinc-900/50 border border-zinc-800 overflow-hidden aspect-video relative">
                             {/* Placeholder for a real screenshot or UI representation */}
                             <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-background to-secondary/20">
                                 <div className="text-center">

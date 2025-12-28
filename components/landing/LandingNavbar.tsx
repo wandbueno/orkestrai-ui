@@ -25,8 +25,8 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
 
     return (
         <nav
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-                ? 'bg-background/80 backdrop-blur-md border-b border-border'
+            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 w-full ${scrolled
+                ? 'bg-zinc-950/80 backdrop-blur-md border-b border-zinc-800'
                 : 'bg-transparent'
                 }`}
         >
