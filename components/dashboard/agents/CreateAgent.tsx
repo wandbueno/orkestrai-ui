@@ -84,7 +84,7 @@ const AVAILABLE_TOOLS = [
 // Provider Logo Component using actual SVG files
 const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: string; className?: string }) => {
   const normalizedKey = providerKey.toLowerCase();
-  
+
   // Extract size from className (default to 24)
   const sizeMatch = className.match(/h-(\d+)/);
   const size = sizeMatch ? parseInt(sizeMatch[1]) * 4 : 24; // Tailwind: h-6 = 24px
@@ -117,12 +117,12 @@ const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: str
 function formatModelName(modelId: string): string {
   if (modelId.includes('/')) {
     const modelName = modelId.split('/')[1];
-    
+
     // Special handling for Gemini 3 Pro models
     if (modelName === 'gemini-3-pro-preview') {
       return 'Gemini 3 Pro (Preview)';
     }
-    
+
     return modelName.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
   return modelId;
@@ -228,6 +228,7 @@ export default function CreateAgent(props: Props) {
   const [models, setModels] = useState<ModelOption[]>([]);
   const [agentTypes, setAgentTypes] = useState<AgentType[]>([]);
   const [userAgents, setUserAgents] = useState<UserAgent[]>([]);
+  const [llmAgentCount, setLlmAgentCount] = useState<number>(0);
 
   // Form state
   const [agentType, setAgentType] = useState('llm');
@@ -240,13 +241,13 @@ export default function CreateAgent(props: Props) {
   const [isPublic, setIsPublic] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
-  
+
   // Workflow config
   const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>([]);
   const [selectedLoopAgent, setSelectedLoopAgent] = useState<string | null>(null);
   const [loopCondition, setLoopCondition] = useState('');
   const [maxIterations, setMaxIterations] = useState('5');
-  
+
   // Custom config
   const [customRuntime, setCustomRuntime] = useState('python');
   const [customEntryPoint, setCustomEntryPoint] = useState('process');
@@ -275,6 +276,29 @@ export default function CreateAgent(props: Props) {
     };
 
     loadAgentTypes();
+    loadAgentTypes();
+  }, []);
+
+  // Load user agents count for validation
+  useEffect(() => {
+    const loadAgentCount = async () => {
+      if (!getToken()) return;
+
+      try {
+        // Fetch all agents to count LLM types
+        // We use a high limit to ensure we get a good count, though pagination might be needed for very large sets
+        // For this validation, we just need to know if there are at least 2
+        const response = await apiClient.get<{ items: UserAgent[]; total: number }>('/api/agents?limit=100', true);
+        if (response && response.items) {
+          const count = response.items.filter(a => a.agent_type === 'llm').length;
+          setLlmAgentCount(count);
+        }
+      } catch (error) {
+        console.error('Failed to load agent count:', error);
+      }
+    };
+
+    loadAgentCount();
   }, []);
 
   // Load models
@@ -504,8 +528,8 @@ export default function CreateAgent(props: Props) {
   }
 
   return (
-    <DashboardLayout 
-      user={props.user} 
+    <DashboardLayout
+      user={props.user}
       userDetails={props.userDetails}
       title="Criar Novo Agente"
       description="Configure seu assistente de IA personalizado"
@@ -554,7 +578,7 @@ export default function CreateAgent(props: Props) {
                           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
                             Selecione o tipo de agente que melhor atende suas necessidades
                           </p>
-                          
+
                           {loadingAgentTypes ? (
                             <div className="grid grid-cols-1 gap-3 sm:gap-4">
                               {[1, 2, 3, 4, 5].map((i) => (
@@ -570,7 +594,16 @@ export default function CreateAgent(props: Props) {
                                   <motion.button
                                     key={type.id}
                                     type="button"
-                                    onClick={() => setAgentType(type.id)}
+                                    onClick={() => {
+                                      if ((type.id === 'sequential' || type.id === 'parallel') && llmAgentCount < 2) {
+                                        toast.info('Requisito de Orquestração', {
+                                          description: 'Para criar um fluxo sequencial ou paralelo, você precisa ter pelo menos 2 agentes LLM criados para serem orquestrados.',
+                                          duration: 5000,
+                                        });
+                                        return;
+                                      }
+                                      setAgentType(type.id);
+                                    }}
                                     className={cn(
                                       "relative p-4 sm:p-6 rounded-xl border-2 text-left transition-all duration-200",
                                       isSelected
@@ -613,13 +646,13 @@ export default function CreateAgent(props: Props) {
                                         </p>
                                         <div className="flex flex-wrap gap-1.5 sm:gap-2">
                                           {type.features.map((feature) => (
-                                            <Badge 
-                                              key={feature} 
-                                              variant="secondary" 
+                                            <Badge
+                                              key={feature}
+                                              variant="secondary"
                                               className={cn(
                                                 "text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5",
-                                                isSelected 
-                                                  ? "bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300" 
+                                                isSelected
+                                                  ? "bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300"
                                                   : "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
                                               )}
                                             >
@@ -716,203 +749,203 @@ export default function CreateAgent(props: Props) {
                           <>
                             {/* Model Selection */}
                             <div className="space-y-3 sm:space-y-4">
-                          <div className="flex items-center justify-between flex-wrap gap-2">
-                            <Label className="text-base sm:text-lg font-semibold text-zinc-900 dark:text-white">Modelo de IA</Label>
-                            <Badge variant="outline" className="font-normal text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
-                              {models.length} disponíveis
-                            </Badge>
-                          </div>
-
-                          {loadingModels ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                              {[1, 2, 3, 4].map((i) => (
-                                <div key={i} className="h-20 sm:h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 max-h-[300px] sm:max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
-                              {models.map((m) => {
-                                const providerKey = m.provider.toLowerCase();
-                                const isSelected = model === m.id;
-                                return (
-                                  <motion.button
-                                    key={m.id}
-                                    type="button"
-                                    onClick={() => setModel(m.id)}
-                                    className={cn(
-                                      "relative p-4 rounded-xl border-2 text-left transition-all duration-200",
-                                      isSelected
-                                        ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 shadow-md'
-                                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-900'
-                                    )}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                  >
-                                    <div className="flex items-center gap-4">
-                                      <div className={cn(
-                                        "p-2 rounded-lg transition-colors",
-                                        isSelected ? "bg-white dark:bg-zinc-950" : "bg-zinc-100 dark:bg-zinc-800"
-                                      )}>
-                                        <ProviderLogo providerKey={providerKey} className="h-6 w-6" />
-                                      </div>
-                                      <div className="flex-1 min-w-0">
-                                        <p className={cn(
-                                          "font-semibold text-sm truncate",
-                                          isSelected ? "text-blue-700 dark:text-blue-300" : "text-zinc-900 dark:text-zinc-100"
-                                        )}>
-                                          {formatModelName(m.id)}
-                                        </p>
-                                        <p className="text-xs text-zinc-500 dark:text-zinc-500 capitalize">
-                                          {m.provider}
-                                        </p>
-                                      </div>
-                                      {isSelected && (
-                                        <motion.div
-                                          initial={{ scale: 0 }}
-                                          animate={{ scale: 1 }}
-                                          className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
-                                        >
-                                          <HiCheck className="w-3.5 h-3.5" />
-                                        </motion.div>
-                                      )}
-                                    </div>
-                                  </motion.button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-
-                        <Separator className="bg-zinc-200 dark:bg-zinc-800" />
-
-                        {/* Tools Selection */}
-                        <div className="space-y-4">
-                          <Label className="text-lg font-semibold text-zinc-900 dark:text-white">Ferramentas</Label>
-                          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                            Selecione as ferramentas que o agente pode usar (opcional)
-                          </p>
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            {AVAILABLE_TOOLS.map((tool) => {
-                              const Icon = tool.icon;
-                              const isSelected = selectedTools.includes(tool.id);
-                              return (
-                                <motion.button
-                                  key={tool.id}
-                                  type="button"
-                                  onClick={() => handleToolToggle(tool.id)}
-                                  className={cn(
-                                    "flex flex-col p-5 rounded-xl border-2 text-left transition-all h-full",
-                                    isSelected
-                                      ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-900 shadow-md'
-                                      : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-950'
-                                  )}
-                                  whileHover={{ y: -2 }}
-                                  whileTap={{ scale: 0.98 }}
-                                >
-                                  <div className="flex justify-between items-start w-full mb-3">
-                                    <div className={cn(
-                                      "p-2.5 rounded-lg",
-                                      isSelected
-                                        ? 'bg-zinc-900 dark:bg-white'
-                                        : 'bg-zinc-100 dark:bg-zinc-800'
-                                    )}>
-                                      <Icon className={cn(
-                                        "h-5 w-5",
-                                        isSelected
-                                          ? 'text-white dark:text-zinc-900'
-                                          : 'text-zinc-700 dark:text-zinc-400'
-                                      )} />
-                                    </div>
-                                    {isSelected && (
-                                      <Badge variant="secondary" className="bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-xs">
-                                        Ativo
-                                      </Badge>
-                                    )}
-                                  </div>
-                                  <p className="font-semibold text-sm mb-1 text-zinc-900 dark:text-white">{tool.name}</p>
-                                  <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                                    {tool.description}
-                                  </p>
-                                </motion.button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* RAG Section */}
-                        <motion.div
-                          className={cn(
-                            "p-6 rounded-xl border-2 transition-all",
-                            useFileSearch
-                              ? "border-green-500/50 bg-green-50 dark:bg-green-950/20"
-                              : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="space-y-2 flex-1">
-                              <div className="flex items-center gap-2">
-                                <Label htmlFor="rag-switch" className="text-base font-semibold text-zinc-900 dark:text-white">
-                                  Conhecimento (RAG)
-                                </Label>
-                                {useFileSearch && (
-                                  <Badge className="bg-green-600 hover:bg-green-600 text-white">Ativado</Badge>
-                                )}
+                              <div className="flex items-center justify-between flex-wrap gap-2">
+                                <Label className="text-base sm:text-lg font-semibold text-zinc-900 dark:text-white">Modelo de IA</Label>
+                                <Badge variant="outline" className="font-normal text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
+                                  {models.length} disponíveis
+                                </Badge>
                               </div>
-                              <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-lg">
-                                Permite que o agente acesse e pesquise em seus documentos enviados.
-                              </p>
-                              {!canUseFileSearch && (
-                                <p className="text-xs text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-2">
-                                  <HiSparkles className="w-3.5 h-3.5" />
-                                  Requer um modelo Gemini
-                                </p>
+
+                              {loadingModels ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                                  {[1, 2, 3, 4].map((i) => (
+                                    <div key={i} className="h-20 sm:h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 max-h-[300px] sm:max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+                                  {models.map((m) => {
+                                    const providerKey = m.provider.toLowerCase();
+                                    const isSelected = model === m.id;
+                                    return (
+                                      <motion.button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => setModel(m.id)}
+                                        className={cn(
+                                          "relative p-4 rounded-xl border-2 text-left transition-all duration-200",
+                                          isSelected
+                                            ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 shadow-md'
+                                            : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-900'
+                                        )}
+                                        whileHover={{ scale: 1.02 }}
+                                        whileTap={{ scale: 0.98 }}
+                                      >
+                                        <div className="flex items-center gap-4">
+                                          <div className={cn(
+                                            "p-2 rounded-lg transition-colors",
+                                            isSelected ? "bg-white dark:bg-zinc-950" : "bg-zinc-100 dark:bg-zinc-800"
+                                          )}>
+                                            <ProviderLogo providerKey={providerKey} className="h-6 w-6" />
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <p className={cn(
+                                              "font-semibold text-sm truncate",
+                                              isSelected ? "text-blue-700 dark:text-blue-300" : "text-zinc-900 dark:text-zinc-100"
+                                            )}>
+                                              {formatModelName(m.id)}
+                                            </p>
+                                            <p className="text-xs text-zinc-500 dark:text-zinc-500 capitalize">
+                                              {m.provider}
+                                            </p>
+                                          </div>
+                                          {isSelected && (
+                                            <motion.div
+                                              initial={{ scale: 0 }}
+                                              animate={{ scale: 1 }}
+                                              className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
+                                            >
+                                              <HiCheck className="w-3.5 h-3.5" />
+                                            </motion.div>
+                                          )}
+                                        </div>
+                                      </motion.button>
+                                    );
+                                  })}
+                                </div>
                               )}
                             </div>
-                            <Switch
-                              id="rag-switch"
-                              checked={useFileSearch}
-                              onCheckedChange={(checked) => {
-                                if (checked && !canUseFileSearch) {
-                                  toast.error('File Search (RAG) só está disponível para modelos Gemini');
-                                  return;
-                                }
-                                setUseFileSearch(checked);
-                              }}
-                              disabled={!canUseFileSearch}
-                            />
-                          </div>
-                        </motion.div>
 
-                        {/* Public Agent Section */}
-                        <motion.div
-                          className={cn(
-                            "p-6 rounded-xl border-2 transition-all",
-                            isPublic
-                              ? "border-blue-500/50 bg-blue-50 dark:bg-blue-950/20"
-                              : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="space-y-2 flex-1">
-                              <div className="flex items-center gap-2">
-                                <Label htmlFor="public-switch" className="text-base font-semibold text-zinc-900 dark:text-white">
-                                  Agente Público
-                                </Label>
-                                {isPublic && (
-                                  <Badge className="bg-blue-600 hover:bg-blue-600 text-white">Público</Badge>
-                                )}
-                              </div>
-                              <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-lg">
-                                Tornar este agente visível para todos os usuários. Outros usuários poderão ver e usar este agente.
+                            <Separator className="bg-zinc-200 dark:bg-zinc-800" />
+
+                            {/* Tools Selection */}
+                            <div className="space-y-4">
+                              <Label className="text-lg font-semibold text-zinc-900 dark:text-white">Ferramentas</Label>
+                              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                                Selecione as ferramentas que o agente pode usar (opcional)
                               </p>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {AVAILABLE_TOOLS.map((tool) => {
+                                  const Icon = tool.icon;
+                                  const isSelected = selectedTools.includes(tool.id);
+                                  return (
+                                    <motion.button
+                                      key={tool.id}
+                                      type="button"
+                                      onClick={() => handleToolToggle(tool.id)}
+                                      className={cn(
+                                        "flex flex-col p-5 rounded-xl border-2 text-left transition-all h-full",
+                                        isSelected
+                                          ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-900 shadow-md'
+                                          : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-950'
+                                      )}
+                                      whileHover={{ y: -2 }}
+                                      whileTap={{ scale: 0.98 }}
+                                    >
+                                      <div className="flex justify-between items-start w-full mb-3">
+                                        <div className={cn(
+                                          "p-2.5 rounded-lg",
+                                          isSelected
+                                            ? 'bg-zinc-900 dark:bg-white'
+                                            : 'bg-zinc-100 dark:bg-zinc-800'
+                                        )}>
+                                          <Icon className={cn(
+                                            "h-5 w-5",
+                                            isSelected
+                                              ? 'text-white dark:text-zinc-900'
+                                              : 'text-zinc-700 dark:text-zinc-400'
+                                          )} />
+                                        </div>
+                                        {isSelected && (
+                                          <Badge variant="secondary" className="bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-xs">
+                                            Ativo
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <p className="font-semibold text-sm mb-1 text-zinc-900 dark:text-white">{tool.name}</p>
+                                      <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                                        {tool.description}
+                                      </p>
+                                    </motion.button>
+                                  );
+                                })}
+                              </div>
                             </div>
-                            <Switch
-                              id="public-switch"
-                              checked={isPublic}
-                              onCheckedChange={setIsPublic}
-                            />
-                          </div>
-                        </motion.div>
+
+                            {/* RAG Section */}
+                            <motion.div
+                              className={cn(
+                                "p-6 rounded-xl border-2 transition-all",
+                                useFileSearch
+                                  ? "border-green-500/50 bg-green-50 dark:bg-green-950/20"
+                                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="space-y-2 flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <Label htmlFor="rag-switch" className="text-base font-semibold text-zinc-900 dark:text-white">
+                                      Conhecimento (RAG)
+                                    </Label>
+                                    {useFileSearch && (
+                                      <Badge className="bg-green-600 hover:bg-green-600 text-white">Ativado</Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-lg">
+                                    Permite que o agente acesse e pesquise em seus documentos enviados.
+                                  </p>
+                                  {!canUseFileSearch && (
+                                    <p className="text-xs text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-2">
+                                      <HiSparkles className="w-3.5 h-3.5" />
+                                      Requer um modelo Gemini
+                                    </p>
+                                  )}
+                                </div>
+                                <Switch
+                                  id="rag-switch"
+                                  checked={useFileSearch}
+                                  onCheckedChange={(checked) => {
+                                    if (checked && !canUseFileSearch) {
+                                      toast.error('File Search (RAG) só está disponível para modelos Gemini');
+                                      return;
+                                    }
+                                    setUseFileSearch(checked);
+                                  }}
+                                  disabled={!canUseFileSearch}
+                                />
+                              </div>
+                            </motion.div>
+
+                            {/* Public Agent Section */}
+                            <motion.div
+                              className={cn(
+                                "p-6 rounded-xl border-2 transition-all",
+                                isPublic
+                                  ? "border-blue-500/50 bg-blue-50 dark:bg-blue-950/20"
+                                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="space-y-2 flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <Label htmlFor="public-switch" className="text-base font-semibold text-zinc-900 dark:text-white">
+                                      Agente Público
+                                    </Label>
+                                    {isPublic && (
+                                      <Badge className="bg-blue-600 hover:bg-blue-600 text-white">Público</Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-lg">
+                                    Tornar este agente visível para todos os usuários. Outros usuários poderão ver e usar este agente.
+                                  </p>
+                                </div>
+                                <Switch
+                                  id="public-switch"
+                                  checked={isPublic}
+                                  onCheckedChange={setIsPublic}
+                                />
+                              </div>
+                            </motion.div>
                           </>
                         )}
 
@@ -929,11 +962,11 @@ export default function CreateAgent(props: Props) {
                                 </Badge>
                               </div>
                               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                                {agentType === 'sequential' 
+                                {agentType === 'sequential'
                                   ? 'Os agentes serão executados em sequência, um após o outro. Selecione pelo menos 2 agentes.'
                                   : 'Os agentes serão executados em paralelo, simultaneamente. Selecione pelo menos 2 agentes.'}
                               </p>
-                              
+
                               {loadingUserAgents ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                   {[1, 2, 3, 4].map((i) => (
@@ -1031,7 +1064,7 @@ export default function CreateAgent(props: Props) {
                               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                                 O agente será executado repetidamente até que a condição seja satisfeita ou o limite de iterações seja atingido.
                               </p>
-                              
+
                               {loadingUserAgents ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                   {[1, 2, 3, 4].map((i) => (
