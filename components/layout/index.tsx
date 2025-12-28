@@ -11,7 +11,6 @@ import {
   UserDetailsContext,
   SidebarCollapsedContext
 } from '@/contexts/layout';
-import { ModelProvider } from '@/contexts/ModelContext';
 import React from 'react';
 
 interface Props {
@@ -61,7 +60,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
       <UserDetailsContext.Provider value={props.userDetails}>
         <OpenContext.Provider value={{ open, setOpen }}>
           <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
-            <ModelProvider>
+            <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
               <div className="dark:bg-background-900 flex h-full w-full bg-white">
                 <Toaster />
                 <Sidebar routes={routes} open={open} setOpen={setOpen} />
@@ -78,7 +77,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
                   </main>
                 </div>
               </div>
-            </ModelProvider>
+            </SidebarCollapsedContext.Provider>
           </SidebarCollapsedContext.Provider>
         </OpenContext.Provider>
       </UserDetailsContext.Provider>

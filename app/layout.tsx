@@ -1,6 +1,7 @@
 import { PropsWithChildren } from 'react';
 import '@/styles/globals.css';
 import { ThemeProvider } from './theme-provider';
+import { ModelProvider } from '@/contexts/ModelContext';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,7 +73,9 @@ export default function RootLayout({
       </head>
       <body id={'root'} className="loading">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <main id="skip">{children}</main>
+          <ModelProvider>
+            <main id="skip">{children}</main>
+          </ModelProvider>
         </ThemeProvider>
       </body>
     </html>
