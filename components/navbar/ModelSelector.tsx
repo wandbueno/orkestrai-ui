@@ -121,7 +121,7 @@ export default function ModelSelector() {
         side="bottom"
         sideOffset={8}
         avoidCollisions={false}
-        className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 max-h-[400px] overflow-y-auto z-[9999]"
+        className="w-56 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 max-h-[400px] overflow-y-auto z-[9999] dropdown-scrollbar"
       >
         {loadingModels ? (
           <DropdownMenuItem disabled className="text-zinc-500 dark:text-zinc-400">

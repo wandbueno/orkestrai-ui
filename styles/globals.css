@@ -101,6 +101,41 @@
   background-color: rgb(63 63 70);
 }
 
+/* Custom scrollbar for dropdowns (more discreet) */
+.dropdown-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(228 228 231) transparent;
+}
+
+.dropdown-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dropdown-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dropdown-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgb(228 228 231);
+  border-radius: 4px;
+}
+
+.dropdown-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(212 212 216);
+}
+
+.dark .dropdown-scrollbar {
+  scrollbar-color: rgb(39 39 42) transparent;
+}
+
+.dark .dropdown-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgb(39 39 42);
+}
+
+.dark .dropdown-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(63 63 70);
+}
+
 /* Metallic shimmer animation for agent cards */
 @keyframes shimmer {
   0% {
