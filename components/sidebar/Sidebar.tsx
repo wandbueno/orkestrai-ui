@@ -143,9 +143,11 @@ function Sidebar(props: SidebarProps) {
         )}
       >
         <Card
+          onClick={() => isCollapsed && setIsCollapsed(false)}
           className={cn(
             "h-screen w-full overflow-hidden !rounded-none !border-0 !border-r !shadow-none relative",
-            "bg-white border-r-zinc-200 dark:bg-zinc-900 dark:border-r-zinc-800"
+            "bg-white border-r-zinc-200 dark:bg-zinc-900 dark:border-r-zinc-800",
+            isCollapsed && "cursor-pointer"
           )}
         >
           {/* Mobile Close Button */}
