@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { redirect } from 'next/navigation';
+import { getURL } from '@/utils/helpers';
 
 /**
  * API route to clear invalid auth token and redirect to signin
@@ -9,12 +9,12 @@ import { redirect } from 'next/navigation';
 export async function GET(request: Request) {
   const cookieStore = await cookies();
   cookieStore.delete('auth_token');
-  
+
   // Get the redirect URL from query params or use default
   const { searchParams } = new URL(request.url);
   const redirectTo = searchParams.get('redirect') || '/signin';
-  
-  // Redirect to signin page
-  return NextResponse.redirect(new URL(redirectTo, request.url));
+
+  // Redirect to signin page using the robust getURL helper
+  return NextResponse.redirect(getURL(redirectTo));
 }
 

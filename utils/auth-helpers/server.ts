@@ -168,7 +168,7 @@ export async function signInWithPassword(formData: FormData) {
       cookieStore.set('auth_token', data.access_token, {
         path: '/',
         httpOnly: true,
-        secure: false, // Set to false for HTTP, true only for HTTPS
+        secure: process.env.NODE_ENV === 'production', // true em produção (HTTPS)
         sameSite: 'lax',
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
@@ -326,7 +326,7 @@ export async function signUp(formData: FormData) {
     cookieStore.set('auth_token', loginData.access_token, {
       path: '/',
       httpOnly: true,
-      secure: false, // Set to false for HTTP, true only for HTTPS
+      secure: process.env.NODE_ENV === 'production', // true em produção (HTTPS)
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
