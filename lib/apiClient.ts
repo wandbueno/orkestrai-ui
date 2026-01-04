@@ -357,6 +357,7 @@ class ApiClient {
     const decoder = new TextDecoder();
     let done = false;
     let buffer = '';
+    let dataBuffer = '';
 
     while (!done) {
       const { value, done: doneReading } = await reader.read();
@@ -364,61 +365,45 @@ class ApiClient {
       if (value) {
         buffer += decoder.decode(value, { stream: true });
 
-        // Process SSE format: lines starting with "data: "
         // SSE messages are separated by \n\n (double newline)
-        // Process line by line to handle chunks immediately
-        const lines = buffer.split('\n');
+        // We split by \n and process line by line
+        let lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || ''; // Keep incomplete line in buffer
 
         for (const line of lines) {
-          // CRITICAL: Do NOT trim the content - preserve spaces!
-          // Only use trimmed version for checking prefixes
-          const trimmedLine = line.trim();
-          if (trimmedLine.startsWith('data: ')) {
-            // Extract content after "data: " prefix
-            // Find "data: " in the ORIGINAL line (not trimmed) to preserve leading spaces
-            const dataIndex = line.indexOf('data: ');
-            if (dataIndex !== -1) {
-              // Get content after "data: " from original line, preserving spaces
-              const content = line.substring(dataIndex + 6);
-              // Only remove trailing newlines/carriage returns, NOT spaces
-              const cleanContent = content.replace(/[\r\n]+$/, '');
-              if (cleanContent) {
-                // Call onChunk immediately for each chunk (no buffering)
-                onChunk(cleanContent);
-              }
+          if (line === '') {
+            // Empty line indicates end of an SSE message block
+            if (dataBuffer) {
+              // Dispatch the accumulated data, removing the last newline
+              onChunk(dataBuffer.replace(/\n$/, ''));
+              dataBuffer = '';
             }
-          } else if (trimmedLine === '') {
-            // Empty line (separator between SSE messages), ignore
-            continue;
-          } else if (trimmedLine.startsWith(':')) {
+          } else if (line.startsWith('data:')) {
+            // SSE spec: "data:" prefix, then optional space
+            let content = line.substring(5);
+            if (content.startsWith(' ')) {
+              content = content.substring(1);
+            }
+            // Append to data buffer with a newline
+            dataBuffer += content + '\n';
+          } else if (line.startsWith(':')) {
             // SSE comment, ignore
             continue;
-          } else if (trimmedLine) {
-            // Line without "data: " prefix - might be legacy format or error
-            // Pass through as-is for backward compatibility (use trimmed for safety)
-            onChunk(trimmedLine);
           }
+          // Other fields (event, id, retry) are ignored as they are not used here
         }
       }
     }
 
     // Process any remaining buffer content
-    if (buffer.trim()) {
-      const trimmedBuffer = buffer.trim();
-      if (trimmedBuffer.startsWith('data: ')) {
-        // Same fix: find in original and preserve content
-        const dataIndex = buffer.indexOf('data: ');
-        if (dataIndex !== -1) {
-          const content = buffer.substring(dataIndex + 6).replace(/[\r\n]+$/, '');
-          if (content) {
-            onChunk(content);
-          }
-        }
-      } else if (trimmedBuffer) {
-        // Pass through as-is for backward compatibility
-        onChunk(trimmedBuffer);
-      }
+    if (buffer && buffer.startsWith('data:')) {
+      let content = buffer.substring(5);
+      if (content.startsWith(' ')) content = content.substring(1);
+      dataBuffer += content;
+    }
+
+    if (dataBuffer) {
+      onChunk(dataBuffer.replace(/\n$/, ''));
     }
   }
 

@@ -645,7 +645,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             // Not error JSON, continue processing as content
           }
 
-          if (!chunk || !chunk.trim()) {
+          if (!chunk) {
             return;
           }
 
@@ -922,7 +922,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           }
 
           // Process as content chunk
-          if (!chunk || !chunk.trim()) {
+          if (!chunk) {
             return;
           }
 

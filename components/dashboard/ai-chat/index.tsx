@@ -674,7 +674,6 @@ export default function Chat(props: Props) {
 
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
-      let pendingContent = ''; // Buffer for content that arrives with metadata
       let shouldStopProcessing = false; // Flag to stop processing when redirecting to new session
 
       // Use streaming API
@@ -682,339 +681,99 @@ export default function Chat(props: Props) {
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
-          // Stop processing if redirect is in progress
-          if (shouldStopProcessing) {
-            return;
-          }
+          if (shouldStopProcessing) return;
 
           chunkCount++;
 
-          let contentToProcess = chunk;
+          // Helper function to process actual content
+          const processContentChunk = (content: string) => {
+            if (!content) return;
 
-          // CRITICAL: Filter out session metadata JSON BEFORE any processing
-          // This prevents JSON from being displayed even if detection fails
-          const jsonMatch = chunk.match(sessionJsonPattern);
-
-          // Check for error JSON first (may come after session JSON in same chunk)
-          // Look specifically for token_limit errors
-          const tokenLimitErrorPattern = /\{"type"\s*:\s*"error"[^}]*"code"\s*:\s*"token_limit"[^}]*\}/g;
-          const errorMatch = chunk.match(tokenLimitErrorPattern);
-          let errorData = null;
-          if (errorMatch) {
-            try {
-              errorData = JSON.parse(errorMatch[0].trim());
-            } catch (e) {
-              // Not valid JSON, ignore
-            }
-          }
-
-          // If JSON metadata is found in chunk, remove it and check if it's a new session
-          if (jsonMatch && !sessionMetadataProcessed) {
-            try {
-              const metadata = JSON.parse(jsonMatch[0].trim());
-              if (metadata.type === 'session' && metadata.is_new && !sessionId) {
-                // Check if there's a token limit error in the same chunk
-                if (errorData && errorData.type === 'error' && errorData.code === 'token_limit') {
-                  // Token limit error - show toast and stop processing
+            // Check for error JSON
+            if (content.includes('"type":"error"')) {
+              try {
+                const errorMatch = content.match(/\{"type"\s*:\s*"error"[^}]*\}/);
+                if (errorMatch) {
+                  const errorData = JSON.parse(errorMatch[0]);
                   shouldStopProcessing = true;
                   displayedContent = '';
                   isDisplaying = false;
-                  setMessages(prev => prev.filter(msg => msg.role !== 'assistant' || prev.indexOf(msg) < prev.length - 1));
-                  setLoading(false);
 
-                  // Show toast with error message
-                  toast.error('Limite de tokens atingido', {
-                    description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
-                    action: {
-                      label: 'Fazer Upgrade',
-                      onClick: () => router.push('/settings?tab=payment'),
-                    },
-                    duration: 10000,
-                  });
-
-                  return; // Stop processing - don't redirect
-                }
-
-                // This is a new session without error
-                // Update sessionId and redirect, but CONTINUE processing content
-                setSessionId(metadata.session_id);
-                sessionMetadataProcessed = true;
-
-                // Schedule redirect (but don't stop processing)
-                checkTokenLimit().then((hasLimit) => {
-                  if (hasLimit) {
-                    // Use replace instead of push to avoid adding to history
-                    router.replace(`/ai-chat?session=${metadata.session_id}`);
-                    window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                      detail: { sessionId: metadata.session_id }
-                    }));
-                  }
-                });
-
-                // Continue processing - extract content after JSON and process it
-                // Remove JSON from content but keep the rest
-                contentToProcess = contentToProcess.replace(sessionJsonPattern, '').trim();
-                // If there's content after the JSON, continue processing it
-                if (contentToProcess) {
-                  // Fall through to normal content processing below
-                } else {
-                  // No content yet, just return to wait for next chunk
-                  return;
-                }
-              } else {
-                // Existing session or not a new session - just update sessionId if needed
-                if (metadata.type === 'session' && metadata.session_id) {
-                  setSessionId(metadata.session_id);
-                  sessionMetadataProcessed = true;
-                  // Remove JSON and continue processing
-                  contentToProcess = contentToProcess.replace(sessionJsonPattern, '').trim();
-                  if (!contentToProcess) {
-                    return; // No content yet, wait for next chunk
-                  }
-                }
-              }
-            } catch (e) {
-              // Not valid JSON, continue with normal processing
-            }
-          }
-
-          // Remove session JSON from content even if not a new session (cleanup)
-          contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
-
-          // Check if this is the first chunk with session metadata
-          // The metadata line starts with {"type": "session" (with possible spaces)
-          if (!sessionMetadataProcessed) {
-            // Try to find and extract session metadata from the chunk
-            // It should be on the first line, ending with a newline
-            const newlineIndex = chunk.indexOf('\n');
-
-            if (newlineIndex !== -1) {
-              const firstLine = chunk.substring(0, newlineIndex).trim();
-
-              // Check if first line looks like session metadata JSON
-              if (firstLine.startsWith('{') && firstLine.includes('"type"') && firstLine.includes('session')) {
-                try {
-                  const metadata = JSON.parse(firstLine);
-
-                  if (metadata.type === 'session' && metadata.session_id) {
-                    // Update session ID
-                    setSessionId(metadata.session_id);
-                    sessionMetadataProcessed = true;
-
-                    // If this is a new session, redirect but continue processing content
-                    if (metadata.is_new && !sessionId) {
-                      // Schedule redirect (but don't stop processing)
-                      checkTokenLimit().then((hasLimit) => {
-                        if (hasLimit) {
-                          // Use replace instead of push to avoid adding to history
-                          router.replace(`/ai-chat?session=${metadata.session_id}`);
-
-                          // Dispatch custom event to notify sidebar about new session
-                          window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                            detail: { sessionId: metadata.session_id }
-                          }));
-                        }
-                      });
-                    }
-
-                    // Get remaining content after metadata line
-                    contentToProcess = chunk.substring(newlineIndex + 1);
-
-                    // If no remaining content, skip this chunk entirely
-                    if (!contentToProcess.trim()) {
-                      return;
-                    }
-                    // Otherwise, continue processing the content below
-                  }
-                } catch (e) {
-                  // Not valid JSON metadata, treat entire chunk as regular content
-                }
-              }
-            } else {
-              // No newline yet - check if entire chunk is session metadata
-              const trimmedChunk = chunk.trim();
-              if (trimmedChunk.startsWith('{') && trimmedChunk.includes('"type"') && trimmedChunk.includes('session')) {
-                try {
-                  const metadata = JSON.parse(trimmedChunk);
-
-                  if (metadata.type === 'session' && metadata.session_id) {
-                    // Update session ID
-                    setSessionId(metadata.session_id);
-                    sessionMetadataProcessed = true;
-
-                    // If this is a new session, redirect but continue processing
-                    if (metadata.is_new && !sessionId) {
-                      // Schedule redirect (but don't stop processing)
-                      checkTokenLimit().then((hasLimit) => {
-                        if (hasLimit) {
-                          // Use replace instead of push to avoid adding to history
-                          router.replace(`/ai-chat?session=${metadata.session_id}`);
-
-                          // Dispatch custom event to notify sidebar about new session
-                          window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                            detail: { sessionId: metadata.session_id }
-                          }));
-                        }
-                      });
-                    }
-
-                    // This chunk is only metadata, no content yet
-                    return; // Skip this chunk entirely - it's only metadata
-                  }
-                } catch (e) {
-                  // Not valid JSON, treat as regular content
-                }
-              }
-            }
-          }
-
-          // Skip if no content to process
-          if (!contentToProcess) {
-            return;
-          }
-
-          // Additional check: Remove any session metadata JSON that might be in the content
-          // This handles cases where JSON might be mixed with content or have different formatting
-          // Pattern matches: {"type":"session","session_id":"...","is_new":true/false}
-          // Note: sessionJsonPattern is already defined in outer scope
-          contentToProcess = contentToProcess.replace(sessionJsonPattern, '');
-
-          // Check if this is an error JSON from the backend
-          // Look for error JSON that might be on its own line or mixed with other content
-          const errorJsonMatch = contentToProcess.match(errorJsonPattern);
-
-          if (errorJsonMatch) {
-            // Try to parse each potential error JSON
-            for (const errorJsonStr of errorJsonMatch) {
-              try {
-                const errorData = JSON.parse(errorJsonStr.trim());
-                if (errorData.type === 'error') {
-                  // Handle token limit error specially
                   if (errorData.code === 'token_limit') {
-                    // Stop processing immediately
-                    shouldStopProcessing = true;
-                    displayedContent = '';
-                    isDisplaying = false;
-
-                    // Show toast with error message from backend
                     toast.error('Limite de tokens atingido', {
-                      description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
+                      description: errorData.message || 'Você atingiu o limite mensal do seu plano.',
                       action: {
                         label: 'Fazer Upgrade',
                         onClick: () => router.push('/settings?tab=payment'),
                       },
                       duration: 10000,
                     });
-
-                    // Remove the placeholder assistant message
-                    setMessages(prev => prev.slice(0, -1));
-
-                    // Stop loading state
-                    setLoading(false);
-                    return;
                   } else {
-                    // Handle other errors
-                    shouldStopProcessing = true;
-                    displayedContent = '';
-                    isDisplaying = false;
-
                     toast.error('Erro', {
                       description: errorData.message || errorData.error || 'Algo deu errado.',
                       duration: 5000,
                     });
-
-                    // Remove the placeholder assistant message
-                    setMessages(prev => prev.slice(0, -1));
-
-                    // Stop loading state
-                    setLoading(false);
-                    return;
                   }
-                }
-              } catch (e) {
-                // Not valid error JSON, continue checking other matches
-                continue;
-              }
-            }
-          }
 
-          // Also check if trimmed content is a complete error JSON (for single-line errors)
-          const trimmedContent = contentToProcess.trim();
-          if (trimmedContent.startsWith('{') && trimmedContent.includes('"type":"error"')) {
+                  setMessages(prev => prev.slice(0, -1));
+                  setLoading(false);
+                  return;
+                }
+              } catch (e) { }
+            }
+
+            // Accumulate and display content
+            fullResponseFromAPI += content;
+            displayedContent = fullResponseFromAPI;
+            scheduleUpdate(displayedContent);
+          };
+
+          // Process session metadata if not already done
+          if (!sessionMetadataProcessed && chunk.includes('"type":"session"')) {
             try {
-              const errorData = JSON.parse(trimmedContent);
-              if (errorData.type === 'error') {
-                // Handle token limit error specially
-                if (errorData.code === 'token_limit') {
-                  // Stop processing immediately
-                  shouldStopProcessing = true;
-                  displayedContent = '';
-                  isDisplaying = false;
+              const sessionMatch = chunk.match(/\{"type"\s*:\s*"session"[^}]*\}/);
+              if (sessionMatch) {
+                const metadata = JSON.parse(sessionMatch[0]);
+                if (metadata.type === 'session' && metadata.session_id) {
+                  setSessionId(metadata.session_id);
+                  sessionMetadataProcessed = true;
 
-                  toast.error('Limite de tokens atingido', {
-                    description: errorData.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
-                    action: {
-                      label: 'Fazer Upgrade',
-                      onClick: () => router.push('/settings?tab=payment'),
-                    },
-                    duration: 10000,
-                  });
+                  if (metadata.is_new && !sessionId) {
+                    checkTokenLimit().then((hasLimit) => {
+                      if (hasLimit) {
+                        router.replace(`/ai-chat?session=${metadata.session_id}`);
+                        window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                          detail: { sessionId: metadata.session_id }
+                        }));
+                      }
+                    });
+                  }
 
-                  // Remove the placeholder assistant message
-                  setMessages(prev => prev.slice(0, -1));
-
-                  // Stop loading state
-                  setLoading(false);
-                  return;
-                } else {
-                  // Handle other errors
-                  shouldStopProcessing = true;
-                  displayedContent = '';
-                  isDisplaying = false;
-
-                  toast.error('Erro', {
-                    description: errorData.message || errorData.error || 'Algo deu errado.',
-                    duration: 5000,
-                  });
-
-                  // Remove the placeholder assistant message
-                  setMessages(prev => prev.slice(0, -1));
-
-                  // Stop loading state
-                  setLoading(false);
+                  // Extract remaining content after JSON
+                  const contentAfterJson = chunk.replace(sessionMatch[0], '').replace(/^\n/, '');
+                  if (contentAfterJson) {
+                    processContentChunk(contentAfterJson);
+                  }
                   return;
                 }
               }
-            } catch (e) {
-              // Not valid error JSON, continue processing as content
-            }
+            } catch (e) { }
           }
 
-          // Accumulate the full response from API
-          // Add content to response and display immediately
-          fullResponseFromAPI += contentToProcess;
-          displayedContent = fullResponseFromAPI;
-
-          // Schedule immediate update (throttled by requestAnimationFrame)
-          scheduleUpdate(displayedContent);
-
+          // Normal content processing
+          processContentChunk(chunk);
         },
         true,
         filesToSend.length > 0 ? filesToSend : undefined
       );
 
-
-
       // Mark streaming as complete
       isDisplaying = false;
 
-      // Final update with complete response (ensure all content is displayed)
+      // Final update with complete response
       requestAnimationFrame(() => {
         updateMessageContent(fullResponseFromAPI);
       });
-
-      // Session ID is now received from the first streaming chunk
-      // No need to fetch it after streaming completes
 
     } catch (error: any) {
       // Check if it's a token limit error
@@ -1023,7 +782,6 @@ export default function Chat(props: Props) {
         (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
 
       if (isTokenError) {
-        // Show toast with action button
         toast.error('Limite de tokens atingido', {
           description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
           action: {
@@ -1033,7 +791,6 @@ export default function Chat(props: Props) {
           duration: 10000,
         });
       } else {
-        // Show generic error toast for other errors
         toast.error('Erro ao enviar mensagem', {
           description: error.message || 'Algo deu errado. Tente novamente.',
           duration: 5000,

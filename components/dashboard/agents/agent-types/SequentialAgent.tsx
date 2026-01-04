@@ -181,24 +181,24 @@ function isFinalMessage(msg: Message, messages: Message[], workflowSteps: Workfl
   if (msg.stepIndex !== undefined) {
     return false;
   }
-  
+
   // Must have workflow steps configured
   if (workflowSteps.length === 0) {
     return false;
   }
-  
+
   // All workflow steps must be done or error
   const allStepsDone = workflowSteps.every(s => s.status === 'done' || s.status === 'error');
   if (!allStepsDone) {
     return false;
   }
-  
+
   // Find the index of this message
   const msgIndex = messages.findIndex(m => m.id === msg.id);
   if (msgIndex === -1) {
     return false;
   }
-  
+
   // Check if this is the first message without stepIndex after all steps
   // Look backwards to find the last step message before this one
   let foundStepMessageBefore = false;
@@ -208,34 +208,34 @@ function isFinalMessage(msg: Message, messages: Message[], workflowSteps: Workfl
       break;
     }
   }
-  
+
   // If we found step messages before this, and all steps are done, this is the final message
   return foundStepMessageBefore;
 }
 
 // Step Collapsible Block Component
-function StepCollapsibleBlock({ 
-  message, 
-  workflowSteps, 
-  loading, 
+function StepCollapsibleBlock({
+  message,
+  workflowSteps,
+  loading,
   isLastMessage,
-  stepRealTimeActions 
-}: { 
-  message: Message; 
-  workflowSteps: WorkflowStep[]; 
-  loading: boolean; 
+  stepRealTimeActions
+}: {
+  message: Message;
+  workflowSteps: WorkflowStep[];
+  loading: boolean;
   isLastMessage: boolean;
   stepRealTimeActions: Map<number, string[]>;
 }) {
   // Auto-expand if this is the last step and it's done
   const isLastStep = message.stepIndex !== undefined && workflowSteps.length > 0 && message.stepIndex === workflowSteps.length - 1;
   const shouldAutoExpand = isLastStep && message.stepStatus === 'done';
-  
+
   const [isOpen, setIsOpen] = useState(shouldAutoExpand); // Auto-expand last step when done
   const [showFullContent, setShowFullContent] = useState(shouldAutoExpand); // Auto-show full content for last step
   const [lastChunkTime, setLastChunkTime] = useState<number | null>(null);
   const [showThinking, setShowThinking] = useState(false);
-  
+
   // Update auto-expand when step completes
   useEffect(() => {
     if (shouldAutoExpand) {
@@ -243,11 +243,11 @@ function StepCollapsibleBlock({
       setShowFullContent(true);
     }
   }, [shouldAutoExpand]);
-  
+
   // Calculate summary - update in real-time during streaming
   const summary = getContentSummary(message.content || '', 100);
   const isTruncated = message.content && message.content.length > 100;
-  
+
   // Dynamic "Pensando" logic - show if no content or if chunks are delayed
   useEffect(() => {
     if (message.stepStatus === 'running' && loading && isLastMessage) {
@@ -274,16 +274,16 @@ function StepCollapsibleBlock({
       setShowThinking(false);
     }
   }, [message.content, message.stepStatus, loading, isLastMessage, lastChunkTime]);
-  
+
   // Update last chunk time when content changes
   useEffect(() => {
     if (message.content && message.stepStatus === 'running' && loading && isLastMessage) {
       setLastChunkTime(Date.now());
     }
   }, [message.content, message.stepStatus, loading, isLastMessage]);
-  
+
   return (
-    <Collapsible 
+    <Collapsible
       open={isOpen}
       onOpenChange={setIsOpen}
       className="w-full"
@@ -314,7 +314,7 @@ function StepCollapsibleBlock({
                   <span className="text-xs font-bold">{message.stepIndex! + 1}</span>
                 )}
               </div>
-              
+
               {/* Agent Name, Info and Summary */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 justify-start">
@@ -354,7 +354,7 @@ function StepCollapsibleBlock({
                   </div>
                 )}
               </div>
-              
+
               {/* Chevron */}
               <HiChevronDown className={cn(
                 "h-4 w-4 text-zinc-400 dark:text-zinc-500 transition-transform shrink-0 mt-0.5",
@@ -363,7 +363,7 @@ function StepCollapsibleBlock({
             </div>
           </div>
         </CollapsibleTrigger>
-        
+
         <CollapsibleContent>
           <div className="px-4 pb-4 pt-2 space-y-3">
             {/* Real-time Actions */}
@@ -389,23 +389,23 @@ function StepCollapsibleBlock({
                 </div>
               ) : null;
             })()}
-            
+
             {/* Step Description */}
             {message.stepDescription && (
               <p className="text-sm text-zinc-600 dark:text-zinc-400 italic">
                 {message.stepDescription}
               </p>
             )}
-            
+
             {/* Message Content */}
             {message.content && (
               <div className="space-y-2">
                 {/* Summary (always visible) */}
                 <div className="text-xs leading-relaxed break-words text-zinc-700 dark:text-zinc-300">
                   {showFullContent ? (
-                    <MessageBoxChat 
-                      key={`${message.id}-${message.content.length}`} 
-                      output={message.content} 
+                    <MessageBoxChat
+                      key={`${message.id}-${message.content.length}`}
+                      output={message.content}
                       isStreaming={loading && isLastMessage && message.stepStatus === 'running'}
                     />
                   ) : (
@@ -417,7 +417,7 @@ function StepCollapsibleBlock({
                     </div>
                   )}
                 </div>
-                
+
                 {/* Show Details Button */}
                 {isTruncated && (
                   <Button
@@ -465,24 +465,24 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
-  
+
   // Workflow steps state
   const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>([]);
   const [subAgents, setSubAgents] = useState<SubAgent[]>([]);
   const [loadingSubAgents, setLoadingSubAgents] = useState<boolean>(false);
   const [workflowProgressOpen, setWorkflowProgressOpen] = useState<boolean>(false); // Compacto por padrão
-  
+
   // Current step tracking
   const currentStepIndexRef = useRef<number>(-1);
   const currentStepMessageIdRef = useRef<string | null>(null);
-  
+
   // Real-time actions tracking
   const [stepRealTimeActions, setStepRealTimeActions] = useState<Map<number, string[]>>(new Map());
-  
+
   // Step timers for duration tracking
   const [stepStartTimes, setStepStartTimes] = useState<Map<number, number>>(new Map());
   const [currentStepDuration, setCurrentStepDuration] = useState(0);
-  
+
   // Update duration for active step
   useEffect(() => {
     const activeStep = workflowSteps.find(s => s.status === 'running');
@@ -490,15 +490,15 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       setCurrentStepDuration(0);
       return;
     }
-    
+
     const stepStartTime = stepStartTimes.get(activeStep.stepIndex) || Date.now();
     const interval = setInterval(() => {
       setCurrentStepDuration(Math.floor((Date.now() - stepStartTime) / 1000));
     }, 1000);
-    
+
     return () => clearInterval(interval);
   }, [workflowSteps, loading, stepStartTimes]);
-  
+
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -509,43 +509,43 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const [previewUrlsReady, setPreviewUrlsReady] = useState(0);
   const [selectedStoreIds, setSelectedStoreIds] = useState<number[]>([]);
   const [selectedFileIds, setSelectedFileIds] = useState<number[]>([]);
-  
+
   const sidebarContext = useContext(SidebarCollapsedContext);
   const [localIsCollapsed, setLocalIsCollapsed] = useState(false);
-  
+
   useEffect(() => {
     const saved = localStorage.getItem('sidebar_collapsed');
     setLocalIsCollapsed(saved === 'true');
-    
+
     const handleStorageChange = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
       setLocalIsCollapsed(saved === 'true');
     };
-    
+
     const handleSidebarToggle = () => {
       const saved = localStorage.getItem('sidebar_collapsed');
       setLocalIsCollapsed(saved === 'true');
     };
-    
+
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('sidebarToggle', handleSidebarToggle);
-    
+
     const interval = setInterval(() => {
       const saved = localStorage.getItem('sidebar_collapsed');
       const newValue = saved === 'true';
       setLocalIsCollapsed(prev => prev !== newValue ? newValue : prev);
     }, 100);
-    
+
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('sidebarToggle', handleSidebarToggle);
       clearInterval(interval);
     };
   }, []);
-  
+
   const isCollapsed = sidebarContext?.isCollapsed ?? localIsCollapsed;
   const [isXlScreen, setIsXlScreen] = useState(false);
-  
+
   useEffect(() => {
     const checkScreenSize = () => {
       setIsXlScreen(window.innerWidth >= 1280);
@@ -561,13 +561,13 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       if (!agent.workflow_config?.agents || !Array.isArray(agent.workflow_config.agents)) {
         return;
       }
-      
+
       try {
         setLoadingSubAgents(true);
         const subAgentIds = agent.workflow_config.agents;
         const loadedSubAgents: SubAgent[] = [];
         const steps: WorkflowStep[] = [];
-        
+
         for (let i = 0; i < subAgentIds.length; i++) {
           try {
             const subAgentData = await apiClient.get<Agent>(`/api/agents/${subAgentIds[i]}`);
@@ -592,7 +592,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             });
           }
         }
-        
+
         setSubAgents(loadedSubAgents);
         setWorkflowSteps(steps);
       } catch (error) {
@@ -602,7 +602,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         setLoadingSubAgents(false);
       }
     };
-    
+
     loadSubAgents();
   }, [agent.workflow_config]);
 
@@ -671,31 +671,31 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
       const loadedMessages: Message[] = [];
       const loadedWorkflowSteps: WorkflowStep[] = [];
-      
+
       history.messages.forEach((msg, idx) => {
         let files: MessageFile[] | undefined;
         const metadata = (msg as any).metadata || (msg as any).message_metadata;
-        
+
         // Extract workflow metadata
         const workflowMetadata = metadata && metadata.workflow_type === 'sequential' ? metadata : null;
         const stepIndex = workflowMetadata?.step_index;
         const agentName = workflowMetadata?.agent_name;
         const stepStatus = workflowMetadata?.step_status || (workflowMetadata?.is_final ? undefined : 'done');
         const isFinal = workflowMetadata?.is_final === true;
-        
+
         if (metadata && metadata.files && Array.isArray(metadata.files)) {
           const fileMap = new Map<string, any>();
           for (const file of metadata.files) {
             const fileName = file.name || 'arquivo';
             const fileType = file.mime_type || file.type || 'application/octet-stream';
-            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' || 
-                         (fileName && fileName.toLowerCase().endsWith('.pdf')) ||
-                         (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
-            
+            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' ||
+              (fileName && fileName.toLowerCase().endsWith('.pdf')) ||
+              (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
+
             if (fileMap.has(fileName)) {
               const existing = fileMap.get(fileName);
               const existingIsPdf = existing.mime_type === 'application/pdf' || existing.type === 'pdf' ||
-                                   (existing.original_type === 'pdf' || existing.original_mime_type === 'application/pdf');
+                (existing.original_type === 'pdf' || existing.original_mime_type === 'application/pdf');
               if (isPdf && !existingIsPdf) {
                 fileMap.set(fileName, file);
               }
@@ -703,27 +703,27 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               fileMap.set(fileName, file);
             }
           }
-          
+
           files = Array.from(fileMap.values()).map((file: any) => {
             const fileType = file.mime_type || file.type || 'application/octet-stream';
             const isImage = fileType.startsWith('image/');
-            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' || 
-                         (file.name && file.name.toLowerCase().endsWith('.pdf')) ||
-                         (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
-            
+            const isPdf = fileType === 'application/pdf' || file.type === 'pdf' ||
+              (file.name && file.name.toLowerCase().endsWith('.pdf')) ||
+              (file.original_type === 'pdf' || file.original_mime_type === 'application/pdf');
+
             let fileUrl: string | undefined;
             if ((isImage || isPdf) && file.base64) {
               fileUrl = file.base64;
             } else if ((isImage || isPdf) && file.data) {
               const mimeType = isPdf ? 'application/pdf' : fileType;
-              fileUrl = typeof file.data === 'string' && file.data.startsWith('data:') 
-                ? file.data 
+              fileUrl = typeof file.data === 'string' && file.data.startsWith('data:')
+                ? file.data
                 : `data:${mimeType};base64,${file.data}`;
             }
-            
+
             const finalType = file.original_mime_type || fileType;
             const finalMimeType = file.original_mime_type || file.mime_type || fileType;
-            
+
             return {
               name: file.name || 'arquivo',
               type: finalType,
@@ -733,7 +733,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             };
           });
         }
-        
+
         // Filter out internal context messages that shouldn't be displayed to the user
         // These are messages that contain "Contexto das etapas anteriores" which are
         // internal messages passed between workflow steps, not actual user messages
@@ -745,7 +745,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           // Skip this message - it's an internal context message, not a real user message
           return;
         }
-        
+
         // Build message with workflow metadata
         const message: Message = {
           id: `msg-${msg.timestamp || Date.now()}-${idx}-${Math.random().toString(36).substr(2, 9)}`,
@@ -754,7 +754,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
           files: files,
         };
-        
+
         // Add workflow step information if present
         if (msg.role === 'assistant' && workflowMetadata) {
           if (stepIndex !== undefined && agentName) {
@@ -762,7 +762,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             message.stepIndex = stepIndex;
             message.agentName = agentName;
             message.stepStatus = stepStatus as 'done' | 'error' | undefined;
-            
+
             // Add to workflow steps if not already present
             if (!loadedWorkflowSteps.find(s => s.stepIndex === stepIndex)) {
               loadedWorkflowSteps.push({
@@ -777,36 +777,36 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             message.stepIndex = undefined;
           }
         }
-        
+
         loadedMessages.push(message);
       });
-      
+
       // Sort workflow steps by stepIndex
       loadedWorkflowSteps.sort((a, b) => a.stepIndex - b.stepIndex);
-      
+
       // Merge loaded workflow steps with existing ones (from workflow_config)
       // This ensures we have all steps even if some weren't executed yet
       if (loadedWorkflowSteps.length > 0) {
         setWorkflowSteps(prev => {
           const merged = new Map<number, WorkflowStep>();
-          
+
           // Add existing steps from workflow_config
           prev.forEach(step => {
             merged.set(step.stepIndex, step);
           });
-          
+
           // Override with loaded steps (they have actual status)
           loadedWorkflowSteps.forEach(step => {
             merged.set(step.stepIndex, step);
           });
-          
+
           return Array.from(merged.values()).sort((a, b) => a.stepIndex - b.stepIndex);
         });
       } else {
         // If no workflow steps loaded, keep existing ones
         // (they will be initialized from workflow_config)
       }
-      
+
       setMessages(loadedMessages);
     } catch (error) {
       setSessionId(null);
@@ -825,12 +825,12 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);
       }
-      
+
       scrollTimeoutRef.current = setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
       }, 100);
     }
-    
+
     return () => {
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);
@@ -840,7 +840,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInputMessage(e.target.value);
-    
+
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
       inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 200)}px`;
@@ -849,7 +849,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   const handleStartAgent = useCallback(async () => {
     const defaultMessage = 'Assuma seu papel como especialista e me ajude com clareza e objetividade.';
-    
+
     const userMessage: Message = {
       id: `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       role: 'user',
@@ -859,16 +859,16 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
     setMessages(prev => [...prev, userMessage]);
     setLoading(true);
-    
+
     // Reset workflow steps to pending
     setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'pending' as const })));
     currentStepIndexRef.current = -1;
     currentStepMessageIdRef.current = null;
-    
+
     // Reset real-time actions and timers
     setStepRealTimeActions(new Map());
     setStepStartTimes(new Map());
-    
+
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
     }
@@ -881,9 +881,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
     try {
       const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
-      
+
       let selectedModel: string;
-      
+
       if (localStorageModel && localStorageModel.trim() !== '') {
         selectedModel = localStorageModel;
       } else if (model && model.trim() !== '') {
@@ -895,9 +895,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       } else {
         selectedModel = 'openai/gpt-4o';
       }
-      
+
       const tempSessionId = `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      
+
       const requestBody = {
         message: defaultMessage,
         agent_id: agent.id,
@@ -906,11 +906,11 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
-      
+
       let fullResponseFromAPI = '';
       let displayedContent = '';
       let updateScheduled = false;
-      
+
       const updateMessageContent = (content: string) => {
         setMessages(prev => {
           const newMessages = [...prev];
@@ -926,7 +926,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           return newMessages;
         });
       };
-      
+
       const scheduleUpdate = (content: string) => {
         displayedContent = content;
         if (!updateScheduled) {
@@ -937,26 +937,23 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           });
         }
       };
-      
+
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
-      
+
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          
-          // Remove "data: " prefix if present (SSE format)
-          let cleanChunk = chunk.trim();
-          if (cleanChunk.startsWith('data: ')) {
-            cleanChunk = cleanChunk.substring(6);
-          }
-          
+
+          // Use chunk directly (apiClient already processed SSE format)
+          let cleanChunk = chunk;
+
           if (!cleanChunk) {
             return;
           }
-          
+
           // Try to parse as JSON first (for events)
           let parsed: any = null;
           let isJson = false;
@@ -967,22 +964,22 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             // Not JSON, treat as text content
             isJson = false;
           }
-          
+
           // Handle session metadata
           if (!sessionMetadataProcessed && isJson && parsed?.type === 'session') {
             sessionMetadataProcessed = true;
             return;
           }
-          
+
           // Handle workflow_complete event
           // NOTE: We're keeping only the last agent's response, not a separate final message
           // The last step's response IS the final result, and it will be auto-expanded
           if (isJson && parsed?.type === 'workflow_complete') {
             console.log(`🏁 Workflow completo - todas as etapas finalizadas`);
-            
+
             // Ensure all workflow steps are marked as done
             setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
-            
+
             // Mark the last step message as done if it exists
             setMessages(prev => prev.map(msg => {
               if (msg.stepIndex !== undefined && msg.stepIndex === workflowSteps.length - 1) {
@@ -990,50 +987,50 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
               return msg;
             }));
-            
+
             currentStepMessageIdRef.current = null;
-            
+
             // Force scroll to bottom after a short delay to show the expanded last step
             setTimeout(() => {
               if (messagesEndRef.current) {
                 messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
               }
             }, 300);
-            
+
             return;
           }
-          
+
           // Handle workflow_step events
           if (isJson && parsed?.type === 'workflow_step') {
             if (parsed.status === 'start') {
               const stepIndex = parsed.step_index;
               currentStepIndexRef.current = stepIndex;
-              
+
               console.log(`🔄 Workflow step ${stepIndex + 1}/${parsed.total_steps} started: ${parsed.agent_name}`);
-              
+
               // Update workflow step status
-              setWorkflowSteps(prev => prev.map(step => 
-                step.stepIndex === stepIndex 
+              setWorkflowSteps(prev => prev.map(step =>
+                step.stepIndex === stepIndex
                   ? { ...step, status: 'running' as const }
                   : step.stepIndex < stepIndex
-                  ? { ...step, status: 'done' as const }
-                  : step
+                    ? { ...step, status: 'done' as const }
+                    : step
               ));
-              
+
               // Record step start time
               setStepStartTimes(prev => {
                 const newMap = new Map(prev);
                 newMap.set(stepIndex, Date.now());
                 return newMap;
               });
-              
+
               // Reset real-time actions for this step
               setStepRealTimeActions(prev => {
                 const newMap = new Map(prev);
                 newMap.set(stepIndex, []);
                 return newMap;
               });
-              
+
               // Create new assistant message for this step
               const stepMessage: Message = {
                 id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -1045,36 +1042,36 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 stepStatus: 'running',
                 realTimeActions: [],
               };
-              
+
               currentStepMessageIdRef.current = stepMessage.id;
               fullResponseFromAPI = ''; // Reset for new step
               setMessages(prev => [...prev, stepMessage]);
-              
+
               return;
             } else if (parsed.status === 'end') {
               const stepIndex = parsed.step_index;
-              
+
               console.log(`✅ Workflow step ${stepIndex + 1}/${parsed.total_steps} ended: ${parsed.agent_name}`);
-              
+
               // Update workflow step status
-              setWorkflowSteps(prev => prev.map(step => 
-                step.stepIndex === stepIndex 
+              setWorkflowSteps(prev => prev.map(step =>
+                step.stepIndex === stepIndex
                   ? { ...step, status: 'done' as const }
                   : step
               ));
-              
+
               // Update message status to done
-              setMessages(prev => prev.map(msg => 
+              setMessages(prev => prev.map(msg =>
                 msg.id === currentStepMessageIdRef.current
                   ? { ...msg, stepStatus: 'done' as const }
                   : msg
               ));
-              
+
               currentStepMessageIdRef.current = null;
               return;
             }
           }
-          
+
           // Handle error events
           if (isJson && parsed?.type === 'error') {
             if (parsed.code === 'token_limit') {
@@ -1091,24 +1088,24 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 description: parsed.message || parsed.error || 'Algo deu errado.',
                 duration: 5000,
               });
-              
+
               // Mark current step as error if we're in a workflow
               if (currentStepIndexRef.current >= 0) {
-                setWorkflowSteps(prev => prev.map(step => 
-                  step.stepIndex === currentStepIndexRef.current 
+                setWorkflowSteps(prev => prev.map(step =>
+                  step.stepIndex === currentStepIndexRef.current
                     ? { ...step, status: 'error' as const }
                     : step
                 ));
-                
+
                 // Update message status to error
-                setMessages(prev => prev.map(msg => 
+                setMessages(prev => prev.map(msg =>
                   msg.id === currentStepMessageIdRef.current
                     ? { ...msg, stepStatus: 'error' as const }
                     : msg
                 ));
               }
             }
-            
+
             setMessages(prev => {
               if (currentStepMessageIdRef.current) {
                 return prev.filter(msg => msg.id !== currentStepMessageIdRef.current);
@@ -1118,7 +1115,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             setLoading(false);
             return;
           }
-          
+
           // Handle text content
           if (!isJson && cleanChunk) {
             // If no step message exists yet, create one (fallback for non-workflow responses)
@@ -1135,28 +1132,28 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 stepStatus: 'running',
                 realTimeActions: [],
               };
-              
+
               currentStepMessageIdRef.current = stepMessage.id;
               currentStepIndexRef.current = defaultStepIndex;
               fullResponseFromAPI = '';
-              
+
               // Record step start time
               setStepStartTimes(prev => {
                 const newMap = new Map(prev);
                 newMap.set(defaultStepIndex, Date.now());
                 return newMap;
               });
-              
+
               // Update step status to running
-              setWorkflowSteps(prev => prev.map(step => 
-                step.stepIndex === defaultStepIndex 
+              setWorkflowSteps(prev => prev.map(step =>
+                step.stepIndex === defaultStepIndex
                   ? { ...step, status: 'running' as const }
                   : step
               ));
-              
+
               setMessages(prev => [...prev, stepMessage]);
             }
-            
+
             // Append content to current step message
             if (currentStepMessageIdRef.current) {
               fullResponseFromAPI += cleanChunk;
@@ -1168,16 +1165,16 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         true,
         undefined
       );
-      
+
       requestAnimationFrame(() => {
         updateMessageContent(fullResponseFromAPI);
       });
 
     } catch (error: any) {
-      const isTokenError = error.message?.includes('Token limit exceeded') || 
-                           error.message?.includes('limite de tokens') ||
-                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
-      
+      const isTokenError = error.message?.includes('Token limit exceeded') ||
+        error.message?.includes('limite de tokens') ||
+        (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+
       if (isTokenError) {
         toast.error('Limite de tokens atingido', {
           description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
@@ -1193,7 +1190,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           duration: 5000,
         });
       }
-      
+
       setMessages(prev => prev.slice(0, -2));
     } finally {
       setLoading(false);
@@ -1205,19 +1202,19 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   const handleSendMessage = useCallback(async () => {
     const messageText = inputMessage;
-    
+
     if ((!messageText || !messageText.trim()) && selectedFiles.length === 0) {
       return;
     }
 
     const filesToSend = [...selectedFiles];
-    
+
     const messageFilesPromises = filesToSend.map(async (file) => {
       const kind = getFileKind(file);
       const isImage = kind === 'image';
       const isPdf = kind === 'pdf';
       let base64Data: string | undefined;
-      
+
       if (isImage || isPdf) {
         try {
           base64Data = await new Promise<string>((resolve, reject) => {
@@ -1233,7 +1230,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           console.error('Error converting file to base64:', error);
         }
       }
-      
+
       return {
         name: file.name,
         type: file.type,
@@ -1242,7 +1239,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         base64: base64Data,
       } as MessageFile;
     });
-    
+
     const messageFiles = await Promise.all(messageFilesPromises);
 
     const userMessage: Message = {
@@ -1256,18 +1253,18 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
     setLoading(true);
-    
+
     // Reset workflow steps to pending
     setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'pending' as const })));
     currentStepIndexRef.current = -1;
     currentStepMessageIdRef.current = null;
-    
+
     // Reset real-time actions and timers
     setStepRealTimeActions(new Map());
     setStepStartTimes(new Map());
-    
+
     setSelectedFiles([]);
-    
+
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
     }
@@ -1280,9 +1277,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
     try {
       const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
-      
+
       let selectedModel: string;
-      
+
       if (localStorageModel && localStorageModel.trim() !== '') {
         selectedModel = localStorageModel;
       } else if (model && model.trim() !== '') {
@@ -1294,9 +1291,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       } else {
         selectedModel = 'openai/gpt-4o';
       }
-      
+
       const isFirstRealMessage = messages.length > 0 && !sessionId;
-      
+
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
@@ -1305,11 +1302,11 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
-      
+
       let fullResponseFromAPI = '';
       let displayedContent = '';
       let updateScheduled = false;
-      
+
       const updateMessageContent = (content: string) => {
         setMessages(prev => {
           const newMessages = [...prev];
@@ -1325,7 +1322,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           return newMessages;
         });
       };
-      
+
       const scheduleUpdate = (content: string) => {
         displayedContent = content;
         if (!updateScheduled) {
@@ -1336,26 +1333,23 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           });
         }
       };
-      
+
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
-      
+
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
           chunkCount++;
-          
-          // Remove "data: " prefix if present (SSE format)
-          let cleanChunk = chunk.trim();
-          if (cleanChunk.startsWith('data: ')) {
-            cleanChunk = cleanChunk.substring(6);
-          }
-          
+
+          // Use chunk directly (apiClient already processed SSE format)
+          let cleanChunk = chunk;
+
           if (!cleanChunk) {
             return;
           }
-          
+
           // Try to parse as JSON first (for events)
           let parsed: any = null;
           let isJson = false;
@@ -1366,58 +1360,58 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             // Not JSON, treat as text content
             isJson = false;
           }
-          
+
           // Handle session metadata
           if (!sessionMetadataProcessed && isJson && parsed?.type === 'session') {
             setSessionId(parsed.session_id);
             sessionMetadataProcessed = true;
-            
+
             window.dispatchEvent(new CustomEvent('newSessionCreated', {
               detail: { sessionId: parsed.session_id }
             }));
-            
+
             if (parsed.is_new && !sessionId) {
               router.push(`/agents/${agent.id}?session=${parsed.session_id}`);
-              
+
               checkTokenLimit().catch(err => {
                 console.error('Error checking token limit:', err);
               });
             }
-            
+
             return;
           }
-          
+
           // Handle workflow_step events
           if (isJson && parsed?.type === 'workflow_step') {
             if (parsed.status === 'start') {
               const stepIndex = parsed.step_index;
               currentStepIndexRef.current = stepIndex;
-              
+
               console.log(`🔄 Workflow step ${stepIndex + 1}/${parsed.total_steps} started: ${parsed.agent_name}`);
-              
+
               // Record step start time
               setStepStartTimes(prev => {
                 const newMap = new Map(prev);
                 newMap.set(stepIndex, Date.now());
                 return newMap;
               });
-              
+
               // Reset real-time actions for this step
               setStepRealTimeActions(prev => {
                 const newMap = new Map(prev);
                 newMap.set(stepIndex, []);
                 return newMap;
               });
-              
+
               // Update workflow step status
-              setWorkflowSteps(prev => prev.map(step => 
-                step.stepIndex === stepIndex 
+              setWorkflowSteps(prev => prev.map(step =>
+                step.stepIndex === stepIndex
                   ? { ...step, status: 'running' as const }
                   : step.stepIndex < stepIndex
-                  ? { ...step, status: 'done' as const }
-                  : step
+                    ? { ...step, status: 'done' as const }
+                    : step
               ));
-              
+
               // Create new assistant message for this step
               const stepMessage: Message = {
                 id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -1429,36 +1423,36 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 stepStatus: 'running',
                 realTimeActions: [],
               };
-              
+
               currentStepMessageIdRef.current = stepMessage.id;
               fullResponseFromAPI = ''; // Reset for new step
               setMessages(prev => [...prev, stepMessage]);
-              
+
               return;
             } else if (parsed.status === 'end') {
               const stepIndex = parsed.step_index;
-              
+
               console.log(`✅ Workflow step ${stepIndex + 1}/${parsed.total_steps} ended: ${parsed.agent_name}`);
-              
+
               // Update workflow step status
-              setWorkflowSteps(prev => prev.map(step => 
-                step.stepIndex === stepIndex 
+              setWorkflowSteps(prev => prev.map(step =>
+                step.stepIndex === stepIndex
                   ? { ...step, status: 'done' as const }
                   : step
               ));
-              
+
               // Update message status to done
-              setMessages(prev => prev.map(msg => 
+              setMessages(prev => prev.map(msg =>
                 msg.id === currentStepMessageIdRef.current
                   ? { ...msg, stepStatus: 'done' as const }
                   : msg
               ));
-              
+
               currentStepMessageIdRef.current = null;
               return;
             }
           }
-          
+
           // Handle error events
           if (isJson && parsed?.type === 'error') {
             if (parsed.code === 'token_limit') {
@@ -1475,24 +1469,24 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 description: parsed.message || parsed.error || 'Algo deu errado.',
                 duration: 5000,
               });
-              
+
               // Mark current step as error if we're in a workflow
               if (currentStepIndexRef.current >= 0) {
-                setWorkflowSteps(prev => prev.map(step => 
-                  step.stepIndex === currentStepIndexRef.current 
+                setWorkflowSteps(prev => prev.map(step =>
+                  step.stepIndex === currentStepIndexRef.current
                     ? { ...step, status: 'error' as const }
                     : step
                 ));
-                
+
                 // Update message status to error
-                setMessages(prev => prev.map(msg => 
+                setMessages(prev => prev.map(msg =>
                   msg.id === currentStepMessageIdRef.current
                     ? { ...msg, stepStatus: 'error' as const }
                     : msg
                 ));
               }
             }
-            
+
             setMessages(prev => {
               if (currentStepMessageIdRef.current) {
                 return prev.filter(msg => msg.id !== currentStepMessageIdRef.current);
@@ -1502,7 +1496,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             setLoading(false);
             return;
           }
-          
+
           // Handle text content
           if (!isJson && cleanChunk) {
             // If no step message exists yet, create one (fallback for non-workflow responses)
@@ -1519,28 +1513,28 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 stepStatus: 'running',
                 realTimeActions: [],
               };
-              
+
               currentStepMessageIdRef.current = stepMessage.id;
               currentStepIndexRef.current = defaultStepIndex;
               fullResponseFromAPI = '';
-              
+
               // Record step start time
               setStepStartTimes(prev => {
                 const newMap = new Map(prev);
                 newMap.set(defaultStepIndex, Date.now());
                 return newMap;
               });
-              
+
               // Update step status to running
-              setWorkflowSteps(prev => prev.map(step => 
-                step.stepIndex === defaultStepIndex 
+              setWorkflowSteps(prev => prev.map(step =>
+                step.stepIndex === defaultStepIndex
                   ? { ...step, status: 'running' as const }
                   : step
               ));
-              
+
               setMessages(prev => [...prev, stepMessage]);
             }
-            
+
             // Append content to current step message
             if (currentStepMessageIdRef.current) {
               fullResponseFromAPI += cleanChunk;
@@ -1552,18 +1546,18 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         true,
         selectedFiles.length > 0 ? selectedFiles : undefined
       );
-      
+
       setSelectedFiles([]);
-      
+
       requestAnimationFrame(() => {
         updateMessageContent(fullResponseFromAPI);
       });
 
     } catch (error: any) {
-      const isTokenError = error.message?.includes('Token limit exceeded') || 
-                           error.message?.includes('limite de tokens') ||
-                           (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
-      
+      const isTokenError = error.message?.includes('Token limit exceeded') ||
+        error.message?.includes('limite de tokens') ||
+        (error.detail && typeof error.detail === 'object' && error.detail.error === 'Token limit exceeded');
+
       if (isTokenError) {
         toast.error('Limite de tokens atingido', {
           description: 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
@@ -1579,7 +1573,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           duration: 5000,
         });
       }
-      
+
       setMessages(prev => prev.slice(0, -2));
     } finally {
       setLoading(false);
@@ -1600,10 +1594,10 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       }
 
       const stats = await apiClient.get<any>('/api/tokens/usage');
-      
+
       const remaining = stats?.tokens?.remaining ?? 0;
       const limit = stats?.tokens?.limit ?? 0;
-      
+
       return remaining > 0 || limit === 0;
     } catch (error) {
       console.error('Error checking token limit:', error);
@@ -1621,15 +1615,15 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    
+
     const remainingSlots = 5 - selectedFiles.length;
     if (remainingSlots <= 0) {
       alert('Você pode anexar no máximo 5 arquivos');
       return;
     }
-    
+
     const filesToAdd = files.slice(0, remainingSlots);
-    
+
     const map = imagePreviewUrlsRef.current;
     for (const file of filesToAdd) {
       if (getFileKind(file) === 'image') {
@@ -1639,22 +1633,22 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         }
       }
     }
-    
+
     setSelectedFiles(prev => [...prev, ...filesToAdd]);
-    
+
     requestAnimationFrame(() => {
       setPreviewUrlsReady(prev => prev + 1);
     });
-    
+
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
-  
+
   const handleRemoveFile = (index: number) => {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
-  
+
   useEffect(() => {
     if (inputRef.current && inputContainerRef.current) {
       inputRef.current.style.height = 'auto';
@@ -1697,7 +1691,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     const activeStep = workflowSteps.find(s => s.status === 'running');
                     const doneCount = workflowSteps.filter(s => s.status === 'done').length;
                     const isExecuting = activeStep !== undefined;
-                    
+
                     return (
                       <>
                         {isExecuting ? (
@@ -1707,7 +1701,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                         ) : (
                           <div className="h-2 w-2 rounded-full bg-zinc-400 shrink-0"></div>
                         )}
-                        
+
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           {isExecuting && activeStep ? (
                             <>
@@ -1728,7 +1722,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                             </span>
                           )}
                         </div>
-                        
+
                         {/* Progress Counter */}
                         <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shrink-0">
                           <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -1739,7 +1733,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     );
                   })()}
                 </div>
-                
+
                 {/* Expand Button */}
                 <button
                   onClick={() => setWorkflowProgressOpen(!workflowProgressOpen)}
@@ -1753,7 +1747,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   )}
                 </button>
               </div>
-              
+
               {/* Expanded List (Collapsible) */}
               <CollapsibleContent>
                 <div className="px-4 pb-3 pt-1 border-t border-zinc-200 dark:border-zinc-800">
@@ -1762,11 +1756,11 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                       const SubAgentIcon = step.agentId && subAgents.find(sa => sa.id === step.agentId)
                         ? getAgentIcon(subAgents.find(sa => sa.id === step.agentId)?.icon)
                         : HiSparkles;
-                      
+
                       const isActive = step.status === 'running';
                       const isDone = step.status === 'done';
                       const isError = step.status === 'error';
-                      
+
                       return (
                         <div
                           key={step.stepIndex}
@@ -1835,11 +1829,11 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   </Button>
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
-                      <AnimatedGradientIcon 
-                        Icon={AgentIcon} 
-                        className="h-4 w-4" 
+                      <AnimatedGradientIcon
+                        Icon={AgentIcon}
+                        className="h-4 w-4"
                         uniqueId={`header-${agent.id}`}
-                        key={agent.icon || 'default'} 
+                        key={agent.icon || 'default'}
                       />
                     </div>
                     <h1 className="text-base font-bold text-zinc-950 dark:text-white truncate">
@@ -1920,45 +1914,45 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         {mounted ? (
           <Collapsible open={configOpen} onOpenChange={setConfigOpen}>
             <CollapsibleContent>
-            <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
-              <div className="space-y-4">
-                {agent.description && (
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      Descrição
-                    </h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                      {agent.description}
-                    </p>
-                  </div>
-                )}
-
-                {agent.workflow_config?.agents && (
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
-                      Subagentes ({subAgents.length})
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {loadingSubAgents ? (
-                        <span className="text-sm text-zinc-500">Carregando...</span>
-                      ) : (
-                        subAgents.map((subAgent) => {
-                          const SubAgentIcon = getAgentIcon(subAgent.icon);
-                          return (
-                            <Badge key={subAgent.id} variant="secondary" className="text-xs flex items-center gap-1.5">
-                              <SubAgentIcon className="h-3 w-3" />
-                              {subAgent.name}
-                            </Badge>
-                          );
-                        })
-                      )}
+              <div className="mx-auto max-w-4xl px-4 py-4 border-t border-zinc-200 dark:border-zinc-800">
+                <div className="space-y-4">
+                  {agent.description && (
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                        Descrição
+                      </h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                        {agent.description}
+                      </p>
                     </div>
-                  </div>
-                )}
+                  )}
+
+                  {agent.workflow_config?.agents && (
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
+                        Subagentes ({subAgents.length})
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {loadingSubAgents ? (
+                          <span className="text-sm text-zinc-500">Carregando...</span>
+                        ) : (
+                          subAgents.map((subAgent) => {
+                            const SubAgentIcon = getAgentIcon(subAgent.icon);
+                            return (
+                              <Badge key={subAgent.id} variant="secondary" className="text-xs flex items-center gap-1.5">
+                                <SubAgentIcon className="h-3 w-3" />
+                                {subAgent.name}
+                              </Badge>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
+            </CollapsibleContent>
+          </Collapsible>
         ) : null}
 
         {/* Messages Area */}
@@ -1976,18 +1970,18 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             <div className="flex h-full items-center justify-center px-4 py-8">
               <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center pt-8 md:pt-16">
                 <div className="mb-8 flex h-32 w-32 items-center justify-center rounded-2xl bg-transparent">
-                  <AnimatedGradientIcon 
-                    Icon={AgentIcon} 
-                    className="h-16 w-16" 
+                  <AnimatedGradientIcon
+                    Icon={AgentIcon}
+                    className="h-16 w-16"
                     uniqueId={`empty-${agent.id}`}
-                    key={agent.icon || 'default'} 
+                    key={agent.icon || 'default'}
                   />
                 </div>
-                
+
                 <h2 className="text-4xl font-bold text-zinc-950 dark:text-white mb-4">
                   {agent.name}
                 </h2>
-                
+
                 {agent.description && (
                   <div className="mb-8 max-w-2xl">
                     <p className="text-center text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed px-4">
@@ -1995,7 +1989,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     </p>
                   </div>
                 )}
-                
+
                 <div className="flex flex-col items-center gap-4">
                   <Button
                     onClick={handleStartAgent}
@@ -2012,7 +2006,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                       'Iniciar agente'
                     )}
                   </Button>
-                  
+
                   <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800">
                     <HiInformationCircle className="h-4 w-4" />
                     <span>Ou envie uma mensagem para começar</span>
@@ -2026,9 +2020,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 {messages.map((msg, idx) => (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${
-                      msg.role === 'user' ? 'items-end' : 'items-start'
-                    }`}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
+                      }`}
                   >
                     {msg.role === 'user' ? (
                       <>
@@ -2037,26 +2030,26 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                             {msg.files.map((file, fileIdx) => {
                               const kind = getFileKind({ name: file.name, type: file.type });
                               const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
-                              
+
                               const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
                                 ? { ...file, base64: file.url }
                                 : file;
-                              
+
                               return (
                                 <button
                                   key={fileIdx}
                                   onClick={() => setViewingFile(fileWithBase64)}
-                                  className={kind === 'image' && imageUrl 
-                                    ? "cursor-pointer hover:opacity-90 transition-opacity" 
+                                  className={kind === 'image' && imageUrl
+                                    ? "cursor-pointer hover:opacity-90 transition-opacity"
                                     : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
                                   }
                                 >
                                   {kind === 'image' && imageUrl ? (
                                     <>
                                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img 
-                                        src={imageUrl} 
-                                        alt={file.name} 
+                                      <img
+                                        src={imageUrl}
+                                        alt={file.name}
                                         className="h-24 w-24 object-cover rounded"
                                       />
                                     </>
@@ -2100,7 +2093,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                       <div className="w-full max-w-full">
                         {/* Collapsible Step Block for Workflow Messages */}
                         {msg.stepIndex !== undefined && msg.agentName ? (
-                          <StepCollapsibleBlock 
+                          <StepCollapsibleBlock
                             message={msg}
                             workflowSteps={workflowSteps}
                             loading={loading}
@@ -2112,9 +2105,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                           <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
                             <div className="text-sm leading-relaxed md:text-base break-words">
                               {msg.content ? (
-                                <MessageBoxChat 
-                                  key={`${msg.id}-${msg.content.length}`} 
-                                  output={msg.content} 
+                                <MessageBoxChat
+                                  key={`${msg.id}-${msg.content.length}`}
+                                  output={msg.content}
                                   isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                                 />
                               ) : (
@@ -2134,9 +2127,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                           <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
                             <div className="text-sm leading-relaxed md:text-base break-words">
                               {msg.content ? (
-                                <MessageBoxChat 
-                                  key={`${msg.id}-${msg.content.length}`} 
-                                  output={msg.content} 
+                                <MessageBoxChat
+                                  key={`${msg.id}-${msg.content.length}`}
+                                  output={msg.content}
                                   isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                                 />
                               ) : (
@@ -2178,13 +2171,13 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           const activeStep = workflowSteps.find(s => s.status === 'running');
           const doneCount = workflowSteps.filter(s => s.status === 'done').length;
           const isExecuting = activeStep !== undefined && loading;
-          
+
           if (!isExecuting || !activeStep) return null;
-          
+
           const minutes = Math.floor(currentStepDuration / 60);
           const seconds = currentStepDuration % 60;
           const durationStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-          
+
           return (
             <div className="sticky bottom-0 z-45 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-t border-zinc-200 dark:border-zinc-800 px-4 py-2">
               <div className="mx-auto max-w-4xl flex items-center gap-3">
@@ -2218,7 +2211,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         })()}
 
         {/* Input Bar */}
-        <div 
+        <div
           className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
           style={{
             left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
@@ -2231,9 +2224,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         >
           <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
             <div
-              className={`relative flex items-end gap-2 border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${
-                selectedFiles.length > 0 ? 'rounded-3xl' : 'rounded-full'
-              }`}
+              className={`relative flex items-end gap-2 border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${selectedFiles.length > 0 ? 'rounded-3xl' : 'rounded-full'
+                }`}
             >
               <input
                 ref={fileInputRef}
@@ -2243,8 +2235,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 onChange={handleFileSelect}
                 className="hidden"
               />
-              
-              <div 
+
+              <div
                 ref={inputContainerRef}
                 className="flex-1 flex flex-col gap-2 min-h-[24px]"
               >
@@ -2254,7 +2246,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                       const kind = getFileKind(file);
                       const key = fileKey(file);
                       const previewUrl = kind === 'image' ? imagePreviewUrlsRef.current.get(key) : undefined;
-                      
+
                       return (
                         <div
                           key={key}
@@ -2343,7 +2335,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     disabled={loading}
                     rows={1}
                     className="flex-1 resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto placeholder:leading-6"
-                    style={{ 
+                    style={{
                       minHeight: '24px',
                       paddingTop: '0.25rem',
                       paddingBottom: '0.25rem',
@@ -2397,7 +2389,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel 
+            <AlertDialogCancel
               disabled={deleting}
               className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-950 dark:text-white hover:bg-zinc-50 dark:hover:bg-zinc-800"
             >
@@ -2423,11 +2415,11 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
       {/* File Viewer Modal */}
       {viewingFile && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
           onClick={() => setViewingFile(null)}
         >
-          <div 
+          <div
             className="relative w-[75vw] h-[75vh] max-w-[900px] max-h-[80vh] bg-white dark:bg-zinc-900 rounded-lg shadow-lg flex flex-col border border-zinc-200 dark:border-zinc-800"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2444,28 +2436,28 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 const kind = getFileKind({ name: viewingFile.name, type: viewingFile.type });
                 const fileBase64 = (viewingFile as any).base64;
                 const fileUrl = viewingFile.url;
-                
+
                 let pdfUrl: string | null = null;
                 if (kind === 'pdf') {
                   if (fileUrl) {
                     pdfUrl = fileUrl;
                   } else if (fileBase64) {
-                    pdfUrl = fileBase64.startsWith('data:') 
-                      ? fileBase64 
+                    pdfUrl = fileBase64.startsWith('data:')
+                      ? fileBase64
                       : `data:application/pdf;base64,${fileBase64}`;
                   }
                 }
-                
-                const imageUrl = kind === 'image' 
+
+                const imageUrl = kind === 'image'
                   ? (fileUrl || fileBase64)
                   : null;
-                
+
                 if (kind === 'image' && imageUrl) {
                   return (
                     <div className="flex flex-col items-center flex-1">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img 
-                        src={imageUrl} 
+                      <img
+                        src={imageUrl}
                         alt={viewingFile.name}
                         className="max-w-full max-h-[calc(75vh-60px)] object-contain rounded"
                       />
