@@ -560,6 +560,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
       };
 
+      // Accumulated response content from API
       let fullResponseFromAPI = '';
       let displayedContent = '';
       let updateScheduled = false;
@@ -593,65 +594,82 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
+      let shouldStopProcessing = false;
+
+      const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
+      const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
+          if (shouldStopProcessing) return;
           chunkCount++;
 
-          if (!sessionMetadataProcessed) {
-            try {
-              const parsed = JSON.parse(chunk.trim());
-              if (parsed.type === 'session') {
-                // Don't set session ID for default message - session will be created with first real user message
-                // This prevents the default message from being used as session title
-                sessionMetadataProcessed = true;
+          // Helper function to process actual content
+          const processContentChunk = (content: string) => {
+            if (!content) return;
 
-                // Don't dispatch newSessionCreated event or redirect for default message
-                // Session will be properly created when user sends their first real message
+            // 1. Check for error JSON
+            if (content.includes('"type":"error"')) {
+              const match = content.match(errorJsonPattern);
+              if (match) {
+                try {
+                  const errorData = JSON.parse(match[0]);
+                  shouldStopProcessing = true;
+                  displayedContent = '';
 
-                return;
+                  if (errorData.code === 'token_limit') {
+                    toast.error('Limite de tokens atingido', {
+                      description: errorData.message || 'Você atingiu o limite mensal do seu plano.',
+                      action: {
+                        label: 'Fazer Upgrade',
+                        onClick: () => router.push('/settings?tab=payment'),
+                      },
+                      duration: 10000,
+                    });
+                  } else {
+                    toast.error('Erro', {
+                      description: errorData.message || errorData.error || 'Algo deu errado.',
+                      duration: 5000,
+                    });
+                  }
+
+                  setMessages(prev => prev.slice(0, -1));
+                  setLoading(false);
+                  return;
+                } catch (e) { }
               }
-            } catch (e) {
-              // Not JSON metadata, continue processing as content
+            }
+
+            // 2. Handle text content
+            if (content.trim() && !content.startsWith('{')) {
+              fullResponseFromAPI += content;
+              displayedContent = fullResponseFromAPI;
+              scheduleUpdate(displayedContent);
+            }
+          };
+
+          // Process session metadata if not already done
+          if (!sessionMetadataProcessed && chunk.includes('"type":"session"')) {
+            const match = chunk.match(sessionJsonPattern);
+            if (match) {
+              try {
+                const metadata = JSON.parse(match[0]);
+                if (metadata.type === 'session' && metadata.session_id) {
+                  // Don't set session ID or redirect for default message in handleStartAgent
+                  sessionMetadataProcessed = true;
+
+                  const remaining = chunk.replace(match[0], '');
+                  if (remaining) processContentChunk(remaining);
+                  return;
+                }
+              } catch (e) { }
             }
           }
 
-          try {
-            const parsed = JSON.parse(chunk.trim());
-            if (parsed.type === 'error') {
-              if (parsed.code === 'token_limit') {
-                toast.error('Limite de tokens atingido', {
-                  description: parsed.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
-                  action: {
-                    label: 'Fazer Upgrade',
-                    onClick: () => router.push('/settings?tab=payment'),
-                  },
-                  duration: 10000,
-                });
-              } else {
-                toast.error('Erro', {
-                  description: parsed.message || parsed.error || 'Algo deu errado.',
-                  duration: 5000,
-                });
-              }
-
-              setMessages(prev => prev.slice(0, -1));
-              setLoading(false);
-              return;
-            }
-          } catch (e) {
-            // Not error JSON, continue processing as content
-          }
-
-          if (!chunk) {
-            return;
-          }
-
-          fullResponseFromAPI += chunk;
-          displayedContent = fullResponseFromAPI;
-          scheduleUpdate(displayedContent);
+          // Process the chunk
+          processContentChunk(chunk);
         },
         true,
         undefined // No files for default message
@@ -816,6 +834,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       });
 
 
+      // Accumulated response content from API
       let fullResponseFromAPI = '';
       let displayedContent = '';
       let isDisplaying = true;
@@ -852,100 +871,100 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
+      let shouldStopProcessing = false;
+
+      const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
+      const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
+          if (shouldStopProcessing) return;
           chunkCount++;
 
-          // Process SSE format: chunk comes without "data: " prefix (already processed by apiClient)
-          // Check if chunk is session metadata JSON
-          if (!sessionMetadataProcessed) {
-            try {
-              // Try to parse as JSON (could be session metadata)
-              const parsed = JSON.parse(chunk.trim());
-              if (parsed.type === 'session') {
-                setSessionId(parsed.session_id);
-                sessionMetadataProcessed = true;
+          // Helper function to process actual content
+          const processContentChunk = (content: string) => {
+            if (!content) return;
 
-                // Dispatch event to notify sidebar
-                window.dispatchEvent(new CustomEvent('newSessionCreated', {
-                  detail: { sessionId: parsed.session_id }
-                }));
+            // 1. Check for error JSON
+            if (content.includes('"type":"error"')) {
+              const match = content.match(errorJsonPattern);
+              if (match) {
+                try {
+                  const errorData = JSON.parse(match[0]);
+                  shouldStopProcessing = true;
+                  displayedContent = '';
+                  isDisplaying = false;
 
-                // If new session, redirect in background (non-blocking)
-                if (parsed.is_new && !sessionId) {
-                  router.push(`/agents/${agent.id}?session=${parsed.session_id}`);
+                  if (errorData.code === 'token_limit') {
+                    toast.error('Limite de tokens atingido', {
+                      description: errorData.message || 'Você atingiu o limite mensal do seu plano.',
+                      action: {
+                        label: 'Fazer Upgrade',
+                        onClick: () => router.push('/settings?tab=payment'),
+                      },
+                      duration: 10000,
+                    });
+                  } else {
+                    toast.error('Erro', {
+                      description: errorData.message || errorData.error || 'Algo deu errado.',
+                      duration: 5000,
+                    });
+                  }
 
-                  // Check token limit in background (non-blocking)
-                  checkTokenLimit().catch(err => {
-                    console.error('Error checking token limit:', err);
-                  });
+                  setMessages(prev => prev.slice(0, -1));
+                  setLoading(false);
+                  return;
+                } catch (e) { }
+              }
+            }
+
+            // 2. Handle text content
+            if (content.trim() && !content.startsWith('{')) {
+              fullResponseFromAPI += content;
+              displayedContent = fullResponseFromAPI;
+              scheduleUpdate(displayedContent);
+            }
+          };
+
+          // Process session metadata if not already done
+          if (!sessionMetadataProcessed && chunk.includes('"type":"session"')) {
+            const match = chunk.match(sessionJsonPattern);
+            if (match) {
+              try {
+                const metadata = JSON.parse(match[0]);
+                if (metadata.type === 'session' && metadata.session_id) {
+                  setSessionId(metadata.session_id);
+                  sessionMetadataProcessed = true;
+
+                  window.dispatchEvent(new CustomEvent('newSessionCreated', {
+                    detail: { sessionId: metadata.session_id }
+                  }));
+
+                  if (metadata.is_new && !sessionId) {
+                    router.replace(`/agents/${agent.id}?session=${metadata.session_id}`);
+                    checkTokenLimit().catch(err => console.error('Error checking token limit:', err));
+                  }
+
+                  const remaining = chunk.replace(match[0], '');
+                  if (remaining) processContentChunk(remaining);
+                  return;
                 }
-
-                // Skip this metadata chunk, continue processing content chunks
-                return;
-              }
-            } catch (e) {
-              // Not JSON metadata, continue processing as content
+              } catch (e) { }
             }
           }
 
-          // Check for error JSON
-          try {
-            const parsed = JSON.parse(chunk.trim());
-            if (parsed.type === 'error') {
-              if (parsed.code === 'token_limit') {
-                toast.error('Limite de tokens atingido', {
-                  description: parsed.message || 'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar.',
-                  action: {
-                    label: 'Fazer Upgrade',
-                    onClick: () => router.push('/settings?tab=payment'),
-                  },
-                  duration: 10000,
-                });
-              } else {
-                toast.error('Erro', {
-                  description: parsed.message || parsed.error || 'Algo deu errado.',
-                  duration: 5000,
-                });
-              }
-
-              // Remove placeholder message and stop
-              setMessages(prev => prev.slice(0, -1));
-              setLoading(false);
-              return;
-            }
-          } catch (e) {
-            // Not error JSON, continue processing as content
-          }
-
-          // Process as content chunk
-          if (!chunk) {
-            return;
-          }
-
-          // Add content to response and display immediately
-          fullResponseFromAPI += chunk;
-          displayedContent = fullResponseFromAPI;
-
-          // Schedule immediate update (throttled by requestAnimationFrame)
-          scheduleUpdate(displayedContent);
-
+          // Process the chunk
+          processContentChunk(chunk);
         },
         true,
         filesToSend.length > 0 ? filesToSend : undefined
       );
 
-      // Clear selected files after sending
-      // setSelectedFiles([]); // Removed
-
-
       isDisplaying = false;
 
-
-      // Final update with complete response (ensure all content is displayed)
+      // Final update with complete response
       requestAnimationFrame(() => {
         updateMessageContent(fullResponseFromAPI);
       });
