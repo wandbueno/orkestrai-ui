@@ -82,21 +82,29 @@ export default function ConnectorsTab() {
 
     const handleConnect = async (provider: string) => {
         try {
-            const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
             let authPath = '';
 
             if (provider === 'google_calendar') {
                 authPath = '/api/mcp/google/calendar/oauth/authorize';
             } else if (provider === 'microsoft_teams') {
-                authPath = '/api/mcp/microsoft/teams/oauth/authorize';
+                authPath = '/oauth/microsoft/login';
             }
 
             if (authPath) {
-                // Redirect to the authorization URL
-                window.location.href = `${apiBaseUrl}${authPath}`;
+                // Fetch the authorization URL using the authenticated apiClient
+                // This ensures the Bearer token is sent in the headers
+                const response = await apiClient.get<{ authorization_url: string }>(authPath);
+
+                if (response && response.authorization_url) {
+                    // Redirect to the authorization URL returned by the backend
+                    window.location.href = response.authorization_url;
+                } else {
+                    toast.error('Não foi possível obter a URL de autorização.');
+                }
             }
-        } catch (error) {
-            toast.error('Erro ao iniciar conexão. Tente novamente.');
+        } catch (error: any) {
+            console.error('Error connecting:', error);
+            toast.error(error.message || 'Erro ao iniciar conexão. Tente novamente.');
         }
     };
 
