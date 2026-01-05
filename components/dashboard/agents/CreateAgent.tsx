@@ -32,7 +32,7 @@ import {
   HiCodeBracket,
   HiOutlineChatBubbleLeftRight
 } from 'react-icons/hi2';
-import { SiGooglecalendar, SiMicrosoft } from 'react-icons/si';
+import { SiGooglecalendar } from 'react-icons/si';
 import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
 import CategorySelector from './CategorySelector';
