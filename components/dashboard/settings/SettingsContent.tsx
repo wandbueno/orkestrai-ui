@@ -16,7 +16,8 @@ import {
   HiBars3,
   HiOutlineChartBar,
   HiOutlineRocketLaunch,
-  HiOutlineLockClosed
+  HiOutlineLockClosed,
+  HiOutlineLink
 } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
@@ -31,12 +32,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import ConnectorsTab from './ConnectorsTab';
 
 interface SettingsContentProps {
   userDetails: any;
 }
 
-type TabType = 'account' | 'appearance' | 'payment' | 'tokens';
+type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'connectors';
 
 const menuItems = [
   {
@@ -59,7 +61,11 @@ const menuItems = [
     label: 'Uso de Tokens',
     icon: HiOutlineChartBar,
   },
-
+  {
+    id: 'connectors' as TabType,
+    label: 'Conectores',
+    icon: HiOutlineLink,
+  },
 ];
 
 export default function SettingsContent({ userDetails: initialUserDetails }: SettingsContentProps) {
@@ -97,7 +103,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
-    if (tab && ['account', 'appearance', 'payment', 'tokens'].includes(tab)) {
+    if (tab && ['account', 'appearance', 'payment', 'tokens', 'connectors'].includes(tab)) {
       setActiveTab(tab as TabType);
     }
     // Allow deep-link opening the upgrade modal via ?upgrade=1
@@ -1131,6 +1137,10 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                   </div>
                 )}
               </div>
+            )}
+
+            {activeTab === 'connectors' && (
+              <ConnectorsTab />
             )}
 
 

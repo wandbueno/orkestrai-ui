@@ -29,8 +29,10 @@ import {
   HiArrowPath,
   HiArrowRight,
   HiSquares2X2,
-  HiCodeBracket
+  HiCodeBracket,
+  HiOutlineChatBubbleLeftRight
 } from 'react-icons/hi2';
+import { SiGooglecalendar, SiMicrosoft } from 'react-icons/si';
 import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
 import CategorySelector from './CategorySelector';
@@ -241,6 +243,8 @@ export default function CreateAgent(props: Props) {
   const [isPublic, setIsPublic] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
+  const [mcpTools, setMcpTools] = useState<any[]>([]);
+  const [loadingMcpTools, setLoadingMcpTools] = useState(false);
 
   // Workflow config
   const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>([]);
@@ -338,6 +342,47 @@ export default function CreateAgent(props: Props) {
 
     loadModels();
   }, []);
+
+  // Load MCP tools when entering configuration step
+  useEffect(() => {
+    const loadMcpTools = async () => {
+      if (!getToken()) return;
+      if (activeStep !== 2) return;
+
+      try {
+        setLoadingMcpTools(true);
+        // Fetch active connections
+        const connections = await apiClient.get<any[]>('/api/mcp/connections', true);
+
+        const allMcpTools: any[] = [];
+        for (const conn of connections) {
+          if (conn.is_active) {
+            try {
+              const response = await apiClient.get<{ tools: any[] }>(`/api/mcp/tools/${conn.provider}`, true);
+              if (response && response.tools) {
+                allMcpTools.push(...response.tools.map(t => ({
+                  id: t.name, // The backend already prefixes it: provider_toolname
+                  name: t.name.split('_').slice(1).join(' ').replace(/\b\w/g, l => l.toUpperCase()),
+                  description: t.description,
+                  provider: conn.provider,
+                  icon: conn.provider === 'google_calendar' ? SiGooglecalendar : HiOutlineChatBubbleLeftRight
+                })));
+              }
+            } catch (err) {
+              console.error(`Error fetching tools for ${conn.provider}:`, err);
+            }
+          }
+        }
+        setMcpTools(allMcpTools);
+      } catch (error) {
+        console.error('Error loading MCP tools:', error);
+      } finally {
+        setLoadingMcpTools(false);
+      }
+    };
+
+    loadMcpTools();
+  }, [activeStep]);
 
   // Load user agents when entering workflow configuration
   useEffect(() => {
@@ -825,7 +870,7 @@ export default function CreateAgent(props: Props) {
                                 Selecione as ferramentas que o agente pode usar (opcional)
                               </p>
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {AVAILABLE_TOOLS.map((tool) => {
+                                {[...AVAILABLE_TOOLS, ...mcpTools].map((tool) => {
                                   const Icon = tool.icon;
                                   const isSelected = selectedTools.includes(tool.id);
                                   return (
@@ -866,6 +911,11 @@ export default function CreateAgent(props: Props) {
                                       <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                                         {tool.description}
                                       </p>
+                                      {tool.provider && (
+                                        <Badge variant="outline" className="mt-2 text-[10px] uppercase tracking-wider opacity-70">
+                                          {tool.provider.replace('_', ' ')}
+                                        </Badge>
+                                      )}
                                     </motion.button>
                                   );
                                 })}
@@ -1277,11 +1327,12 @@ export default function CreateAgent(props: Props) {
                                   <Label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-bold">Ferramentas</Label>
                                   <div className="mt-2 flex flex-wrap gap-2">
                                     {selectedTools.length > 0 ? (
-                                      selectedTools.map(t => {
-                                        const tool = AVAILABLE_TOOLS.find(at => at.id === t);
+                                      [...AVAILABLE_TOOLS, ...mcpTools].map(t => {
+                                        const tool = [...AVAILABLE_TOOLS, ...mcpTools].find(at => at.id === t);
+                                        if (!tool && !selectedTools.includes(t)) return null;
                                         return (
                                           <Badge key={t} variant="secondary" className="px-3 py-1.5 text-zinc-900 dark:text-white">
-                                            {tool?.name}
+                                            {tool?.name || t}
                                           </Badge>
                                         );
                                       })
