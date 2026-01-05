@@ -15,13 +15,16 @@ export async function redirectToPath(path: string) {
 }
 
 export async function SignOut(formData: FormData) {
-  const pathName = String(formData.get('pathName')).trim();
   const cookieStore = await cookies();
 
-  // Remove auth token cookie
-  cookieStore.delete('auth_token');
+  // Remove auth token cookie with the correct domain
+  cookieStore.delete({
+    name: 'auth_token',
+    path: '/',
+    domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
+  });
 
-  return '/signin';
+  return redirect('/signin');
 }
 
 export async function signInWithEmail(formData: FormData) {
