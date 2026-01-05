@@ -32,9 +32,12 @@ function getApiBaseUrl(): string {
       return 'http://localhost:8001';
     }
 
+    // For orkestrai.com.br domain, use the api subdomain
+    if (hostname.includes('orkestrai.com.br')) {
+      return `${protocol}//api.orkestrai.com.br`;
+    }
+
     // For other hostnames (e.g., domain names), try to use same host with API port
-    // This handles cases where the app is accessed via a domain name
-    // Use http:// for development, or same protocol as current page
     const apiProtocol = protocol === 'https:' ? 'https:' : 'http:';
     const apiUrl = `${apiProtocol}//${hostname}:8001`;
     return apiUrl;

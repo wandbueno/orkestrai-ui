@@ -52,7 +52,7 @@ export async function requestPasswordUpdate(formData: FormData) {
   }
 
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
     const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
       method: 'POST',
       headers: {
@@ -106,7 +106,7 @@ export async function signInWithPassword(formData: FormData) {
   }
 
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
 
     // Validate API URL is configured
     if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
@@ -168,8 +168,9 @@ export async function signInWithPassword(formData: FormData) {
       cookieStore.set('auth_token', data.access_token, {
         path: '/',
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production', // true em produção (HTTPS)
+        secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
+        domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
       cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
@@ -230,7 +231,7 @@ export async function signUp(formData: FormData) {
   }
 
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
 
     // Validate API URL is configured
     if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
@@ -326,8 +327,9 @@ export async function signUp(formData: FormData) {
     cookieStore.set('auth_token', loginData.access_token, {
       path: '/',
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production', // true em produção (HTTPS)
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
+      domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
 
@@ -379,7 +381,7 @@ export async function updatePassword(formData: FormData) {
   // For password reset, we need token and email
   if (token && email) {
     try {
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
       const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
         method: 'POST',
         headers: {
