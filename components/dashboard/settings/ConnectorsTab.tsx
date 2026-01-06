@@ -87,7 +87,7 @@ export default function ConnectorsTab() {
             if (provider === 'google_calendar') {
                 authPath = '/api/mcp/google/calendar/oauth/authorize';
             } else if (provider === 'microsoft_teams') {
-                authPath = '/oauth/microsoft/login';
+                authPath = '/api/oauth/microsoft/login';
             }
 
             if (authPath) {
