@@ -44,11 +44,31 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
   // Helper function to format model name
   const formatModelName = (modelId: string): string => {
     const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
-    
+
     if (modelName === 'gemini-3-pro-preview') {
       return 'Gemini 3 Pro (Preview)';
     }
-    
+
+    if (modelName === 'gemini-2.0-flash-thinking-exp') {
+      return 'Gemini 2.0 Flash Thinking';
+    }
+
+    if (modelName === 'deepseek-reasoner') {
+      return 'DeepSeek R1';
+    }
+
+    if (modelName === 'deepseek-chat') {
+      return 'DeepSeek V3';
+    }
+
+    if (modelName === 'o1-preview') {
+      return 'o1 Preview';
+    }
+
+    if (modelName === 'o1-mini') {
+      return 'o1 Mini';
+    }
+
     return modelName
       .split('-')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -58,10 +78,11 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
   // Helper function to get provider name
   const getProviderName = (modelId: string): string => {
     if (modelId.includes('gemini')) return 'Google';
-    if (modelId.includes('gpt') || modelId.includes('openai')) return 'OpenAI';
+    if (modelId.includes('gpt') || modelId.includes('openai') || modelId.includes('o1')) return 'OpenAI';
     if (modelId.includes('claude')) return 'Anthropic';
     if (modelId.includes('llama')) return 'Meta';
     if (modelId.includes('mistral')) return 'Mistral';
+    if (modelId.includes('deepseek')) return 'DeepSeek';
     return 'AI';
   };
 
@@ -71,10 +92,10 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
       setLoadingModels(true);
       // Endpoint doesn't require authentication, so we pass requireAuth: false
       const response = await apiClient.get<{ providers: Record<string, string[]> }>('/api/models', false);
-      
+
       if (response && response.providers) {
         const modelList: ModelOption[] = [];
-        
+
         Object.entries(response.providers).forEach(([providerKey, modelIds]) => {
           (modelIds as string[]).forEach((modelId: string) => {
             modelList.push({
@@ -84,18 +105,19 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
             });
           });
         });
-        
+
         // Sort by provider order: OpenAI first, then Google, then others
         // This ensures the order matches what the backend returns
         const providerOrder: Record<string, number> = {
           'OpenAI': 0,
           'Google': 1,
-          'Anthropic': 2,
-          'Meta': 3,
-          'Mistral': 4,
-          'AI': 5,
+          'DeepSeek': 2,
+          'Anthropic': 3,
+          'Meta': 4,
+          'Mistral': 5,
+          'AI': 6,
         };
-        
+
         modelList.sort((a, b) => {
           const orderA = providerOrder[a.provider] ?? 99;
           const orderB = providerOrder[b.provider] ?? 99;
@@ -104,9 +126,9 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
           }
           return a.name.localeCompare(b.name);
         });
-        
+
         setModels(modelList);
-        
+
         // Only set default model if no model is currently selected
         // This preserves user's selection from localStorage
         setModelState(currentModel => {
@@ -135,16 +157,16 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
       // Silently handle errors - don't break the app if models can't be loaded
       // Only log if it's not a timeout or network error (those are expected when backend is down)
       const errorMessage = error?.message || String(error);
-      const isNetworkError = errorMessage.includes('timeout') || 
-                            errorMessage.includes('Network error') ||
-                            errorMessage.includes('Failed to fetch') ||
-                            errorMessage.includes('ECONNABORTED');
-      
+      const isNetworkError = errorMessage.includes('timeout') ||
+        errorMessage.includes('Network error') ||
+        errorMessage.includes('Failed to fetch') ||
+        errorMessage.includes('ECONNABORTED');
+
       if (!isNetworkError) {
         // Only log unexpected errors
         console.warn('⚠️ Could not load models from API:', errorMessage);
       }
-      
+
       // Set empty models array so UI doesn't break
       setModels([]);
     } finally {
@@ -169,7 +191,7 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
           // Silently handle token sync errors - not critical for model loading
           console.warn('⚠️ Could not sync auth token:', tokenError);
         }
-        
+
         // Load models (this endpoint doesn't require auth, so it can run independently)
         await loadModels();
       } catch (error) {
@@ -177,7 +199,7 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
         console.warn('⚠️ Error in syncAndLoad:', error);
       }
     };
-    
+
     syncAndLoad();
   }, [loadModels]);
 
@@ -192,19 +214,19 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
 
 export function useModel() {
   const context = useContext(ModelContext);
-  
+
   // Return safe defaults if context is not available
   // This can happen during initial render or if component is outside ModelProvider
   if (context === undefined) {
     return {
       model: '',
-      setModel: () => {},
+      setModel: () => { },
       models: [],
       loadingModels: true,
       currentModel: undefined
     };
   }
-  
+
   return context;
 }
 

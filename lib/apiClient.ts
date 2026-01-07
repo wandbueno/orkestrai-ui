@@ -377,7 +377,7 @@ class ApiClient {
           if (line === '') {
             // Empty line indicates end of an SSE message block
             if (dataBuffer) {
-              // Dispatch the accumulated data, removing the last newline
+              // Dispatch the accumulated data, removing the trailing newline
               onChunk(dataBuffer.replace(/\n$/, ''));
               dataBuffer = '';
             }
@@ -387,8 +387,18 @@ class ApiClient {
             if (content.startsWith(' ')) {
               content = content.substring(1);
             }
-            // Append to data buffer with a newline
-            dataBuffer += content + '\n';
+            // Check if this looks like JSON (starts with { or is a continuation)
+            // If appending to existing dataBuffer that looks like incomplete JSON,
+            // don't add newline to preserve JSON integrity
+            if (dataBuffer &&
+              (dataBuffer.startsWith('{') && !dataBuffer.endsWith('}')) ||
+              (dataBuffer.startsWith('[') && !dataBuffer.endsWith(']'))) {
+              // Continuing incomplete JSON, don't add newline
+              dataBuffer += content;
+            } else {
+              // Regular content or starting new content
+              dataBuffer += content + '\n';
+            }
           } else if (line.startsWith(':')) {
             // SSE comment, ignore
             continue;

@@ -49,6 +49,7 @@ import {
   HiDocument,
   HiChevronDown,
   HiChevronUp,
+  HiArrowRight,
 } from 'react-icons/hi2';
 import { toast } from 'sonner';
 import * as LucideIcons from 'lucide-react';
@@ -112,6 +113,7 @@ interface Message {
   stepStatus?: 'pending' | 'running' | 'done' | 'error'; // Status da etapa
   stepDescription?: string; // Descrição opcional da etapa
   realTimeActions?: string[]; // Ações em tempo real (ex: "Criando arquivo...")
+  thoughts?: string[]; // Reasoning steps/thoughts
 }
 
 function fileKey(file: File): string {
@@ -410,6 +412,7 @@ function StepCollapsibleBlock({
                       key={`${message.id}-${message.content.length}`}
                       output={message.content}
                       isStreaming={loading && isLastMessage && message.stepStatus === 'running'}
+                      thoughts={message.thoughts}
                     />
                   ) : (
                     <div className="whitespace-pre-wrap break-words">
@@ -892,6 +895,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
       const workflowStepPattern = /\{"type"\s*:\s*"workflow_step"[^}]*\}/g;
       const workflowCompletePattern = /\{"type"\s*:\s*"workflow_complete"[^}]*\}/g;
+      const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
@@ -1000,7 +1004,31 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 3. Check for error JSON
+            // 3. Check for thought JSON
+            if (content.includes('"type":"thought"')) {
+              const match = content.match(thoughtJsonPattern);
+              if (match) {
+                try {
+                  const thoughtData = JSON.parse(match[0]);
+                  const thoughtContent = thoughtData.content;
+
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMsg = newMessages[newMessages.length - 1];
+                    if (lastMsg && lastMsg.role === 'assistant') {
+                      lastMsg.thoughts = [...(lastMsg.thoughts || []), thoughtContent];
+                    }
+                    return newMessages;
+                  });
+
+                  const remaining = content.replace(match[0], '');
+                  if (remaining) processContentChunk(remaining);
+                  return;
+                } catch (e) { }
+              }
+            }
+
+            // 4. Check for error JSON
             if (content.includes('"type":"error"')) {
               const match = content.match(errorJsonPattern);
               if (match) {
@@ -1051,7 +1079,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 4. Handle text content
+            // 5. Handle text content
             if (content.trim() && !content.startsWith('{')) {
               // If no step message exists yet, create one (fallback)
               if (!currentStepMessageIdRef.current && workflowSteps.length > 0) {
@@ -1281,6 +1309,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
       const workflowStepPattern = /\{"type"\s*:\s*"workflow_step"[^}]*\}/g;
       const workflowCompletePattern = /\{"type"\s*:\s*"workflow_complete"[^}]*\}/g;
+      const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*\}/g;
       let chunkCount = 0;
       let sessionMetadataProcessed = false;
 
@@ -1391,7 +1420,31 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 3. Check for error JSON
+            // 3. Check for thought JSON
+            if (content.includes('"type":"thought"')) {
+              const match = content.match(thoughtJsonPattern);
+              if (match) {
+                try {
+                  const thoughtData = JSON.parse(match[0]);
+                  const thoughtContent = thoughtData.content;
+
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMsg = newMessages[newMessages.length - 1];
+                    if (lastMsg && lastMsg.role === 'assistant') {
+                      lastMsg.thoughts = [...(lastMsg.thoughts || []), thoughtContent];
+                    }
+                    return newMessages;
+                  });
+
+                  const remaining = content.replace(match[0], '');
+                  if (remaining) processContentChunk(remaining);
+                  return;
+                } catch (e) { }
+              }
+            }
+
+            // 4. Check for error JSON
             if (content.includes('"type":"error"')) {
               const match = content.match(errorJsonPattern);
               if (match) {
@@ -1442,7 +1495,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 4. Handle text content
+            // 5. Handle text content
             if (content.trim() && !content.startsWith('{')) {
               // If no step message exists yet, create one (fallback)
               if (!currentStepMessageIdRef.current && workflowSteps.length > 0) {
@@ -1732,7 +1785,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         )}
 
         {/* Header */}
-        <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
+        <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
           <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
             {messages.length === 0 && (
               <div className="flex flex-col md:hidden gap-3">
@@ -1885,48 +1938,33 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               </div>
             </div>
           ) : messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center px-4 py-8">
-              <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center pt-8 md:pt-16">
-                <div className="mb-8 flex h-32 w-32 items-center justify-center rounded-2xl bg-transparent">
-                  <AnimatedGradientIcon
-                    Icon={AgentIcon}
-                    className="h-16 w-16"
-                    uniqueId={`empty-${agent.id}`}
-                    key={agent.icon || 'default'}
-                  />
-                </div>
-
-                <h2 className="text-4xl font-bold text-zinc-950 dark:text-white mb-4">
-                  {agent.name}
-                </h2>
-
-                {agent.description && (
-                  <div className="mb-8 max-w-2xl">
-                    <p className="text-center text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed px-4">
-                      {agent.description}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex flex-col items-center gap-4">
+            /* Empty State - Subtle and clean */
+            <div className="flex h-full items-center justify-center px-4 py-8 pb-32">
+              <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center">
+                {/* Call to Action */}
+                <div className="flex flex-col items-center gap-6">
+                  {/* Start Agent Button - Primary CTA */}
                   <Button
                     onClick={handleStartAgent}
                     disabled={loading}
-                    className="bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 px-8 py-6 text-base font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 px-10 py-7 text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed group"
                     size="lg"
                   >
                     {loading ? (
-                      <div className="flex items-center gap-2">
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
+                      <div className="flex items-center gap-3">
+                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
                         <span>Iniciando...</span>
                       </div>
                     ) : (
-                      'Iniciar agente'
+                      <div className="flex items-center gap-2">
+                        <span>Iniciar agente</span>
+                        <HiArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                      </div>
                     )}
                   </Button>
 
-                  <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800">
-                    <HiInformationCircle className="h-4 w-4" />
+                  <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-100/50 dark:bg-zinc-900/50 px-5 py-2.5 rounded-full border border-zinc-200/50 dark:border-zinc-800/50 backdrop-blur-sm">
+                    <HiInformationCircle className="h-4 w-4 opacity-70" />
                     <span>Ou envie uma mensagem para começar</span>
                   </div>
                 </div>
@@ -2022,44 +2060,24 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                           /* Final message - show full content without summary */
                           <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
                             <div className="text-sm leading-relaxed md:text-base break-words">
-                              {msg.content ? (
-                                <MessageBoxChat
-                                  key={`${msg.id}-${msg.content.length}`}
-                                  output={msg.content}
-                                  isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
-                                />
-                              ) : (
-                                <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
-                                  <div className="flex gap-1">
-                                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]"></div>
-                                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]"></div>
-                                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400"></div>
-                                  </div>
-                                  <span className="text-xs">Aguardando resposta...</span>
-                                </div>
-                              )}
+                              <MessageBoxChat
+                                key={`${msg.id}-${msg.content.length}`}
+                                output={msg.content}
+                                isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                                thoughts={msg.thoughts}
+                              />
                             </div>
                           </div>
                         ) : (
                           /* Regular assistant message (non-workflow, non-final) */
                           <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
                             <div className="text-sm leading-relaxed md:text-base break-words">
-                              {msg.content ? (
-                                <MessageBoxChat
-                                  key={`${msg.id}-${msg.content.length}`}
-                                  output={msg.content}
-                                  isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
-                                />
-                              ) : (
-                                <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
-                                  <div className="flex gap-1">
-                                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]"></div>
-                                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]"></div>
-                                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400"></div>
-                                  </div>
-                                  <span className="text-xs">Aguardando resposta...</span>
-                                </div>
-                              )}
+                              <MessageBoxChat
+                                key={`${msg.id}-${msg.content.length}`}
+                                output={msg.content}
+                                isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                                thoughts={msg.thoughts}
+                              />
                             </div>
                           </div>
                         )}
@@ -2067,7 +2085,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     )}
                   </div>
                 ))}
-                {loading && (
+                {loading && messages[messages.length - 1]?.role !== 'assistant' && (
                   <div className="flex justify-start">
                     <div className="rounded-2xl bg-transparent px-4 py-3">
                       <div className="flex gap-1">

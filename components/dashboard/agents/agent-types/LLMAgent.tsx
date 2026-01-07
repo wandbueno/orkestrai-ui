@@ -33,6 +33,7 @@ import {
   HiPhoto,
   HiDocumentText,
   HiDocument,
+  HiArrowRight,
 } from 'react-icons/hi2';
 import {
   Collapsible,
@@ -89,6 +90,7 @@ interface Message {
   content: string;
   timestamp: Date;
   files?: MessageFile[]; // Files attached to the message
+  thoughts?: string[]; // Reasoning steps/thoughts
 }
 
 function fileKey(file: File): string {
@@ -525,6 +527,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       role: 'assistant',
       content: '',
       timestamp: new Date(),
+      thoughts: ['Iniciando processamento...'],  // Immediate feedback while waiting for backend
     };
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
@@ -598,6 +601,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
+      const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
@@ -642,7 +646,31 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 2. Handle text content
+            // 2. Check for thought JSON
+            if (content.includes('"type":"thought"')) {
+              const match = content.match(thoughtJsonPattern);
+              if (match) {
+                try {
+                  const thoughtData = JSON.parse(match[0]);
+                  const thoughtContent = thoughtData.content;
+
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMsg = newMessages[newMessages.length - 1];
+                    if (lastMsg && lastMsg.role === 'assistant') {
+                      lastMsg.thoughts = [...(lastMsg.thoughts || []), thoughtContent];
+                    }
+                    return newMessages;
+                  });
+
+                  const remaining = content.replace(match[0], '');
+                  if (remaining) processContentChunk(remaining);
+                  return;
+                } catch (e) { }
+              }
+            }
+
+            // 3. Handle text content
             if (content.trim() && !content.startsWith('{')) {
               fullResponseFromAPI += content;
               displayedContent = fullResponseFromAPI;
@@ -774,6 +802,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       role: 'assistant',
       content: '',
       timestamp: new Date(),
+      thoughts: ['Iniciando processamento...'],  // Immediate feedback while waiting for backend
     };
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
@@ -875,6 +904,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
+      const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
@@ -920,7 +950,31 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 2. Handle text content
+            // 2. Check for thought JSON
+            if (content.includes('"type":"thought"')) {
+              const match = content.match(thoughtJsonPattern);
+              if (match) {
+                try {
+                  const thoughtData = JSON.parse(match[0]);
+                  const thoughtContent = thoughtData.content;
+
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMsg = newMessages[newMessages.length - 1];
+                    if (lastMsg && lastMsg.role === 'assistant') {
+                      lastMsg.thoughts = [...(lastMsg.thoughts || []), thoughtContent];
+                    }
+                    return newMessages;
+                  });
+
+                  const remaining = content.replace(match[0], '');
+                  if (remaining) processContentChunk(remaining);
+                  return;
+                } catch (e) { }
+              }
+            }
+
+            // 3. Handle text content
             if (content.trim() && !content.startsWith('{')) {
               fullResponseFromAPI += content;
               displayedContent = fullResponseFromAPI;
@@ -1038,7 +1092,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       <div className="flex h-full w-full flex-col">
         {/* Header with Back Button and Agent Info */}
         {/* Mobile: Hidden when messages exist | Desktop: Always visible */}
-        <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
+        <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
           <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
             {/* Mobile Layout - Stacked - Only visible when no messages */}
             {messages.length === 0 && (
@@ -1287,61 +1341,34 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               </div>
             </div>
           ) : messages.length === 0 ? (
-            /* Empty State - Centered with improved layout */
+            /* Empty State - Subtle and clean */
             <div className="flex h-full items-center justify-center px-4 py-8 pb-32">
-              <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center pt-8 md:pt-16">
-                {/* Agent Icon - Larger and more prominent */}
-                <div className="mb-8 flex h-32 w-32 items-center justify-center rounded-2xl bg-transparent">
-                  {(() => {
-                    const AgentIcon = getAgentIcon(agent.icon);
-                    return (
-                      <AnimatedGradientIcon
-                        Icon={AgentIcon}
-                        className="h-16 w-16"
-                        uniqueId={`empty-${agent.id}`}
-                        key={agent.icon || 'default'}
-                      />
-                    );
-                  })()}
-                </div>
-
-                {/* Agent Name */}
-                <h2 className="text-4xl font-bold text-zinc-950 dark:text-white mb-4">
-                  {agent.name}
-                </h2>
-
-                {/* Agent Description - Better styled */}
-                {agent.description && (
-                  <div className="mb-8 max-w-2xl">
-                    <p className="text-center text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed px-4">
-                      {agent.description}
-                    </p>
-                  </div>
-                )}
-
+              <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center">
                 {/* Call to Action */}
-                <div className="flex flex-col items-center gap-4">
-                  {/* Start Agent Button - Primary CTA */}
-                  <Button
+                <div className="flex flex-col items-center gap-5">
+                  {/* Start Agent Button - Subtle, professional style */}
+                  <button
                     onClick={handleStartAgent}
                     disabled={loading}
-                    className="bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 px-8 py-6 text-base font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                    size="lg"
+                    className="group relative inline-flex items-center justify-center gap-2.5 px-8 py-3.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100/80 dark:bg-zinc-800/60 hover:bg-zinc-200/80 dark:hover:bg-zinc-700/60 border border-zinc-200/60 dark:border-zinc-700/50 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-sm"
                   >
                     {loading ? (
-                      <div className="flex items-center gap-2">
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent"></div>
                         <span>Iniciando...</span>
                       </div>
                     ) : (
-                      'Iniciar agente'
+                      <>
+                        <HiSparkles className="h-4 w-4 text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors" />
+                        <span>Iniciar agente</span>
+                        <HiArrowRight className="h-4 w-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-500 dark:group-hover:text-zinc-400 transition-all group-hover:translate-x-0.5" />
+                      </>
                     )}
-                  </Button>
+                  </button>
 
-                  <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800">
-                    <HiInformationCircle className="h-4 w-4" />
-                    <span>Ou envie uma mensagem para começar</span>
-                  </div>
+                  <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                    ou digite sua mensagem abaixo
+                  </span>
                 </div>
               </div>
             </div>
@@ -1432,13 +1459,14 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                             key={msg.id}
                             output={msg.content}
                             isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                            thoughts={msg.thoughts}
                           />
                         </div>
                       </div>
                     )}
                   </div>
                 ))}
-                {loading && (
+                {loading && messages[messages.length - 1]?.role !== 'assistant' && (
                   <div className="flex justify-start">
                     <div className="rounded-2xl bg-transparent px-4 py-3">
                       <div className="flex gap-1">

@@ -57,14 +57,19 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
     );
   }
 
+  if (normalizedKey.includes('deepseek')) {
+    return <HiSparklesSolid className={`${className} text-blue-500`} />;
+  }
+
   return <HiSparklesSolid className={className} />;
 };
 
 // Get provider key from model ID
 const getProviderKey = (modelId: string): string => {
   if (modelId.includes('gemini')) return 'google';
-  if (modelId.includes('gpt') || modelId.includes('openai')) return 'openai';
+  if (modelId.includes('gpt') || modelId.includes('openai') || modelId.includes('o1')) return 'openai';
   if (modelId.includes('claude')) return 'anthropic';
+  if (modelId.includes('deepseek')) return 'deepseek';
   return 'default';
 };
 
@@ -72,7 +77,7 @@ const getProviderKey = (modelId: string): string => {
 const getModelIcon = (modelId: string) => {
   if (modelId.includes('gemini')) {
     return '/img/gemini-color.svg';
-  } else if (modelId.includes('gpt') || modelId.includes('openai')) {
+  } else if (modelId.includes('gpt') || modelId.includes('openai') || modelId.includes('o1')) {
     return '/img/openai.svg';
   }
   return null;

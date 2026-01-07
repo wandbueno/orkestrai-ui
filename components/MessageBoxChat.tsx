@@ -6,7 +6,8 @@ import remarkBreaks from 'remark-breaks';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { HiClipboard, HiCheck } from 'react-icons/hi2';
+import { HiClipboard, HiCheck, HiSparkles } from 'react-icons/hi2';
+import { ChevronDown } from 'lucide-react';
 
 // Função para detectar linguagem automaticamente baseada no conteúdo
 function detectLanguage(code: string, specifiedLang?: string): string {
@@ -131,8 +132,70 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
   );
 }
 
+// Componente para exibir o processo de pensamento (reasoning)
+function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStreaming: boolean }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Auto-open while streaming to show progress
+  useEffect(() => {
+    if (isStreaming) {
+      setIsOpen(true);
+    }
+  }, [isStreaming]);
+
+  // Clean up thoughts for display (remove duplicates) - MUST be called before early return
+  const displayThoughts = useMemo(() => {
+    if (!thoughts) return [];
+    return thoughts.filter((t, i) => thoughts.indexOf(t) === i);
+  }, [thoughts]);
+
+  const hasThoughts = thoughts && thoughts.length > 0;
+
+  // Se não estiver transmitindo e não houver pensamentos, não exibe nada
+  if (!isStreaming && !hasThoughts) return null;
+
+  // Get the latest thought for the label
+  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : (isStreaming ? 'Processando...' : '');
+
+  return (
+    <div className="mb-4">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100/50 dark:bg-zinc-900/50 border border-zinc-200/50 dark:border-zinc-800/50 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-all group"
+      >
+        <HiSparkles className={`w-3.5 h-3.5 ${isStreaming ? 'animate-pulse text-blue-500' : 'text-zinc-400'}`} />
+        <span className="max-w-[200px] truncate">
+          {isStreaming ? latestThought : 'Processo de pensamento'}
+        </span>
+        <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (hasThoughts || isStreaming) && (
+        <div className="mt-2 p-4 rounded-2xl bg-zinc-50/30 dark:bg-zinc-900/20 border border-zinc-100/50 dark:border-zinc-800/30 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed animate-in fade-in slide-in-from-top-1 duration-300">
+          <div className="space-y-2">
+            {displayThoughts.map((thought, index) => (
+              <div key={index} className="flex items-start gap-2 group">
+                <div className="mt-1.5 w-1 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 group-last:bg-blue-500 group-last:animate-pulse" />
+                <span className={`${index === displayThoughts.length - 1 && isStreaming ? 'text-zinc-900 dark:text-zinc-100 font-medium' : ''} italic`}>
+                  {thought}
+                </span>
+              </div>
+            ))}
+            {isStreaming && displayThoughts.length === 0 && (
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-1 rounded-full bg-blue-500 animate-pulse" />
+                <span className="italic">Iniciando processamento...</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Internal component that renders ReactMarkdown
-function MarkdownRenderer({ content, isStreaming = false }: { content: string; isStreaming?: boolean }) {
+function MarkdownRenderer({ content, isStreaming = false, thoughts = [] }: { content: string; isStreaming?: boolean; thoughts?: string[] }) {
   // Semantic buffering: only update displayed content at "safe points" or after a delay
   const [displayContent, setDisplayContent] = useState(content);
   const lastUpdateRef = useRef(Date.now());
@@ -196,6 +259,7 @@ function MarkdownRenderer({ content, isStreaming = false }: { content: string; i
 
   return (
     <div className="markdown-container relative">
+      <ThoughtProcess thoughts={thoughts} isStreaming={isStreaming} />
       <style dangerouslySetInnerHTML={{
         __html: `
         @keyframes blink {
@@ -319,15 +383,20 @@ function MarkdownRenderer({ content, isStreaming = false }: { content: string; i
 interface MessageBoxChatProps {
   output: string;
   isStreaming?: boolean;
+  thoughts?: string[];
 }
 
-export default function MessageBoxChat({ output, isStreaming = false }: MessageBoxChatProps) {
-  if (!output) return null;
+export default function MessageBoxChat({ output, isStreaming = false, thoughts = [] }: MessageBoxChatProps) {
+  const hasThoughts = thoughts && thoughts.length > 0;
+
+  // Show component if has output, is streaming, or has thoughts
+  if (!output && !isStreaming && !hasThoughts) return null;
 
   return (
     <MarkdownRenderer
       content={output}
       isStreaming={isStreaming}
+      thoughts={thoughts}
     />
   );
 }
