@@ -171,9 +171,11 @@ function Sidebar(props: SidebarProps) {
                 isCollapsed ? "flex flex-col items-center gap-3" : "flex items-center justify-between"
               )}>
                 <div className="flex items-center gap-2">
-                  <div className="flex h-[40px] w-[40px] items-center justify-center rounded-md bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex-shrink-0">
-                    <HiBolt className="h-5 w-5" />
-                  </div>
+                  {isCollapsed && (
+                    <div className="flex h-[40px] w-[40px] items-center justify-center rounded-md overflow-hidden flex-shrink-0">
+                      <img src="/img/logo.png" alt="OrkestrAI" className="h-[40px] w-[40px] object-contain" />
+                    </div>
+                  )}
                   {!isCollapsed && (
                     <h5 className="text-2xl font-bold leading-5 text-zinc-950 dark:text-white whitespace-nowrap">
                       orkestrAI
