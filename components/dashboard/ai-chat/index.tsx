@@ -56,6 +56,7 @@ interface Message {
   content: string;
   timestamp: Date;
   files?: MessageFile[]; // Files attached to the message
+  thoughts?: string[]; // Chain of thought reasoning
 }
 
 function fileKey(file: File): string {
@@ -634,6 +635,7 @@ export default function Chat(props: Props) {
 
       // Accumulated response content from API
       let fullResponseFromAPI = '';
+      let fullThoughts: string[] = [];
       let displayedContent = '';
       let isDisplaying = true;
       let updateScheduled = false;
@@ -642,9 +644,11 @@ export default function Chat(props: Props) {
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
       // Pattern to match error JSON (especially token_limit errors)
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
+      // Pattern to match thought JSON
+      const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*"content"\s*:\s*"[^"]*"\s*\}\s*/g;
 
       // Function to update messages immediately
-      const updateMessageContent = (content: string) => {
+      const updateMessageContent = (content: string, thoughts: string[] = []) => {
         setMessages(prev => {
           const newMessages = [...prev];
           for (let i = newMessages.length - 1; i >= 0; i--) {
@@ -652,6 +656,7 @@ export default function Chat(props: Props) {
               newMessages[i] = {
                 ...newMessages[i],
                 content: content,
+                thoughts: thoughts.length > 0 ? thoughts : newMessages[i].thoughts,
               };
               break;
             }
@@ -661,12 +666,12 @@ export default function Chat(props: Props) {
       };
 
       // Throttled update using requestAnimationFrame for smooth rendering
-      const scheduleUpdate = (content: string) => {
+      const scheduleUpdate = (content: string, thoughts: string[] = []) => {
         displayedContent = content;
         if (!updateScheduled) {
           updateScheduled = true;
           requestAnimationFrame(() => {
-            updateMessageContent(displayedContent);
+            updateMessageContent(displayedContent, thoughts);
             updateScheduled = false;
           });
         }
@@ -722,10 +727,30 @@ export default function Chat(props: Props) {
               } catch (e) { }
             }
 
+            // Process thoughts if present
+            if (content.includes('"type":"thought"')) {
+              try {
+                // Find all thought matches
+                const thoughtMatches = content.match(/\{"type"\s*:\s*"thought"[^}]*"content"\s*:\s*"[^"]*"\s*\}/g);
+                if (thoughtMatches) {
+                  thoughtMatches.forEach(match => {
+                    try {
+                      const thoughtData = JSON.parse(match);
+                      if (thoughtData.content) {
+                        fullThoughts.push(thoughtData.content);
+                      }
+                      // Remove the thought JSON from content to be displayed
+                      content = content.replace(match, '');
+                    } catch (e) { }
+                  });
+                }
+              } catch (e) { }
+            }
+
             // Accumulate and display content
             fullResponseFromAPI += content;
             displayedContent = fullResponseFromAPI;
-            scheduleUpdate(displayedContent);
+            scheduleUpdate(displayedContent, fullThoughts);
           };
 
           // Process session metadata if not already done
@@ -772,7 +797,7 @@ export default function Chat(props: Props) {
 
       // Final update with complete response
       requestAnimationFrame(() => {
-        updateMessageContent(fullResponseFromAPI);
+        updateMessageContent(fullResponseFromAPI, fullThoughts);
       });
 
     } catch (error: any) {
@@ -1060,6 +1085,7 @@ export default function Chat(props: Props) {
                           <MessageBoxChat
                             key={`${msg.id}-${msg.content.length}`}
                             output={msg.content}
+                            thoughts={msg.thoughts}
                             isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                           />
                         </div>
