@@ -20,14 +20,14 @@ export default function RootLayout({
         {/* <!--  Social tags   --> */}
         <meta
           name="keywords"
-          content="Inteligência Artificial, Agentes de IA, Sinfonia de Agentes, Orkestrai, Produtos Digitais, Infoprodutos, Lançamentos, Consultorias, Treinamentos, Cursos, Webinars, Masterclasses, Coaching, Assinaturas, Produtos Digitais, Infoprodutos, Lançamentos, Consultorias, Treinamentos, Cursos, Webinars, Masterclasses, Coaching, Assinaturas"
+          content="Inteligência Artificial, Agentes de IA, Sinfonia de Agentes, OrkestrAI, Produtos Digitais, Infoprodutos, Lançamentos, Consultorias, Treinamentos, Cursos, Webinars, Masterclasses, Coaching, Assinaturas, Produtos Digitais, Infoprodutos, Lançamentos, Consultorias, Treinamentos, Cursos, Webinars, Masterclasses, Coaching, Assinaturas"
         />
-        <meta name="description" content="Orkestrai é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades." />
+        <meta name="description" content="OrkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades." />
         {/* <!-- Schema.org markup for Google+ --> */}
-        <meta itemProp="name" content="orkestrAI - Sua Sinfonia de Agentes de IA" />
+        <meta itemProp="name" content="OrkestrAI - Sua Sinfonia de Agentes de IA" />
         <meta
           itemProp="description"
-          content="orkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades."
+          content="OrkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades."
         />
         <meta
           itemProp="image"
@@ -37,11 +37,11 @@ export default function RootLayout({
         <meta name="twitter:card" content="product" />
         <meta
           name="twitter:title"
-          content="orkestrAI - Sua Sinfonia de Agentes de IA"
+          content="OrkestrAI - Sua Sinfonia de Agentes de IA"
         />
         <meta
           name="twitter:description"
-          content="orkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades."
+          content="OrkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades."
         />
         <meta
           name="twitter:image"
@@ -50,7 +50,7 @@ export default function RootLayout({
         {/* <!-- Open Graph data --> */}
         <meta
           property="og:title"
-          content="orkestrAI - Sua Sinfonia de Agentes de IA"
+          content="OrkestrAI - Sua Sinfonia de Agentes de IA"
         />
         <meta property="og:type" content="product" />
         <meta property="og:url" content="" />
@@ -60,11 +60,11 @@ export default function RootLayout({
         />
         <meta
           property="og:description"
-          content="orkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades."
+          content="OrkestrAI é uma plataforma de inteligência artificial que permite criar agentes de IA personalizados para atender às suas necessidades."
         />
         <meta
           property="og:site_name"
-          content="orkestrAI - Sua Sinfonia de Agentes de IA"
+          content="OrkestrAI - Sua Sinfonia de Agentes de IA"
         />
         {process.env.NEXT_PUBLIC_SITE_URL && (
           <link rel="canonical" href={process.env.NEXT_PUBLIC_SITE_URL} />

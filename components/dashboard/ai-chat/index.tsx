@@ -857,7 +857,7 @@ export default function Chat(props: Props) {
     <DashboardLayout
       user={props.user}
       userDetails={props.userDetails}
-      title="orkestrAI"
+      title="OrkestrAI"
       description="Chat with AI agents"
     >
       <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
@@ -879,7 +879,18 @@ export default function Chat(props: Props) {
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center w-full overflow-x-hidden mt-32">
                 {/* Logo/Brand */}
                 <div className="mb-12 flex items-center gap-3">
-                  <h1 className="text-4xl font-bold text-zinc-950 dark:text-white">orkestrAI</h1>
+                  <div className="relative h-10 w-auto">
+                    <img
+                      src="/img/light/ai-chat/logo-black.png"
+                      alt="OrkestrAI"
+                      className="h-full w-auto object-contain dark:hidden"
+                    />
+                    <img
+                      src="/img/dark/ai-chat/logo-white.png"
+                      alt="OrkestrAI"
+                      className="h-full w-auto object-contain hidden dark:block"
+                    />
+                  </div>
                 </div>
 
                 {/* User Agents - Favorites Only */}

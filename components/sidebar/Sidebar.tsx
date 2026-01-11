@@ -177,9 +177,18 @@ function Sidebar(props: SidebarProps) {
                     </div>
                   )}
                   {!isCollapsed && (
-                    <h5 className="text-2xl font-bold leading-5 text-zinc-950 dark:text-white whitespace-nowrap">
-                      orkestrAI
-                    </h5>
+                    <div className="relative h-8 w-32">
+                      <img
+                        src="/img/light/ai-chat/logo-black.png"
+                        alt="OrkestrAI"
+                        className="absolute inset-0 h-full w-full object-contain dark:hidden"
+                      />
+                      <img
+                        src="/img/dark/ai-chat/logo-white.png"
+                        alt="OrkestrAI"
+                        className="absolute inset-0 h-full w-full object-contain hidden dark:block"
+                      />
+                    </div>
                   )}
                 </div>
                 {/* Toggle button - replaces FREE badge */}
