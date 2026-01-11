@@ -125,6 +125,17 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
               'Sign up'
             )}
           </Button>
+          <p className="text-xs text-center text-muted-foreground mt-4">
+            Ao criar uma conta, você concorda com nossos{' '}
+            <Link href="/terms" className="underline hover:text-primary">
+              Termos de Serviço
+            </Link>{' '}
+            e{' '}
+            <Link href="/privacy" className="underline hover:text-primary">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
         </div>
       </form>
       <p>
