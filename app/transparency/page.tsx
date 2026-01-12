@@ -11,13 +11,21 @@ import { Activity, Server, Map, FileText, Users, Globe } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 
 interface ArchitectureInfo {
-    overview: string
-    components: Array<{
+    system_name: string
+    version: string
+    architecture_type: string
+    core_components: Array<{
         name: string
         description: string
         technologies: string[]
     }>
-    data_flow: string[]
+    agent_flow: {
+        description: string
+        steps: string[]
+    }
+    decision_making: string
+    models_used: string[]
+    open_source_compliance: string
 }
 
 interface SocialImpactMetrics {
