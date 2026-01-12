@@ -308,254 +308,260 @@ export function ChatInput({
     const isExpanded = selectedFiles.length > 0;
 
     return (
-        <div
-            ref={inputContainerRef}
-            className={`relative flex flex-col gap-2 border border-zinc-200 bg-white px-4 pt-3 pb-4 md:pb-3 shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${isExpanded || isMultiline ? 'rounded-2xl' : 'rounded-[28px]'
-                }`}
-        >
-            <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*,.pdf,.txt,.doc,.docx"
-                onChange={handleFileSelect}
-                className="hidden"
-            />
+        <>
+            <div
+                ref={inputContainerRef}
+                className={`relative flex flex-col gap-2 border border-zinc-200 bg-white px-4 pt-3 pb-4 md:pb-3 shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${isExpanded || isMultiline ? 'rounded-2xl' : 'rounded-[28px]'
+                    }`}
+            >
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.txt,.doc,.docx"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                />
 
-            {/* Selected Files Preview */}
-            {selectedFiles.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-1">
-                    {selectedFiles.map((file, index) => {
-                        const kind = getFileKind(file);
-                        const key = fileKey(file);
-                        const previewUrl = kind === 'image' ? imagePreviewUrlsRef.current.get(key) : undefined;
+                {/* Selected Files Preview */}
+                {selectedFiles.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-1">
+                        {selectedFiles.map((file, index) => {
+                            const kind = getFileKind(file);
+                            const key = fileKey(file);
+                            const previewUrl = kind === 'image' ? imagePreviewUrlsRef.current.get(key) : undefined;
 
-                        return (
-                            <div
-                                key={key}
-                                className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                            >
-                                <div className="flex h-6 w-6 items-center justify-center rounded-md border border-zinc-200 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/40 overflow-hidden flex-shrink-0">
-                                    {kind === 'image' && previewUrl ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
-                                    ) : kind === 'pdf' ? (
-                                        <HiDocumentText className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                                    ) : kind === 'doc' ? (
-                                        <HiDocumentText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                                    ) : kind === 'text' ? (
-                                        <HiDocumentText className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
-                                    ) : (
-                                        <HiDocument className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
-                                    )}
-                                </div>
-                                <span className="truncate max-w-[120px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
-                                    {file.name}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => handleRemoveFile(index)}
-                                    className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
-                                    title="Remover arquivo"
+                            return (
+                                <div
+                                    key={key}
+                                    className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs border border-zinc-200 dark:border-zinc-700 group hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                                 >
-                                    <HiXCircle className="h-3.5 w-3.5" />
-                                </button>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* Input Row */}
-            <div className={`flex ${isMultiline ? 'flex-col' : 'items-end gap-2'}`}>
-                <div className="flex-1 flex items-end gap-2">
-                    {/* Attach button - Only show on side if NOT multiline */}
-                    {!isMultiline && !isRecording && (
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={selectedFiles.length >= 5 || isLoading || disabled}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed mb-0.5"
-                            title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
-                        >
-                            <HiPaperClip className="h-5 w-5" />
-                        </button>
-                    )}
-
-                    {/* Textarea Field */}
-                    <div className="flex-1 flex flex-col min-h-[40px] justify-center">
-                        <textarea
-                            ref={inputRef}
-                            value={inputMessage}
-                            onChange={handleInputChange}
-                            onKeyDown={handleKeyPress}
-                            placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : placeholder}
-                            disabled={isLoading || disabled}
-                            rows={1}
-                            className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[120px] md:max-h-[200px] overflow-y-auto placeholder:leading-6 py-2 chat-input-scrollbar"
-                            style={{
-                                minHeight: '40px',
-                                lineHeight: '1.5rem'
-                            }}
-                        />
-                    </div>
-
-                    {/* Right side controls - Only show on side if NOT multiline */}
-                    {!isMultiline && !isRecording && (
-                        <div className="flex items-center gap-2 mb-0.5">
-                            {/* Voice Button */}
-                            <button
-                                type="button"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors"
-                                onClick={handleVoiceRecord}
-                                disabled={isLoading || disabled}
-                                title="Gravar voz"
-                            >
-                                <HiMicrophone className="h-5 w-5" />
-                            </button>
-
-                            {/* Send Button */}
-                            <button
-                                type="button"
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${(inputMessage.trim() || selectedFiles.length > 0)
-                                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90'
-                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'
-                                    } disabled:opacity-50 disabled:cursor-not-allowed`}
-                                onClick={handleSendMessage}
-                                disabled={isLoading || disabled || (!inputMessage.trim() && selectedFiles.length === 0)}
-                                title="Enviar mensagem"
-                            >
-                                {isLoading ? (
-                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
-                                ) : (
-                                    <HiArrowUp className="h-5 w-5" />
-                                )}
-                            </button>
-                        </div>
-                    )}
-
-                    {/* Recording controls on side (always on side for now as they are compact) */}
-                    {!isMultiline && isRecording && (
-                        <div className="flex items-center gap-2 mb-0.5">
-                            <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                                <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
-                                {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
-                            </div>
-                            <button
-                                type="button"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
-                                onClick={handleCancelRecording}
-                                disabled={isLoading}
-                                title="Cancelar gravação"
-                            >
-                                <HiXMark className="h-5 w-5" />
-                            </button>
-                            <button
-                                type="button"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                onClick={handleConfirmRecording}
-                                disabled={isLoading || (!transcriptRef.current.trim() && !inputMessage.trim())}
-                                title="Confirmar e enviar"
-                            >
-                                {isLoading ? (
-                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                                ) : (
-                                    <HiCheck className="h-5 w-5" />
-                                )}
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Bottom Row - Only show if multiline */}
-            {isMultiline && (
-                <div className="flex flex-col mt-2">
-                    {/* Gradient Separator Line */}
-                    <div className="h-px w-full bg-gradient-to-r from-transparent via-zinc-200/60 to-transparent dark:via-zinc-700/40 mb-2" />
-
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1">
-                            {/* Attach button */}
-                            {!isRecording && (
-                                <button
-                                    type="button"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={selectedFiles.length >= 5 || isLoading || disabled}
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                                    title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
-                                >
-                                    <HiPaperClip className="h-5 w-5" />
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            {isRecording ? (
-                                <>
-                                    <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                                        <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
-                                        {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+                                    <div className="flex h-6 w-6 items-center justify-center rounded-md border border-zinc-200 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/40 overflow-hidden flex-shrink-0">
+                                        {kind === 'image' && previewUrl ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
+                                        ) : kind === 'pdf' ? (
+                                            <HiDocumentText className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                                        ) : kind === 'doc' ? (
+                                            <HiDocumentText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                                        ) : kind === 'text' ? (
+                                            <HiDocumentText className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
+                                        ) : (
+                                            <HiDocument className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                                        )}
                                     </div>
+                                    <span className="truncate max-w-[120px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
+                                        {file.name}
+                                    </span>
                                     <button
                                         type="button"
-                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
-                                        onClick={handleCancelRecording}
-                                        disabled={isLoading}
-                                        title="Cancelar gravação"
+                                        onClick={() => handleRemoveFile(index)}
+                                        className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                                        title="Remover arquivo"
                                     >
-                                        <HiXMark className="h-5 w-5" />
+                                        <HiXCircle className="h-3.5 w-3.5" />
                                     </button>
-                                    <button
-                                        type="button"
-                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                        onClick={handleConfirmRecording}
-                                        disabled={isLoading || (!transcriptRef.current.trim() && !inputMessage.trim())}
-                                        title="Confirmar e enviar"
-                                    >
-                                        {isLoading ? (
-                                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                                        ) : (
-                                            <HiCheck className="h-5 w-5" />
-                                        )}
-                                    </button>
-                                </>
-                            ) : (
-                                <>
-                                    {/* Voice Button */}
-                                    <button
-                                        type="button"
-                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors"
-                                        onClick={handleVoiceRecord}
-                                        disabled={isLoading || disabled}
-                                        title="Gravar voz"
-                                    >
-                                        <HiMicrophone className="h-5 w-5" />
-                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
 
-                                    {/* Send Button */}
-                                    <button
-                                        type="button"
-                                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${(inputMessage.trim() || selectedFiles.length > 0)
-                                            ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90'
-                                            : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'
-                                            } disabled:opacity-50 disabled:cursor-not-allowed`}
-                                        onClick={handleSendMessage}
-                                        disabled={isLoading || disabled || (!inputMessage.trim() && selectedFiles.length === 0)}
-                                        title="Enviar mensagem"
-                                    >
-                                        {isLoading ? (
-                                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
-                                        ) : (
-                                            <HiArrowUp className="h-5 w-5" />
-                                        )}
-                                    </button>
-                                </>
-                            )}
+                {/* Input Row */}
+                <div className={`flex ${isMultiline ? 'flex-col' : 'items-end gap-2'}`}>
+                    <div className="flex-1 flex items-end gap-2">
+                        {/* Attach button - Only show on side if NOT multiline */}
+                        {!isMultiline && !isRecording && (
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={selectedFiles.length >= 5 || isLoading || disabled}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed mb-0.5"
+                                title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
+                            >
+                                <HiPaperClip className="h-5 w-5" />
+                            </button>
+                        )}
+
+                        {/* Textarea Field */}
+                        <div className="flex-1 flex flex-col min-h-[40px] justify-center">
+                            <textarea
+                                ref={inputRef}
+                                value={inputMessage}
+                                onChange={handleInputChange}
+                                onKeyDown={handleKeyPress}
+                                placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : placeholder}
+                                disabled={isLoading || disabled}
+                                rows={1}
+                                className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[120px] md:max-h-[200px] overflow-y-auto placeholder:leading-6 py-2 chat-input-scrollbar"
+                                style={{
+                                    minHeight: '40px',
+                                    lineHeight: '1.5rem'
+                                }}
+                            />
                         </div>
+
+                        {/* Right side controls - Only show on side if NOT multiline */}
+                        {!isMultiline && !isRecording && (
+                            <div className="flex items-center gap-2 mb-0.5">
+                                {/* Voice Button */}
+                                <button
+                                    type="button"
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors"
+                                    onClick={handleVoiceRecord}
+                                    disabled={isLoading || disabled}
+                                    title="Gravar voz"
+                                >
+                                    <HiMicrophone className="h-5 w-5" />
+                                </button>
+
+                                {/* Send Button */}
+                                <button
+                                    type="button"
+                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${(inputMessage.trim() || selectedFiles.length > 0)
+                                        ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90'
+                                        : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'
+                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                    onClick={handleSendMessage}
+                                    disabled={isLoading || disabled || (!inputMessage.trim() && selectedFiles.length === 0)}
+                                    title="Enviar mensagem"
+                                >
+                                    {isLoading ? (
+                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
+                                    ) : (
+                                        <HiArrowUp className="h-5 w-5" />
+                                    )}
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Recording controls on side (always on side for now as they are compact) */}
+                        {!isMultiline && isRecording && (
+                            <div className="flex items-center gap-2 mb-0.5">
+                                <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                    <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+                                    {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+                                </div>
+                                <button
+                                    type="button"
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+                                    onClick={handleCancelRecording}
+                                    disabled={isLoading}
+                                    title="Cancelar gravação"
+                                >
+                                    <HiXMark className="h-5 w-5" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    onClick={handleConfirmRecording}
+                                    disabled={isLoading || (!transcriptRef.current.trim() && !inputMessage.trim())}
+                                    title="Confirmar e enviar"
+                                >
+                                    {isLoading ? (
+                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                                    ) : (
+                                        <HiCheck className="h-5 w-5" />
+                                    )}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
-            )}
-        </div>
+
+                {/* Bottom Row - Only show if multiline */}
+                {isMultiline && (
+                    <div className="flex flex-col mt-2">
+                        {/* Gradient Separator Line */}
+                        <div className="h-px w-full bg-gradient-to-r from-transparent via-zinc-200/60 to-transparent dark:via-zinc-700/40 mb-2" />
+
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1">
+                                {/* Attach button */}
+                                {!isRecording && (
+                                    <button
+                                        type="button"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        disabled={selectedFiles.length >= 5 || isLoading || disabled}
+                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                                        title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
+                                    >
+                                        <HiPaperClip className="h-5 w-5" />
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                {isRecording ? (
+                                    <>
+                                        <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                            <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+                                            {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+                                            onClick={handleCancelRecording}
+                                            disabled={isLoading}
+                                            title="Cancelar gravação"
+                                        >
+                                            <HiXMark className="h-5 w-5" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                            onClick={handleConfirmRecording}
+                                            disabled={isLoading || (!transcriptRef.current.trim() && !inputMessage.trim())}
+                                            title="Confirmar e enviar"
+                                        >
+                                            {isLoading ? (
+                                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                                            ) : (
+                                                <HiCheck className="h-5 w-5" />
+                                            )}
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        {/* Voice Button */}
+                                        <button
+                                            type="button"
+                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors"
+                                            onClick={handleVoiceRecord}
+                                            disabled={isLoading || disabled}
+                                            title="Gravar voz"
+                                        >
+                                            <HiMicrophone className="h-5 w-5" />
+                                        </button>
+
+                                        {/* Send Button */}
+                                        <button
+                                            type="button"
+                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${(inputMessage.trim() || selectedFiles.length > 0)
+                                                ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90'
+                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'
+                                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                            onClick={handleSendMessage}
+                                            disabled={isLoading || disabled || (!inputMessage.trim() && selectedFiles.length === 0)}
+                                            title="Enviar mensagem"
+                                        >
+                                            {isLoading ? (
+                                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
+                                            ) : (
+                                                <HiArrowUp className="h-5 w-5" />
+                                            )}
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+            </div>
+            <p className="mt-2 text-center text-xs text-zinc-400 dark:text-zinc-500">
+                A IA pode cometer erros. Considere verificar informações importantes.
+            </p>
+        </>
     );
 }

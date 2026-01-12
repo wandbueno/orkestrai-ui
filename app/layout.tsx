@@ -1,7 +1,9 @@
 import { PropsWithChildren } from 'react';
 import '@/styles/globals.css';
 import { ThemeProvider } from './theme-provider';
+
 import { ModelProvider } from '@/contexts/ModelContext';
+import { CookieBanner } from '@/components/lgpd/CookieBanner';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,6 +77,7 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <ModelProvider>
             <main id="skip">{children}</main>
+            <CookieBanner />
           </ModelProvider>
         </ThemeProvider>
       </body>

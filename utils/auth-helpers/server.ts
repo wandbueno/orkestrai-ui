@@ -27,6 +27,19 @@ export async function SignOut(formData: FormData) {
   return redirect('/signin');
 }
 
+export async function deleteAccountLogout() {
+  const cookieStore = await cookies();
+
+  // Remove auth token cookie with the correct domain
+  cookieStore.delete({
+    name: 'auth_token',
+    path: '/',
+    domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
+  });
+
+  return redirect('/');
+}
+
 export async function signInWithEmail(formData: FormData) {
   // Magic link sign-in is not currently supported by the backend
   // Redirect to password sign-in instead
@@ -213,6 +226,8 @@ export async function signUp(formData: FormData) {
   const passwordConfirm = String(formData.get('passwordConfirm') || formData.get('password')).trim();
   const name = String(formData.get('name') || email.split('@')[0]).trim(); // Use name from form or email prefix as default
   const invitationCode = String(formData.get('invitationCode') || '').trim(); // Invitation code
+  const dataProcessingConsent = formData.get('consent') === 'on'; // Checkbox sends 'on' if checked
+
   let redirectPath: string;
 
   if (!isValidEmail(email)) {
@@ -229,6 +244,15 @@ export async function signUp(formData: FormData) {
       '/signup',
       'Código de convite obrigatório.',
       'Você precisa de um código de convite válido para criar uma conta.'
+    );
+    return redirectPath;
+  }
+
+  if (!dataProcessingConsent) {
+    redirectPath = getErrorRedirect(
+      '/signup',
+      'Consentimento obrigatório.',
+      'Você precisa concordar com o processamento de dados para criar uma conta.'
     );
     return redirectPath;
   }
@@ -253,6 +277,7 @@ export async function signUp(formData: FormData) {
         password,
         password_confirm: passwordConfirm,
         invitation_code: invitationCode,
+        data_processing_consent: dataProcessingConsent,
       }),
     });
 

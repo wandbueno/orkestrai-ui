@@ -43,13 +43,16 @@ export default function LandingFooter() {
                     <div>
                         <h4 className="font-semibold mb-4 text-zinc-900 dark:text-white">Empresa</h4>
                         <ul className="space-y-3">
-
+                            <li>
+                                <Link href="/transparency" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors text-sm">
+                                    Transparência
+                                </Link>
+                            </li>
                             <li>
                                 <Link href="/privacy" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors text-sm">
                                     Privacidade
                                 </Link>
                             </li>
-
                         </ul>
                     </div>
                 </div>

@@ -20,6 +20,7 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
   const routerHook = useRouter();
   const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     setIsSubmitting(true); // Disable the button while the request is being handled
@@ -101,7 +102,8 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
           </div>
           <Button
             type="submit"
-            className="mt-2 flex h-[unset] w-full items-center justify-center rounded-lg px-4 py-4 text-sm font-medium"
+            disabled={isSubmitting || !consentGiven}
+            className="mt-2 flex h-[unset] w-full items-center justify-center rounded-lg px-4 py-4 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <svg
@@ -136,6 +138,23 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
             </Link>
             .
           </p>
+          <div className="flex items-start space-x-2 mt-4">
+            <input
+              type="checkbox"
+              id="consent"
+              name="consent"
+              required
+              checked={consentGiven}
+              onChange={(e) => setConsentGiven(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+            />
+            <label
+              htmlFor="consent"
+              className="text-xs text-muted-foreground leading-tight cursor-pointer"
+            >
+              Concordo com o processamento dos meus dados pessoais conforme descrito na Política de Privacidade, para fins de fornecimento do serviço.
+            </label>
+          </div>
         </div>
       </form>
       <p>

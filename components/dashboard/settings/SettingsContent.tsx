@@ -33,12 +33,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import ConnectorsTab from './ConnectorsTab';
+import { PrivacyDashboard } from '@/components/lgpd/PrivacyDashboard';
 
 interface SettingsContentProps {
   userDetails: any;
 }
 
-type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'connectors';
+type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'connectors' | 'privacy';
 
 const menuItems = [
   {
@@ -65,6 +66,11 @@ const menuItems = [
     id: 'connectors' as TabType,
     label: 'Conectores',
     icon: HiOutlineLink,
+  },
+  {
+    id: 'privacy' as TabType,
+    label: 'Privacidade e Dados',
+    icon: HiOutlineShieldCheck,
   },
 ];
 
@@ -103,7 +109,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
-    if (tab && ['account', 'appearance', 'payment', 'tokens', 'connectors'].includes(tab)) {
+    if (tab && ['account', 'appearance', 'payment', 'tokens', 'connectors', 'privacy'].includes(tab)) {
       setActiveTab(tab as TabType);
     }
     // Allow deep-link opening the upgrade modal via ?upgrade=1
@@ -1144,6 +1150,9 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
             )}
 
 
+            {activeTab === 'privacy' && (
+              <PrivacyDashboard />
+            )}
           </div>
         </div>
       </div>
