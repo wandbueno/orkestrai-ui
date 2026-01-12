@@ -241,14 +241,7 @@ export default function Chat(props: Props) {
     currentModelRef.current = currentModel;
     modelsRef.current = models;
 
-    console.log('🔍 AI-Chat Model State Changed:', {
-      modelFromContext: model,
-      modelEmpty: !model || model.trim() === '',
-      currentModelId: currentModel?.id,
-      currentModelName: currentModel?.name,
-      modelsCount: models?.length || 0,
-      allModelIds: models?.map(m => m.id) || [],
-    });
+
   }, [model, currentModel, models]);
 
   // Input States
@@ -588,23 +581,18 @@ export default function Chat(props: Props) {
       if (localStorageModel && localStorageModel.trim() !== '') {
         // PRIMARY: Use localStorage (most reliable source of user selection)
         selectedModel = localStorageModel;
-        console.log('📦 Using model from localStorage:', selectedModel);
       } else if (latestModel && latestModel.trim() !== '') {
         // Fallback to model ref
         selectedModel = latestModel;
-        console.log('📦 Using model from ref:', selectedModel);
       } else if (latestCurrentModel?.id) {
         // Fallback to currentModel from context
         selectedModel = latestCurrentModel.id;
-        console.log('📦 Using model from currentModel:', selectedModel);
       } else if (latestModels && latestModels.length > 0) {
         // Fallback to first available model
         selectedModel = latestModels[0].id;
-        console.log('📦 Using first available model:', selectedModel);
       } else {
         // Final fallback to default - now using OpenAI as primary
         selectedModel = 'openai/gpt-4o';
-        console.log('📦 Using hardcoded default:', selectedModel);
       }
 
       const requestBody: ChatRequest = {
@@ -618,19 +606,7 @@ export default function Chat(props: Props) {
       };
 
       // Debug: Log the model being sent with detailed information
-      console.log('📤 Sending message with model:', {
-        modelFromRef: latestModel,
-        modelFromLocalStorage: localStorageModel,
-        modelFromContext: model,
-        modelFromContextEmpty: !model || model.trim() === '',
-        currentModelId: latestCurrentModel?.id,
-        currentModelName: latestCurrentModel?.name,
-        modelsCount: latestModels?.length || 0,
-        firstModelId: latestModels && latestModels.length > 0 ? latestModels[0].id : 'N/A',
-        selectedModel: selectedModel,
-        requestBodyModel: requestBody.model,
-        willSendModel: !!selectedModel
-      });
+
 
 
       // Accumulated response content from API

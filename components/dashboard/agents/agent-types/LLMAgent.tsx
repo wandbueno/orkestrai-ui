@@ -328,7 +328,6 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     // Only update model when switching to a DIFFERENT agent
     // This preserves user's model selection when they change models in the dropdown
     if (agent?.model && agent?.id && agent.id !== previousAgentIdRef.current) {
-      console.log('🔄 Agent changed - setting model from agent:', agent.model, '(previous agent:', previousAgentIdRef.current, ')');
       setModel(agent.model);
       previousAgentIdRef.current = agent.id;
     }
@@ -821,19 +820,19 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
       if (localStorageModel && localStorageModel.trim() !== '') {
         selectedModel = localStorageModel;
-        console.log('📦 LLMAgent: Using model from localStorage:', selectedModel);
+        selectedModel = localStorageModel;
       } else if (model && model.trim() !== '') {
         selectedModel = model;
-        console.log('📦 LLMAgent: Using model from context:', selectedModel);
+        selectedModel = model;
       } else if (agent.model) {
         selectedModel = agent.model;
-        console.log('📦 LLMAgent: Using agent default model:', selectedModel);
+        selectedModel = agent.model;
       } else if (models && models.length > 0) {
         selectedModel = models[0].id;
-        console.log('📦 LLMAgent: Using first available model:', selectedModel);
+        selectedModel = models[0].id;
       } else {
         selectedModel = 'openai/gpt-4o';
-        console.log('📦 LLMAgent: Using hardcoded default:', selectedModel);
+        selectedModel = 'openai/gpt-4o';
       }
 
       // IMPORTANT: If this is the first real user message (after default message),
@@ -855,12 +854,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       };
 
       // Debug: Log the model being sent
-      console.log('📤 Sending message with model:', {
-        selectedModel: selectedModel,
-        modelFromContext: model,
-        agentDefaultModel: agent.model,
-        willSendModel: selectedModel
-      });
+
 
 
       // Accumulated response content from API

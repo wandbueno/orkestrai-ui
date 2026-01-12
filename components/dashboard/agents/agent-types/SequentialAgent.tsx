@@ -912,7 +912,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             if (content.includes('"type":"workflow_complete"')) {
               const match = content.match(workflowCompletePattern);
               if (match) {
-                console.log(`🏁 Workflow completo - todas as etapas finalizadas`);
                 setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
                 setMessages(prev => prev.map(msg => {
                   if (msg.stepIndex !== undefined && msg.stepIndex === workflowSteps.length - 1) {
@@ -942,7 +941,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   if (parsed.status === 'start') {
                     const stepIndex = parsed.step_index;
                     currentStepIndexRef.current = stepIndex;
-                    console.log(`🔄 Workflow step ${stepIndex + 1}/${parsed.total_steps} started: ${parsed.agent_name}`);
 
                     setStepStartTimes(prev => {
                       const newMap = new Map(prev);
@@ -980,7 +978,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     setMessages(prev => [...prev, stepMessage]);
                   } else if (parsed.status === 'end') {
                     const stepIndex = parsed.step_index;
-                    console.log(`✅ Workflow step ${stepIndex + 1}/${parsed.total_steps} ended: ${parsed.agent_name}`);
 
                     setWorkflowSteps(prev => prev.map(step =>
                       step.stepIndex === stepIndex
@@ -1328,7 +1325,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             if (content.includes('"type":"workflow_complete"')) {
               const match = content.match(workflowCompletePattern);
               if (match) {
-                console.log(`🏁 Workflow completo - todas as etapas finalizadas`);
                 setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
                 setMessages(prev => prev.map(msg => {
                   if (msg.stepIndex !== undefined && msg.stepIndex === workflowSteps.length - 1) {
@@ -1358,7 +1354,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   if (parsed.status === 'start') {
                     const stepIndex = parsed.step_index;
                     currentStepIndexRef.current = stepIndex;
-                    console.log(`🔄 Workflow step ${stepIndex + 1}/${parsed.total_steps} started: ${parsed.agent_name}`);
 
                     setStepStartTimes(prev => {
                       const newMap = new Map(prev);
@@ -1396,7 +1391,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     setMessages(prev => [...prev, stepMessage]);
                   } else if (parsed.status === 'end') {
                     const stepIndex = parsed.step_index;
-                    console.log(`✅ Workflow step ${stepIndex + 1}/${parsed.total_steps} ended: ${parsed.agent_name}`);
 
                     setWorkflowSteps(prev => prev.map(step =>
                       step.stepIndex === stepIndex

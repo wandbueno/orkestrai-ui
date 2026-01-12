@@ -37,7 +37,7 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
     setModelState(newModel);
     if (typeof window !== 'undefined') {
       localStorage.setItem('selectedModel', newModel);
-      console.log('💾 Model saved to localStorage:', newModel);
+      localStorage.setItem('selectedModel', newModel);
     }
   }, []);
 
@@ -136,14 +136,14 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
             const savedModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
             if (savedModel && modelList.find(m => m.id === savedModel)) {
               // Use saved model if it's still available
-              console.log('🔄 Restored saved model from localStorage:', savedModel);
+              // Use saved model if it's still available
               if (typeof window !== 'undefined') {
                 localStorage.setItem('selectedModel', savedModel);
               }
               return savedModel;
             } else {
               // Use first available model as default
-              console.log('🔄 Set default model:', modelList[0].id);
+              // Use first available model as default
               if (typeof window !== 'undefined') {
                 localStorage.setItem('selectedModel', modelList[0].id);
               }

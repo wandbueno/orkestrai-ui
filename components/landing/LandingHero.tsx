@@ -28,7 +28,7 @@ export default function LandingHero() {
                     </span>
                     <br />
                     <span>
-                        Força de Trabalho IA
+                        Operação com IA
                     </span>
                 </motion.h1>
 
