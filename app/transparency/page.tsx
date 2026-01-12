@@ -88,7 +88,7 @@ export default function TransparencyPage() {
 
     return (
         <div className="min-h-screen bg-white dark:bg-zinc-950 text-zinc-900 dark:text-white font-sans selection:bg-purple-500/30 overflow-x-hidden">
-            <LandingNavbar />
+            <LandingNavbar user={null} />
 
             <main className="container mx-auto max-w-6xl space-y-8 p-6 pt-32 text-zinc-950 dark:text-zinc-50">
                 {/* Hero Section */}
