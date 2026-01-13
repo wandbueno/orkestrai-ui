@@ -135,15 +135,23 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
 // Componente para exibir o processo de pensamento (reasoning)
 function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStreaming: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [wasEverStreaming, setWasEverStreaming] = useState(false);
 
-  // Auto-open while streaming to show progress
+  // Track if we ever started streaming
   useEffect(() => {
     if (isStreaming) {
-      setIsOpen(true);
+      setWasEverStreaming(true);
     }
   }, [isStreaming]);
 
-  // Clean up thoughts for display (remove duplicates) - MUST be called before early return
+  // When streaming ends, collapse the panel
+  useEffect(() => {
+    if (!isStreaming && wasEverStreaming) {
+      setIsOpen(false);
+    }
+  }, [isStreaming, wasEverStreaming]);
+
+  // Clean up thoughts for display (remove duplicates)
   const displayThoughts = useMemo(() => {
     if (!thoughts) return [];
     return thoughts.filter((t, i) => thoughts.indexOf(t) === i);
@@ -155,44 +163,85 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
   if (!isStreaming && !hasThoughts) return null;
 
   // Get the latest thought for the label
-  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : (isStreaming ? 'Processando...' : '');
+  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : 'Processando...';
 
   return (
     <div className="mb-4">
+      {/* Custom CSS for gradient animation */}
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @keyframes gradient-flow {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        .thought-gradient-active {
+          background: linear-gradient(90deg, 
+            rgba(99, 102, 241, 0.15) 0%, 
+            rgba(168, 85, 247, 0.15) 25%, 
+            rgba(236, 72, 153, 0.15) 50%, 
+            rgba(168, 85, 247, 0.15) 75%, 
+            rgba(99, 102, 241, 0.15) 100%
+          );
+          background-size: 200% 200%;
+          animation: gradient-flow 2s ease infinite;
+        }
+        .dark .thought-gradient-active {
+          background: linear-gradient(90deg, 
+            rgba(99, 102, 241, 0.25) 0%, 
+            rgba(168, 85, 247, 0.25) 25%, 
+            rgba(236, 72, 153, 0.25) 50%, 
+            rgba(168, 85, 247, 0.25) 75%, 
+            rgba(99, 102, 241, 0.25) 100%
+          );
+          background-size: 200% 200%;
+          animation: gradient-flow 2s ease infinite;
+        }
+        .thought-phase-text {
+          display: inline-block;
+          min-width: 150px;
+          max-width: 250px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+      `}} />
+
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100/50 dark:bg-zinc-900/50 border border-zinc-200/50 dark:border-zinc-800/50 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-all group"
+        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all group ${isStreaming
+          ? 'thought-gradient-active border-purple-300/50 dark:border-purple-700/50 text-purple-700 dark:text-purple-300'
+          : 'bg-zinc-100/50 dark:bg-zinc-900/50 border-zinc-200/50 dark:border-zinc-800/50 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
+          }`}
       >
-        <HiSparkles className={`w-3.5 h-3.5 ${isStreaming ? 'animate-pulse text-blue-500' : 'text-zinc-400'}`} />
-        <span className="max-w-[200px] truncate">
+        <HiSparkles className={`w-3.5 h-3.5 flex-shrink-0 ${isStreaming ? 'text-purple-500 animate-pulse' : 'text-zinc-400'}`} />
+        <span className="thought-phase-text">
           {isStreaming ? latestThought : 'Processo de pensamento'}
         </span>
-        <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3 h-3 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
-      {isOpen && (hasThoughts || isStreaming) && (
+      {isOpen && hasThoughts && (
         <div className="mt-2 p-4 rounded-2xl bg-zinc-50/30 dark:bg-zinc-900/20 border border-zinc-100/50 dark:border-zinc-800/30 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed animate-in fade-in slide-in-from-top-1 duration-300">
           <div className="space-y-2">
             {displayThoughts.map((thought, index) => (
               <div key={index} className="flex items-start gap-2 group">
-                <div className="mt-1.5 w-1 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 group-last:bg-blue-500 group-last:animate-pulse" />
-                <span className={`${index === displayThoughts.length - 1 && isStreaming ? 'text-zinc-900 dark:text-zinc-100 font-medium' : ''} italic`}>
+                <div className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${index === displayThoughts.length - 1 && isStreaming
+                  ? 'bg-purple-500 animate-pulse'
+                  : 'bg-zinc-300 dark:bg-zinc-700'
+                  }`} />
+                <span className={`${index === displayThoughts.length - 1 && isStreaming ? 'text-zinc-900 dark:text-zinc-100 font-medium' : ''}`}>
                   {thought}
                 </span>
               </div>
             ))}
-            {isStreaming && displayThoughts.length === 0 && (
-              <div className="flex items-center gap-2">
-                <div className="w-1 h-1 rounded-full bg-blue-500 animate-pulse" />
-                <span className="italic">Iniciando processamento...</span>
-              </div>
-            )}
           </div>
         </div>
       )}
     </div>
   );
 }
+
 
 // Internal component that renders ReactMarkdown
 function MarkdownRenderer({ content, isStreaming = false, thoughts = [] }: { content: string; isStreaming?: boolean; thoughts?: string[] }) {
@@ -260,41 +309,6 @@ function MarkdownRenderer({ content, isStreaming = false, thoughts = [] }: { con
   return (
     <div className="markdown-container relative">
       <ThoughtProcess thoughts={thoughts} isStreaming={isStreaming} />
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @keyframes blink {
-          from, to { opacity: 0; }
-          50% { opacity: 1; }
-        }
-        /* Only add cursor to the very last p that is a direct child of the markdown-container */
-        .markdown-container > p:last-of-type::after,
-        .markdown-container > *:last-child > p:last-of-type::after,
-        .markdown-container > *:last-child > *:last-child > p:last-of-type::after {
-          content: '';
-          ${isStreaming ? `
-            display: inline-block;
-            width: 0.5em;
-            height: 1em;
-            background-color: currentColor;
-            margin-left: 2px;
-            vertical-align: middle;
-            animation: blink 1s step-end infinite;
-            border-radius: 1px;
-            opacity: 0.8;
-          ` : ''}
-        }
-        /* Remove cursor from list items to prevent multiple cursors */
-        .markdown-container li p::after {
-          content: none !important;
-          display: none !important;
-        }
-        .markdown-container li p:last-child {
-          margin-bottom: 0.25rem;
-        }
-        .markdown-container li p:last-child:not(:has(~ *)) {
-          margin-bottom: 0;
-        }
-      `}} />
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
         rehypePlugins={[]}
