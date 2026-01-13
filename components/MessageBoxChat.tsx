@@ -266,7 +266,10 @@ function MarkdownRenderer({ content, isStreaming = false, thoughts = [] }: { con
           from, to { opacity: 0; }
           50% { opacity: 1; }
         }
-        .markdown-container p:last-child::after {
+        /* Only add cursor to the very last p that is a direct child of the markdown-container */
+        .markdown-container > p:last-of-type::after,
+        .markdown-container > *:last-child > p:last-of-type::after,
+        .markdown-container > *:last-child > *:last-child > p:last-of-type::after {
           content: '';
           ${isStreaming ? `
             display: inline-block;
@@ -280,10 +283,15 @@ function MarkdownRenderer({ content, isStreaming = false, thoughts = [] }: { con
             opacity: 0.8;
           ` : ''}
         }
-        .markdown-container li p {
-          margin-bottom: 0.25rem;
+        /* Remove cursor from list items to prevent multiple cursors */
+        .markdown-container li p::after {
+          content: none !important;
+          display: none !important;
         }
         .markdown-container li p:last-child {
+          margin-bottom: 0.25rem;
+        }
+        .markdown-container li p:last-child:not(:has(~ *)) {
           margin-bottom: 0;
         }
       `}} />
