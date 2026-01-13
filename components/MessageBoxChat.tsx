@@ -136,6 +136,8 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
 function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStreaming: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [wasEverStreaming, setWasEverStreaming] = useState(false);
+  const [syntheticPhase, setSyntheticPhase] = useState('Iniciando...');
+  const phaseTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Track if we ever started streaming
   useEffect(() => {
@@ -159,13 +161,7 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
 
   const hasThoughts = thoughts && thoughts.length > 0;
 
-  // Se não estiver transmitindo e não houver pensamentos, não exibe nada
-  if (!isStreaming && !hasThoughts) return null;
-
   // Generate synthetic phase based on streaming state and time
-  const [syntheticPhase, setSyntheticPhase] = useState('Iniciando...');
-  const phaseTimerRef = useRef<NodeJS.Timeout | null>(null);
-
   useEffect(() => {
     if (!isStreaming) {
       if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
@@ -199,6 +195,8 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
   // Get the latest thought for the label (prefer real thoughts over synthetic)
   const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : syntheticPhase;
 
+  // Se não estiver transmitindo e não houver pensamentos, não exibe nada
+  if (!isStreaming && !hasThoughts) return null;
 
   return (
     <div className="mb-4">
