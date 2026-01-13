@@ -210,22 +210,22 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
         }
         .thought-gradient-active {
           background: linear-gradient(90deg, 
-            rgba(99, 102, 241, 0.15) 0%, 
-            rgba(168, 85, 247, 0.15) 25%, 
-            rgba(236, 72, 153, 0.15) 50%, 
-            rgba(168, 85, 247, 0.15) 75%, 
-            rgba(99, 102, 241, 0.15) 100%
+            rgba(161, 161, 170, 0.2) 0%, 
+            rgba(82, 82, 91, 0.25) 25%, 
+            rgba(39, 39, 42, 0.3) 50%, 
+            rgba(82, 82, 91, 0.25) 75%, 
+            rgba(161, 161, 170, 0.2) 100%
           );
           background-size: 200% 200%;
           animation: gradient-flow 2s ease infinite;
         }
         .dark .thought-gradient-active {
           background: linear-gradient(90deg, 
-            rgba(99, 102, 241, 0.25) 0%, 
-            rgba(168, 85, 247, 0.25) 25%, 
-            rgba(236, 72, 153, 0.25) 50%, 
-            rgba(168, 85, 247, 0.25) 75%, 
-            rgba(99, 102, 241, 0.25) 100%
+            rgba(63, 63, 70, 0.4) 0%, 
+            rgba(82, 82, 91, 0.5) 25%, 
+            rgba(113, 113, 122, 0.4) 50%, 
+            rgba(82, 82, 91, 0.5) 75%, 
+            rgba(63, 63, 70, 0.4) 100%
           );
           background-size: 200% 200%;
           animation: gradient-flow 2s ease infinite;
@@ -243,11 +243,11 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all group ${isStreaming
-          ? 'thought-gradient-active border-purple-300/50 dark:border-purple-700/50 text-purple-700 dark:text-purple-300'
+          ? 'thought-gradient-active border-zinc-400/50 dark:border-zinc-600/50 text-zinc-700 dark:text-zinc-300'
           : 'bg-zinc-100/50 dark:bg-zinc-900/50 border-zinc-200/50 dark:border-zinc-800/50 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
           }`}
       >
-        <HiSparkles className={`w-3.5 h-3.5 flex-shrink-0 ${isStreaming ? 'text-purple-500 animate-pulse' : 'text-zinc-400'}`} />
+        <HiSparkles className={`w-3.5 h-3.5 flex-shrink-0 ${isStreaming ? 'text-zinc-600 dark:text-zinc-300 animate-pulse' : 'text-zinc-400'}`} />
         <span className="thought-phase-text">
           {isStreaming ? latestThought : 'Processo de pensamento'}
         </span>
