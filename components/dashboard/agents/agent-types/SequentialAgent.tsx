@@ -1933,7 +1933,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             </div>
           ) : messages.length === 0 ? (
             /* Empty State - Subtle and clean */
-            <div className="flex h-full items-center justify-center px-4 py-8 pb-32">
+            <div className="flex h-full items-center justify-center px-4 py-8">
               <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center">
                 {/* Call to Action */}
                 <div className="flex flex-col items-center gap-6">

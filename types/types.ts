@@ -6,7 +6,6 @@ export type OpenAIModel =
   | 'gpt-4'
   | 'gpt-4-1106-preview'
   | 'gpt-4o'
-  | 'gpt-5'
   | 'gpt-5.1'
   | 'gpt-5.2';
 
