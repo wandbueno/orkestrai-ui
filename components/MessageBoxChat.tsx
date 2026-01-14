@@ -136,8 +136,6 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
 function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStreaming: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [wasEverStreaming, setWasEverStreaming] = useState(false);
-  const [syntheticPhase, setSyntheticPhase] = useState('Iniciando...');
-  const phaseTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Track if we ever started streaming
   useEffect(() => {
@@ -161,42 +159,12 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
 
   const hasThoughts = thoughts && thoughts.length > 0;
 
-  // Generate synthetic phase based on streaming state and time
-  useEffect(() => {
-    if (!isStreaming) {
-      if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
-      return;
-    }
-
-    // Cycle through phases during streaming when no explicit thoughts
-    const phases = [
-      'Analisando pergunta...',
-      'Processando informações...',
-      'Buscando contexto...',
-      'Gerando resposta...',
-      'Refinando resultado...',
-    ];
-    let phaseIndex = 0;
-
-    const cyclePhase = () => {
-      phaseIndex = (phaseIndex + 1) % phases.length;
-      setSyntheticPhase(phases[phaseIndex]);
-      phaseTimerRef.current = setTimeout(cyclePhase, 2500 + Math.random() * 1500);
-    };
-
-    setSyntheticPhase(phases[0]);
-    phaseTimerRef.current = setTimeout(cyclePhase, 2000);
-
-    return () => {
-      if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
-    };
-  }, [isStreaming]);
-
-  // Get the latest thought for the label (prefer real thoughts over synthetic)
-  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : syntheticPhase;
+  // Get the latest thought for the button label
+  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : (isStreaming ? 'Processando...' : 'Processo de pensamento');
 
   // Se não estiver transmitindo e não houver pensamentos, não exibe nada
   if (!isStreaming && !hasThoughts) return null;
+
 
   return (
     <div className="mb-4">
@@ -237,6 +205,7 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+          text-align: left;
         }
       `}} />
 
