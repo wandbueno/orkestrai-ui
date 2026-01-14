@@ -59,7 +59,7 @@ export default function FileSearchSelector({
   const [loading, setLoading] = useState(false);
   const [expandedStores, setExpandedStores] = useState<Set<number>>(new Set());
   const [dialogOpen, setDialogOpen] = useState(false);
-  
+
   // Upload state
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadStoreId, setUploadStoreId] = useState<number | null>(null);
@@ -174,7 +174,7 @@ export default function FileSearchSelector({
 
     try {
       setUploadingFile(true);
-      
+
       const formData = new FormData();
       formData.append('file', selectedFile);
       if (fileDisplayName.trim()) {
@@ -182,18 +182,18 @@ export default function FileSearchSelector({
       }
 
       await apiClient.postForm(`/api/file-search/stores/${uploadStoreId}/files`, formData);
-      
+
       toast.success('Arquivo enviado com sucesso');
-      
+
       // Force reload files for this store (clear cache)
       await loadFilesForStore(uploadStoreId, true);
-      
+
       // Ensure store is expanded to show new file
       setExpandedStores(prev => new Set([...prev, uploadStoreId]));
-      
+
       // Reload stores to update file count
       await loadStores();
-      
+
       // Reset upload state
       setSelectedFile(null);
       setFileDisplayName('');
@@ -240,7 +240,6 @@ export default function FileSearchSelector({
         ) : totalSelected > 0 ? (
           <>
             RAG: {totalSelected} store{totalSelected !== 1 ? 's' : ''}
-            {totalFilesSelected > 0 && `, ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''}`}
           </>
         ) : (
           'Selecionar Stores para RAG'
@@ -253,14 +252,13 @@ export default function FileSearchSelector({
             <div>
               <DialogTitle className="text-lg font-semibold">Selecionar Stores para RAG</DialogTitle>
               <DialogDescription className="mt-1">
-                Escolha os stores e arquivos que deseja usar nesta conversa
+                Escolha os stores que deseja usar nesta conversa. Todos os arquivos do store serão usados.
               </DialogDescription>
             </div>
             {totalSelected > 0 && (
               <div className="mt-3 flex items-center gap-2">
                 <Badge variant="secondary" className="text-xs">
                   {totalSelected} store{totalSelected !== 1 ? 's' : ''} selecionado{totalSelected !== 1 ? 's' : ''}
-                  {totalFilesSelected > 0 && ` • ${totalFilesSelected} arquivo${totalFilesSelected !== 1 ? 's' : ''}`}
                 </Badge>
                 <Button
                   variant="ghost"
@@ -354,16 +352,7 @@ export default function FileSearchSelector({
                               </Button>
                             </div>
                           </div>
-                          {storeFiles.length > 0 ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2 text-xs"
-                              onClick={() => toggleStoreExpansion(store.id)}
-                            >
-                              {isExpanded ? 'Ocultar' : 'Ver arquivos'}
-                            </Button>
-                          ) : store.file_count === 0 ? (
+                          {store.file_count === 0 && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -374,65 +363,10 @@ export default function FileSearchSelector({
                               <HiCloudArrowUp className="h-3 w-3" />
                               Adicionar arquivo
                             </Button>
-                          ) : null}
+                          )}
                         </div>
 
-                        {isExpanded && storeFiles.length > 0 && (
-                          <div className="ml-8 mt-2 space-y-2 border-l-2 border-zinc-200 dark:border-zinc-700 pl-4">
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                                Arquivos ({selectedFilesInStore.length}/{storeFiles.length} selecionados)
-                              </span>
-                              {selectedFilesInStore.length > 0 && selectedFilesInStore.length < storeFiles.length && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-5 px-2 text-xs"
-                                  onClick={() => {
-                                    // Select all files in store
-                                    const allFileIds = storeFiles.map(f => f.id);
-                                    onFileSelectionChange([...new Set([...selectedFileIds, ...allFileIds])]);
-                                  }}
-                                >
-                                  Selecionar todos
-                                </Button>
-                              )}
-                            </div>
-                            <ScrollArea className="h-[200px]">
-                              <div className="space-y-1">
-                                {storeFiles.map((file) => {
-                                  const isFileSelected = selectedFileIds.includes(file.id);
-                                  return (
-                                    <div
-                                      key={file.id}
-                                      className="flex items-start gap-2 py-1.5 px-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded transition-colors"
-                                    >
-                                      <Checkbox
-                                        id={`file-${file.id}`}
-                                        checked={isFileSelected}
-                                        onCheckedChange={() => toggleFile(file.id, store.id)}
-                                        className="mt-0.5"
-                                      />
-                                      <Label
-                                        htmlFor={`file-${file.id}`}
-                                        className="flex-1 text-xs cursor-pointer"
-                                      >
-                                        <div className="flex items-center gap-1.5">
-                                          <HiDocument className="h-3.5 w-3.5 text-zinc-400" />
-                                          <span className="truncate font-medium">{file.display_name || 'Sem nome'}</span>
-                                          {isFileSelected && <HiCheckCircle className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />}
-                                        </div>
-                                        <div className="text-xs text-zinc-400 mt-0.5">
-                                          {file.file_type || 'Tipo desconhecido'} • {formatFileSize(file.size_bytes)}
-                                        </div>
-                                      </Label>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </ScrollArea>
-                          </div>
-                        )}
+                        {/* File selection removed - all files in selected store are used */}
                       </div>
                     );
                   })}
@@ -504,7 +438,7 @@ export default function FileSearchSelector({
                 <div className="flex items-start gap-2 min-w-0">
                   <HiDocument className="h-5 w-5 text-zinc-600 dark:text-zinc-400 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0 overflow-hidden">
-                    <p 
+                    <p
                       className="text-sm font-medium text-zinc-950 dark:text-white break-words"
                       title={selectedFile.name}
                     >
