@@ -3,7 +3,6 @@ import { routes } from '@/components/routes';
 import Sidebar from '@/components/sidebar/Sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import { getActiveRoute } from '@/utils/navigation';
-// Removed Supabase User import - using backend auth system
 import { usePathname } from 'next/navigation';
 import {
   OpenContext,

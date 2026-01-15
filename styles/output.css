@@ -4114,53 +4114,6 @@ video {
   -webkit-appearance: none;
 }
 
-/* Supabase auth style changes */
-
-.c-egTDuJ-cmFMMs-color-primary {
-  background-color: #2096F3 !important;
-  border-color: #2096F3 !important;
-}
-
-.supabase-auth-ui_ui-input {
-  border-color: #ECEEFD !important;
-}
-
-.supabase-auth-ui_ui-message {
-  color: #4caf50;
-  font-weight: 600;
-  border-radius: 4px;
-  padding: 1rem 0 !important;
-}
-
-.c-egTDuJ-iwjZXY-color-default {
-  border-color: #ECEEFD !important;
-}
-
-.c-egTDuJ-iwjZXY-color-default,
-.supabase-auth-ui_ui-input {
-  border-radius: 8px !important;
-}
-
-.supabase-auth-ui_ui-label.c-bpexlo,
-.c-egTDuJ-iwjZXY-color-default {
-  color: #374151 !important;
-}
-
-.supabase-auth-ui_ui-divider {
-  display: none !important;
-}
-
-.supabase-auth-ui_ui-input::-moz-placeholder {
-  color: #bdbdbd !important;
-}
-
-.supabase-auth-ui_ui-input::placeholder {
-  color: #bdbdbd !important;
-}
-
-.supabase-auth-ui_ui-anchor {
-  color: #757575 !important;
-}
 
 .before\:pointer-events-none::before {
   content: var(--tw-content);

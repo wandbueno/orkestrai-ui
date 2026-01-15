@@ -28,7 +28,6 @@ import {
   RocketLaunchIcon,
   Bars3Icon,
 } from '@heroicons/react/24/outline';
-// Removed Supabase import - using new auth system
 
 // Helper function to get avatar URL
 const getAvatarUrl = (url: string | null | undefined): string | null => {

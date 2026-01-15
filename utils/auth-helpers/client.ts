@@ -25,6 +25,5 @@ export async function handleRequest(
 export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>) {
   // Prevent default form submission refresh
   e.preventDefault();
-  // OAuth sign-in is not implemented - Supabase removed
   alert('OAuth sign-in não está disponível no momento.');
 }

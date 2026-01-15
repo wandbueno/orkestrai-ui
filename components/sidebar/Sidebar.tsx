@@ -37,7 +37,6 @@ import { UserContext, UserDetailsContext, SidebarCollapsedContext } from '@/cont
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useMounted } from '@/hooks/use-mounted';
-// Removed Supabase import - using new auth system
 
 export interface SidebarProps extends PropsWithChildren {
   routes: IRoute[];
