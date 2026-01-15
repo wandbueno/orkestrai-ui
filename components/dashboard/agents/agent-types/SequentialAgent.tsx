@@ -1931,35 +1931,34 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               </div>
             </div>
           ) : messages.length === 0 ? (
-            /* Empty State - Subtle and clean */
+            /* Empty State - Subtle and clean (matching LLMAgent style) */
             <div className="flex h-full items-center justify-center px-4 py-8">
               <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center text-center">
                 {/* Call to Action */}
-                <div className="flex flex-col items-center gap-6">
-                  {/* Start Agent Button - Primary CTA */}
-                  <Button
+                <div className="flex flex-col items-center gap-5">
+                  {/* Start Agent Button - Subtle, professional style */}
+                  <button
                     onClick={handleStartAgent}
                     disabled={loading}
-                    className="bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 px-10 py-7 text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed group"
-                    size="lg"
+                    className="group relative inline-flex items-center justify-center gap-2.5 px-8 py-3.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100/80 dark:bg-zinc-800/60 hover:bg-zinc-200/80 dark:hover:bg-zinc-700/60 border border-zinc-200/60 dark:border-zinc-700/50 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-sm"
                   >
                     {loading ? (
-                      <div className="flex items-center gap-3">
-                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent dark:border-zinc-950 dark:border-t-transparent"></div>
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent"></div>
                         <span>Iniciando...</span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2">
+                      <>
+                        <SparklesIcon className="h-4 w-4 text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors" />
                         <span>Iniciar agente</span>
-                        <ArrowRightIcon className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                      </div>
+                        <ArrowRightIcon className="h-4 w-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-500 dark:group-hover:text-zinc-400 transition-all group-hover:translate-x-0.5" />
+                      </>
                     )}
-                  </Button>
+                  </button>
 
-                  <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-100/50 dark:bg-zinc-900/50 px-5 py-2.5 rounded-full border border-zinc-200/50 dark:border-zinc-800/50 backdrop-blur-sm">
-                    <InformationCircleIcon className="h-4 w-4 opacity-70" />
-                    <span>Ou envie uma mensagem para começar</span>
-                  </div>
+                  <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                    ou digite sua mensagem abaixo
+                  </span>
                 </div>
               </div>
             </div>
