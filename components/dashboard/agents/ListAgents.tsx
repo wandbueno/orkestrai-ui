@@ -64,7 +64,7 @@ interface Agent {
   created_at: string;
 }
 
-const AGENTS_PER_PAGE = 10;
+const AGENTS_PER_PAGE = 12;
 
 // Provider Logo Component using actual SVG files
 const ProviderLogo = ({ providerKey, className = "h-5 w-5" }: { providerKey: string; className?: string }) => {
