@@ -24,6 +24,8 @@ import {
   CreditCardIcon,
   ChartBarIcon,
   RocketLaunchIcon,
+  LinkIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import {
   DropdownMenu,
@@ -343,6 +345,20 @@ function Sidebar(props: SidebarProps) {
                       >
                         <ChartBarIcon className="h-4 w-4 mr-2" />
                         <span>Uso de tokens</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => router.push('/settings?tab=connectors')}
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                      >
+                        <LinkIcon className="h-4 w-4 mr-2" />
+                        <span>Conectores</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => router.push('/settings?tab=privacy')}
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                      >
+                        <ShieldCheckIcon className="h-4 w-4 mr-2" />
+                        <span>Privacidade e Dados</span>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="bg-zinc-200 dark:bg-zinc-800" />
                       <DropdownMenuItem

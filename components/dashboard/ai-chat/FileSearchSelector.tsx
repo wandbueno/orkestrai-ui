@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { apiClient } from '@/lib/apiClient';
 import { FolderIcon, DocumentIcon, CheckCircleIcon, XMarkIcon, CloudArrowUpIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { OpenContext } from '@/contexts/layout';
 
 interface FileSearchStore {
   id: number;
@@ -54,6 +55,7 @@ export default function FileSearchSelector({
   onFileSelectionChange,
   enabled,
 }: FileSearchSelectorProps) {
+  const { setOpen: setSidebarOpen } = useContext(OpenContext) || { setOpen: () => {} };
   const [stores, setStores] = useState<FileSearchStore[]>([]);
   const [filesByStore, setFilesByStore] = useState<Record<number, FileSearchFile[]>>({});
   const [loading, setLoading] = useState(false);
@@ -80,6 +82,17 @@ export default function FileSearchSelector({
       loadStores();
     }
   }, [dialogOpen]);
+
+  // Close sidebar on mobile when modal opens
+  useEffect(() => {
+    if (dialogOpen) {
+      // Check if we're on mobile (screen width < 1280px which is xl breakpoint)
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 1280;
+      if (isMobile) {
+        setSidebarOpen(false);
+      }
+    }
+  }, [dialogOpen, setSidebarOpen]);
 
   const loadStores = async () => {
     try {
@@ -247,7 +260,7 @@ export default function FileSearchSelector({
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0">
+        <DialogContent className="w-[95vw] sm:w-full max-w-2xl max-h-[85vh] flex flex-col p-0">
           <DialogHeader className="px-6 pt-6 pb-4 border-b border-zinc-200 dark:border-zinc-800">
             <div>
               <DialogTitle className="text-lg font-semibold">Selecionar Stores para RAG</DialogTitle>
