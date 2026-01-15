@@ -557,8 +557,8 @@ export default function EditAgent(props: Props) {
       title="Editar Agente"
       description="Atualize as configurações do seu assistente de IA"
     >
-      <div className="min-h-[calc(100vh-4rem)] bg-zinc-50/50 dark:bg-zinc-950/50 px-4 py-6 md:px-8 md:py-10">
-        <div className="mx-auto max-w-5xl space-y-10">
+      <div className="min-h-screen bg-zinc-50/50 dark:bg-zinc-950/50 px-4 py-6 md:px-8 md:py-10 pb-20">
+        <div className="mx-auto max-w-5xl space-y-6 md:space-y-10">
           {/* Header */}
           <div className="flex items-center gap-4">
             <Button
@@ -581,9 +581,9 @@ export default function EditAgent(props: Props) {
 
           <CustomSteps activeStep={activeStep - 1} isEdit={true} />
 
-          <Card className="border-0 shadow-xl bg-white dark:bg-zinc-900 backdrop-blur-sm ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden mt-40">
+          <Card className="border-0 shadow-xl bg-white dark:bg-zinc-900 backdrop-blur-sm ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-visible mt-4 sm:mt-6 md:mt-8 lg:mt-10">
             <CardContent className="p-0">
-              <div className="p-6 md:p-10">
+              <div className="p-4 sm:p-6 md:p-10">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeStep}
@@ -591,7 +591,7 @@ export default function EditAgent(props: Props) {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -20 }}
                     transition={{ duration: 0.3 }}
-                    className="min-h-[450px]"
+                    className="min-h-[300px] sm:min-h-[400px] md:min-h-[450px]"
                   >
                     {/* Step 0: Agent Type Selection */}
                     {activeStep === 0 && (

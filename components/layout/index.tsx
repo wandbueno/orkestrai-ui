@@ -51,6 +51,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
   const isChatPage = pathname?.includes('/ai-chat');
   const isAgentPage = pathname?.includes('/agents/') && /\/agents\/\d+/.test(pathname || '');
   const isNewAgentPage = pathname?.includes('/agents/new');
+  const isEditAgentPage = pathname?.includes('/agents/') && pathname?.includes('/edit');
   const isLibraryPage = pathname?.includes('/library');
   const isFilesPage = pathname?.includes('/files');
 
@@ -63,12 +64,12 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
               <div className="dark:bg-background-900 flex h-full w-full bg-white">
                 <Toaster />
                 <Sidebar routes={routes} open={open} setOpen={setOpen} />
-                <div className={`h-full w-full dark:bg-zinc-950 ${isLibraryPage || isFilesPage || isNewAgentPage ? 'overflow-y-auto' : 'overflow-hidden'}`}>
+                <div className={`h-full w-full dark:bg-zinc-950 ${isLibraryPage || isFilesPage || isNewAgentPage || isEditAgentPage ? 'overflow-y-auto' : 'overflow-hidden'}`}>
                   <main
                     className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 ${isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
                       }`}
                   >
-                    <div className={`mx-auto ${isLibraryPage || isFilesPage || isNewAgentPage ? 'min-h-screen' : 'h-[calc(100vh-90px)] md:h-[calc(100vh-118px)]'} p-2 !pt-[90px] md:p-2 md:!pt-[118px] max-w-full ${isLibraryPage || isFilesPage || isNewAgentPage ? 'overflow-y-auto' : 'overflow-hidden'
+                    <div className={`mx-auto ${isLibraryPage || isFilesPage || isNewAgentPage || isEditAgentPage ? 'min-h-screen' : 'h-[calc(100vh-90px)] md:h-[calc(100vh-118px)]'} p-2 !pt-[90px] md:p-2 md:!pt-[118px] max-w-full ${isLibraryPage || isFilesPage || isNewAgentPage || isEditAgentPage ? 'overflow-y-auto' : 'overflow-hidden'
                       }`}>
                       {props.children}
                     </div>
