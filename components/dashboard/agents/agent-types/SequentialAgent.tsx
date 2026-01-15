@@ -481,6 +481,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   // Real-time actions tracking
   const [stepRealTimeActions, setStepRealTimeActions] = useState<Map<number, string[]>>(new Map());
+  
+  // Step timers for duration tracking
+  const [stepStartTimes, setStepStartTimes] = useState<Map<number, number>>(new Map());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
