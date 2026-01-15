@@ -1097,11 +1097,11 @@ export default function Chat(props: Props) {
           )}
         </div>
 
-        {/* Input Bar - Part of flex layout so scrollbar stops before it */}
+        {/* Input Bar - Part of flex layout, positioned at the very bottom */}
         {/* Only show when there are messages */}
         {messages.length > 0 && (
-          <div className="flex-shrink-0 bg-white dark:bg-zinc-950 border-t border-zinc-100 dark:border-zinc-900">
-            <div className="px-4 pt-3 pb-4 md:pb-5">
+          <div className="flex-shrink-0 bg-white dark:bg-zinc-950 mt-auto">
+            <div className="px-4 pb-2 md:pb-3">
               <div className="mx-auto max-w-4xl w-full">
                 <ChatInput
                   onSendMessage={handleSendMessage}
