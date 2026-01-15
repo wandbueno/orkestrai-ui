@@ -835,7 +835,8 @@ export default function Chat(props: Props) {
     >
       <div className="flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
         {/* Messages Area - with bottom padding to account for fixed input bar */}
-        <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile ${messages.length > 0 ? 'pb-40' : 'pb-0 flex items-center justify-center'}`}>
+        {/* pb-[180px] ensures content doesn't go behind the fixed input (input height ~140px + safe margin) */}
+        <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile ${messages.length > 0 ? 'pb-[180px] md:pb-[160px]' : 'pb-0 flex items-center justify-center'}`}>
           {loadingHistory && (
             <div className="px-4">
               <div className="flex flex-col items-center justify-center py-20">
@@ -1102,14 +1103,14 @@ export default function Chat(props: Props) {
         {/* Hide until mounted to avoid flash, then apply dynamic positioning */}
         {messages.length > 0 && (
           <div
-            className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
+            className={`fixed bottom-0 z-50 bg-gradient-to-t from-white via-white to-white/95 dark:from-zinc-950 dark:via-zinc-950 dark:to-zinc-950/95 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
             style={{
               left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
               right: isXlScreen ? '18px' : '0'
             }}
           >
-            <div className={hasActiveSession ? "px-4 pt-4 pb-4 md:pb-4" : "px-4 pt-4 pb-6 md:pb-8"}>
-              <div className="mx-auto max-w-4xl py-4 md:py-4 pb-safe md:pb-4 w-full">
+            <div className="px-4 pt-3 pb-3 md:pb-4">
+              <div className="mx-auto max-w-4xl w-full">
                 <ChatInput
                   onSendMessage={handleSendMessage}
                   isLoading={loading}
