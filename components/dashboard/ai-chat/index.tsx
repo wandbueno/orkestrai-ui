@@ -833,7 +833,7 @@ export default function Chat(props: Props) {
       title="OrkestrAI"
       description="Chat with AI agents"
     >
-      <div className="relative flex h-screen md:h-full w-full flex-col overflow-hidden max-h-screen md:max-h-full">
+      <div className="relative flex h-full w-full flex-col overflow-hidden">
         {/* Messages Area - uses flex-1 to fill available space above the input */}
         {/* The input bar is part of the flex layout, not fixed, so scrollbar stops before it */}
         <div 
@@ -1100,16 +1100,14 @@ export default function Chat(props: Props) {
         {/* Input Bar - Part of flex layout, positioned at the very bottom */}
         {/* Only show when there are messages */}
         {messages.length > 0 && (
-          <div className="flex-shrink-0 bg-white dark:bg-zinc-950 mt-auto">
-            <div className="px-4 pb-2 md:pb-3">
-              <div className="mx-auto max-w-4xl w-full">
-                <ChatInput
-                  onSendMessage={handleSendMessage}
-                  isLoading={loading}
-                  placeholder="Pergunte algo..."
-                  disabled={loading || loadingHistory}
-                />
-              </div>
+          <div className="flex-shrink-0 bg-white dark:bg-zinc-950 mt-auto px-4">
+            <div className="mx-auto max-w-4xl w-full">
+              <ChatInput
+                onSendMessage={handleSendMessage}
+                isLoading={loading}
+                placeholder="Pergunte algo..."
+                disabled={loading || loadingHistory}
+              />
             </div>
           </div>
         )}

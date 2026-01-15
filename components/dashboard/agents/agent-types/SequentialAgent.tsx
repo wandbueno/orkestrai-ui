@@ -2139,19 +2139,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           );
         })()}
 
-        {/* Input Bar */}
-        <div
-          className={`fixed bottom-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 overflow-hidden transition-all duration-300 ${!mounted ? 'opacity-0' : 'opacity-100'}`}
-          style={{
-            left: isXlScreen ? (isCollapsed ? '98px' : '338px') : '0',
-            right: isXlScreen ? '18px' : '0',
-            paddingBottom: (() => {
-              const activeStep = workflowSteps.find(s => s.status === 'running');
-              return activeStep && loading ? '56px' : '0';
-            })()
-          }}
-        >
-          <div className="mx-auto max-w-4xl px-4 py-4 pb-safe md:pb-4 w-full">
+        {/* Input Bar - Part of flex layout, positioned at the bottom */}
+        <div className="flex-shrink-0 bg-white dark:bg-zinc-950 mt-auto px-4">
+          <div className="mx-auto max-w-4xl w-full">
             <ChatInput
               onSendMessage={(message, files) => {
                 handleSendMessage(message, files).catch(console.error);

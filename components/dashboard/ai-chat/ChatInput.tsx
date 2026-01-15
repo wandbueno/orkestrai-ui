@@ -559,7 +559,7 @@ export function ChatInput({
                 )}
 
             </div>
-            <p className="mt-2 text-center text-xs text-zinc-400 dark:text-zinc-500">
+            <p className="mt-1.5 pb-3 text-center text-xs text-zinc-400 dark:text-zinc-500">
                 A IA pode cometer erros. Considere verificar informações importantes.
             </p>
         </>
