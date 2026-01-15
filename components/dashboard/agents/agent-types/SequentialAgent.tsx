@@ -294,8 +294,8 @@ function StepCollapsibleBlock({
     >
       <div className={cn(
         "rounded-lg border transition-all duration-300",
-        message.stepStatus === 'running' && "border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30",
-        message.stepStatus === 'done' && "border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/30",
+        message.stepStatus === 'running' && "border-zinc-300 dark:border-zinc-700 bg-zinc-100/50 dark:bg-zinc-800/30",
+        message.stepStatus === 'done' && "border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/30",
         message.stepStatus === 'error' && "border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/30",
         (message.stepStatus === 'pending' || !message.stepStatus) && "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
       )}>
@@ -305,8 +305,8 @@ function StepCollapsibleBlock({
               {/* Status Icon */}
               <div className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full shrink-0 mt-0.5",
-                message.stepStatus === 'running' && "bg-blue-600 dark:bg-blue-500 text-white",
-                message.stepStatus === 'done' && "bg-green-600 dark:bg-green-500 text-white",
+                message.stepStatus === 'running' && "bg-zinc-700 dark:bg-zinc-600 text-white",
+                message.stepStatus === 'done' && "bg-zinc-600 dark:bg-zinc-500 text-white",
                 message.stepStatus === 'error' && "bg-red-600 dark:bg-red-500 text-white",
                 (message.stepStatus === 'pending' || !message.stepStatus) && "bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400"
               )}>
@@ -324,16 +324,16 @@ function StepCollapsibleBlock({
                 <div className="flex items-center gap-2 justify-start">
                   <span className={cn(
                     "text-sm font-semibold truncate text-left",
-                    message.stepStatus === 'running' && "text-blue-900 dark:text-blue-100",
-                    message.stepStatus === 'done' && "text-green-900 dark:text-green-100",
+                    message.stepStatus === 'running' && "text-zinc-900 dark:text-zinc-100",
+                    message.stepStatus === 'done' && "text-zinc-800 dark:text-zinc-200",
                     message.stepStatus === 'error' && "text-red-900 dark:text-red-100",
                     (message.stepStatus === 'pending' || !message.stepStatus) && "text-zinc-700 dark:text-zinc-300"
                   )}>
                     {message.agentName}
                   </span>
                   {message.stepStatus === 'running' && showThinking && (
-                    <span className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                      <div className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse"></div>
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1">
+                      <div className="h-1.5 w-1.5 rounded-full bg-zinc-500 animate-pulse"></div>
                       Pensando
                     </span>
                   )}
@@ -377,7 +377,7 @@ function StepCollapsibleBlock({
                 <div className="space-y-1.5">
                   {actions.map((action, actionIdx) => (
                     <div key={actionIdx} className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                      <div className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse"></div>
+                      <div className="h-1.5 w-1.5 rounded-full bg-zinc-500 animate-pulse"></div>
                       <span>{action}</span>
                     </div>
                   ))}
@@ -474,7 +474,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>([]);
   const [subAgents, setSubAgents] = useState<SubAgent[]>([]);
   const [loadingSubAgents, setLoadingSubAgents] = useState<boolean>(false);
-  const [workflowProgressOpen, setWorkflowProgressOpen] = useState<boolean>(false); // Compacto por padrão
 
   // Current step tracking
   const currentStepIndexRef = useRef<number>(-1);
@@ -482,26 +481,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   // Real-time actions tracking
   const [stepRealTimeActions, setStepRealTimeActions] = useState<Map<number, string[]>>(new Map());
-
-  // Step timers for duration tracking
-  const [stepStartTimes, setStepStartTimes] = useState<Map<number, number>>(new Map());
-  const [currentStepDuration, setCurrentStepDuration] = useState(0);
-
-  // Update duration for active step
-  useEffect(() => {
-    const activeStep = workflowSteps.find(s => s.status === 'running');
-    if (!activeStep || !loading) {
-      setCurrentStepDuration(0);
-      return;
-    }
-
-    const stepStartTime = stepStartTimes.get(activeStep.stepIndex) || Date.now();
-    const interval = setInterval(() => {
-      setCurrentStepDuration(Math.floor((Date.now() - stepStartTime) / 1000));
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [workflowSteps, loading, stepStartTimes]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -1644,139 +1623,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       description={agent.description || 'Agente Sequencial'}
     >
       <div className="flex h-full w-full flex-col">
-        {/* Compact Progress Indicator */}
-        {workflowSteps.length > 0 && (
-          <div className="sticky top-0 z-40 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800">
-            <Collapsible open={workflowProgressOpen} onOpenChange={setWorkflowProgressOpen}>
-              <div className="px-4 py-2.5 flex items-center justify-between">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  {/* Status Indicator */}
-                  {(() => {
-                    const activeStep = workflowSteps.find(s => s.status === 'running');
-                    const doneCount = workflowSteps.filter(s => s.status === 'done').length;
-                    const isExecuting = activeStep !== undefined;
-
-                    return (
-                      <>
-                        {isExecuting ? (
-                          <div className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shrink-0"></div>
-                        ) : doneCount === workflowSteps.length ? (
-                          <div className="h-2 w-2 rounded-full bg-green-500 shrink-0"></div>
-                        ) : (
-                          <div className="h-2 w-2 rounded-full bg-zinc-400 shrink-0"></div>
-                        )}
-
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          {isExecuting && activeStep ? (
-                            <>
-                              <span className="text-sm font-medium text-zinc-900 dark:text-white truncate">
-                                {activeStep.agentName}
-                              </span>
-                              <span className="text-xs text-zinc-500 dark:text-zinc-400 shrink-0">
-                                • Pensando
-                              </span>
-                            </>
-                          ) : doneCount === workflowSteps.length ? (
-                            <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                              Concluído
-                            </span>
-                          ) : (
-                            <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                              Aguardando
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Progress Counter */}
-                        <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shrink-0">
-                          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                            {doneCount}/{workflowSteps.length}
-                          </span>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-
-                {/* Expand Button */}
-                <button
-                  onClick={() => setWorkflowProgressOpen(!workflowProgressOpen)}
-                  className="ml-2 p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors shrink-0"
-                  title={workflowProgressOpen ? "Ocultar detalhes" : "Mostrar detalhes"}
-                >
-                  {workflowProgressOpen ? (
-                    <ChevronUpIcon className="h-4 w-4 text-zinc-500" />
-                  ) : (
-                    <ChevronDownIcon className="h-4 w-4 text-zinc-500" />
-                  )}
-                </button>
-              </div>
-
-              {/* Expanded List (Collapsible) */}
-              <CollapsibleContent>
-                <div className="px-4 pb-3 pt-1 border-t border-zinc-200 dark:border-zinc-800">
-                  <div className="space-y-2 pt-2">
-                    {workflowSteps.map((step) => {
-                      const SubAgentIcon = step.agentId && subAgents.find(sa => sa.id === step.agentId)
-                        ? getAgentIcon(subAgents.find(sa => sa.id === step.agentId)?.icon)
-                        : SparklesIcon;
-
-                      const isActive = step.status === 'running';
-                      const isDone = step.status === 'done';
-                      const isError = step.status === 'error';
-
-                      return (
-                        <div
-                          key={step.stepIndex}
-                          className={cn(
-                            "flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors",
-                            isActive && "bg-blue-50 dark:bg-blue-950/30",
-                            isDone && "bg-green-50 dark:bg-green-950/30",
-                            isError && "bg-red-50 dark:bg-red-950/30",
-                            step.status === 'pending' && "bg-zinc-50 dark:bg-zinc-900/50"
-                          )}
-                        >
-                          <div className={cn(
-                            "flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold shrink-0",
-                            isActive && "bg-blue-600 dark:bg-blue-500 text-white",
-                            isDone && "bg-green-600 dark:bg-green-500 text-white",
-                            isError && "bg-red-600 dark:bg-red-500 text-white",
-                            step.status === 'pending' && "bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400"
-                          )}>
-                            {isDone ? (
-                              <CheckIcon className="h-3 w-3" />
-                            ) : isError ? (
-                              <XMarkIcon className="h-3 w-3" />
-                            ) : (
-                              step.stepIndex + 1
-                            )}
-                          </div>
-                          <SubAgentIcon className={cn(
-                            "h-3.5 w-3.5 shrink-0",
-                            isActive && "text-blue-600 dark:text-blue-400",
-                            isDone && "text-green-600 dark:text-green-400",
-                            isError && "text-red-600 dark:text-red-400",
-                            step.status === 'pending' && "text-zinc-400 dark:text-zinc-500"
-                          )} />
-                          <span className={cn(
-                            "text-xs font-medium truncate flex-1",
-                            isActive && "text-blue-900 dark:text-blue-100",
-                            isDone && "text-green-900 dark:text-green-100",
-                            isError && "text-red-900 dark:text-red-100",
-                            step.status === 'pending' && "text-zinc-600 dark:text-zinc-400"
-                          )}>
-                            {step.agentName}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
-        )}
-
         {/* Header */}
         <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
           <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
@@ -2088,55 +1934,24 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     </div>
                   </div>
                 )}
+                
+                {/* Workflow Completion Message */}
+                {!loading && workflowSteps.length > 0 && workflowSteps.every(s => s.status === 'done') && (
+                  <div className="flex justify-center mt-6 mb-4">
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+                      <CheckIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                        Tarefa concluída com sucesso
+                      </span>
+                    </div>
+                  </div>
+                )}
+                
                 <div ref={messagesEndRef} />
               </div>
             </div>
           )}
         </div>
-
-        {/* Persistent Footer - Shows current step progress */}
-        {(() => {
-          const activeStep = workflowSteps.find(s => s.status === 'running');
-          const doneCount = workflowSteps.filter(s => s.status === 'done').length;
-          const isExecuting = activeStep !== undefined && loading;
-
-          if (!isExecuting || !activeStep) return null;
-
-          const minutes = Math.floor(currentStepDuration / 60);
-          const seconds = currentStepDuration % 60;
-          const durationStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-
-          return (
-            <div className="sticky bottom-0 z-45 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-t border-zinc-200 dark:border-zinc-800 px-4 py-2">
-              <div className="mx-auto max-w-4xl flex items-center gap-3">
-                <div className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shrink-0"></div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-zinc-900 dark:text-white truncate">
-                      {activeStep.agentName}
-                    </span>
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400 shrink-0">
-                      • {durationStr}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 shrink-0">
-                  <span className="font-medium">Pensando</span>
-                  <div className="flex gap-1">
-                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.3s]"></div>
-                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.15s]"></div>
-                    <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500"></div>
-                  </div>
-                </div>
-                <div className="px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shrink-0">
-                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    {doneCount + 1}/{workflowSteps.length}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
 
         {/* Input Bar - Part of flex layout, positioned at the bottom */}
         <div className="flex-shrink-0 bg-white dark:bg-zinc-950 mt-auto px-4">
