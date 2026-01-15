@@ -14,7 +14,7 @@ interface Plan {
   description: string;
   features: string[];
   tokenLimit: number;
-  popular?: boolean;
+  idealFor?: string;
 }
 
 interface PricingPlansProps {
@@ -24,62 +24,47 @@ interface PricingPlansProps {
 
 const plans: Plan[] = [
   {
-    name: 'free',
-    displayName: 'Free',
-    price: 0,
-    priceLabel: 'Grátis',
-    description: 'Plano gratuito com recursos básicos',
-    features: [
-      '100,000 tokens por mês',
-      'Acesso a todos os modelos',
-      'Chat com agentes',
-      'Suporte básico'
-    ],
-    tokenLimit: 100000
-  },
-  {
     name: 'plus',
-    displayName: 'Plus',
+    displayName: 'Creator (PF)',
     price: 19,
-    priceLabel: '$19/mês',
-    description: 'Recursos avançados para uso pessoal',
+    priceLabel: 'US$ 19 / mês',
+    description: 'Para quem cria conteúdo sozinho e precisa de velocidade, consistência e clareza.',
     features: [
-      '1,000,000 tokens por mês',
-      'Acesso prioritário',
-      'Recursos avançados',
-      'Suporte por email',
-      'Sem limites de uso'
+      'Acesso a diversos agentes de IA',
+      'Agentes pré-configurados para roteiros de conteúdo',
+      'Copy para Instagram, TikTok e Reels',
+      'Busca em arquivos',
+      'Chat com histórico',
+      'Execução de tarefas assistidas por IA',
+      'Limite mensal de 800.000 tokens',
+      'Atualizações contínuas da plataforma',
+      'Suporte via comunidade ou e-mail'
     ],
-    tokenLimit: 1000000,
-    popular: true
+    tokenLimit: 800000,
+    idealFor: 'Ideal para: criadores de conteúdo, infoprodutores solo, freelancers e profissionais autônomos.'
   },
   {
     name: 'business',
     displayName: 'Business',
     price: 99,
-    priceLabel: '$99/mês',
-    description: 'Solução completa para empresas',
+    priceLabel: 'US$ 99 / mês',
+    description: 'Para empresas que querem produtividade, padronização e escala com IA.',
     features: [
-      '10,000,000 tokens por mês',
-      'Acesso prioritário',
-      'Recursos empresariais',
-      'Suporte prioritário',
-      'API dedicada',
-      'Gestão de equipe'
+      'Tudo do Plano Creator, mais:',
+      'Funcionalidades exclusivas adaptadas ao nicho da empresa',
+      'Integrações com ferramentas externas',
+      'Logs detalhados, histórico e controle de uso',
+      'Suporte prioritário'
     ],
-    tokenLimit: 10000000
+    tokenLimit: 10000000,
+    idealFor: 'Ideal para: empresas, agências, equipes de marketing e operações.'
   }
 ];
 
-export default function PricingPlans({ currentPlan = 'free', onPlanSelect }: PricingPlansProps) {
+export default function PricingPlans({ currentPlan, onPlanSelect }: PricingPlansProps) {
   const [loading, setLoading] = useState<string | null>(null);
 
   const handleSubscribe = async (planName: string) => {
-    if (planName === 'free') {
-      toast.info('Você já está no plano Free');
-      return;
-    }
-
     if (currentPlan === planName) {
       toast.info(`Você já está no plano ${plans.find(p => p.name === planName)?.displayName}`);
       return;
@@ -102,62 +87,59 @@ export default function PricingPlans({ currentPlan = 'free', onPlanSelect }: Pri
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 max-w-4xl mx-auto">
       {plans.map((plan) => {
         const isCurrentPlan = currentPlan === plan.name;
-        const isPopular = plan.popular;
         
         return (
           <div
             key={plan.name}
-            className={`relative rounded-xl border-2 p-8 flex flex-col h-full ${
-              isPopular
-                ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-zinc-900 shadow-lg'
-                : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
-            }`}
+            className="relative rounded-xl border-2 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-6 flex flex-col h-full"
           >
-            {isPopular && (
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                <span className="bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 px-4 py-1.5 rounded-full text-xs font-semibold">
-                  Mais Popular
-                </span>
-              </div>
-            )}
-
-            <div className="text-center mb-6">
-              <h3 className="text-2xl font-bold text-zinc-950 dark:text-white mb-3">
+            <div className="text-center mb-4">
+              <h3 className="text-xl sm:text-2xl font-bold text-zinc-950 dark:text-white mb-2">
                 {plan.displayName}
               </h3>
-              <div className="mb-3">
-                <span className="text-4xl font-bold text-zinc-950 dark:text-white">
+              <div className="mb-2">
+                <span className="text-3xl sm:text-4xl font-bold text-zinc-950 dark:text-white">
                   {plan.priceLabel}
                 </span>
               </div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
                 {plan.description}
               </p>
             </div>
 
-            <ul className="space-y-3 mb-6 flex-1">
+            <div className="mb-3">
+              <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
+                Inclui:
+              </p>
+            </div>
+
+            <ul className="space-y-2 mb-4 flex-1 min-h-0">
               {plan.features.map((feature, idx) => (
-                <li key={idx} className="flex items-start gap-3">
-                  <CheckIcon className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                  <span className="text-sm text-zinc-700 dark:text-zinc-300">
+                <li key={idx} className="flex items-start gap-2">
+                  <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                  <span className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
                     {feature}
                   </span>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-auto pt-4">
+            {plan.idealFor && (
+              <div className="mb-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 italic leading-relaxed">
+                  {plan.idealFor}
+                </p>
+              </div>
+            )}
+
+            <div className="mt-auto pt-3">
               <Button
                 onClick={() => handleSubscribe(plan.name)}
                 disabled={isCurrentPlan || loading === plan.name}
-                className={`w-full py-3 text-base font-semibold ${
-                  isPopular
-                    ? 'bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200'
-                    : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-950 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-white'
-                }`}
+                className="w-full py-2.5 sm:py-3 text-sm sm:text-base font-semibold bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {loading === plan.name ? (
                   <div className="flex items-center gap-2">
@@ -165,8 +147,6 @@ export default function PricingPlans({ currentPlan = 'free', onPlanSelect }: Pri
                     <span>Processando...</span>
                   </div>
                 ) : isCurrentPlan ? (
-                  'Plano Atual'
-                ) : plan.name === 'free' ? (
                   'Plano Atual'
                 ) : (
                   'Assinar'

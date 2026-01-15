@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, useRef, Fragment, useContext } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { OpenContext } from '@/contexts/layout';
 import {
   UserIcon,
   PaintBrushIcon,
@@ -75,6 +76,7 @@ const menuItems = [
 ];
 
 export default function SettingsContent({ userDetails: initialUserDetails }: SettingsContentProps) {
+  const { setOpen: setMainSidebarOpen } = useContext(OpenContext) || { setOpen: () => {} };
   const searchParams = useSearchParams();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -119,6 +121,17 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
       setUpgradeModalOpen(true);
     }
   }, [searchParams]);
+
+  // Close main sidebar when upgrade modal opens
+  useEffect(() => {
+    if (upgradeModalOpen && typeof window !== 'undefined') {
+      // Check if we're on mobile/tablet (screen width < 1280px which is xl breakpoint)
+      const isMobile = window.innerWidth < 1280;
+      if (isMobile) {
+        setMainSidebarOpen(false);
+      }
+    }
+  }, [upgradeModalOpen, setMainSidebarOpen]);
 
   const handleTabChange = (tab: TabType) => {
     setActiveTab(tab);
@@ -973,17 +986,17 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                     }
                   }}
                 >
-                  <DialogContent className="w-[98vw] max-w-6xl max-h-[90vh] overflow-y-auto p-8">
-                    <DialogHeader className="mb-6">
-                      <DialogTitle className="text-2xl font-bold text-zinc-950 dark:text-white">
+                  <DialogContent className="w-[95vw] sm:w-full max-w-5xl max-h-[85vh] overflow-hidden flex flex-col p-4 sm:p-6">
+                    <DialogHeader className="mb-4 flex-shrink-0">
+                      <DialogTitle className="text-xl sm:text-2xl font-bold text-zinc-950 dark:text-white">
                         Escolha seu plano
                       </DialogTitle>
-                      <DialogDescription className="text-base text-zinc-600 dark:text-zinc-400 mt-2">
+                      <DialogDescription className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                         Selecione o plano ideal para suas necessidades. O pagamento é processado de forma segura pelo Stripe.
                       </DialogDescription>
                     </DialogHeader>
 
-                    <div className="pt-4">
+                    <div className="flex-1 overflow-y-auto pr-2 -mr-2">
                       <PricingPlans currentPlan={subscription?.plan?.name || 'free'} />
                     </div>
                   </DialogContent>
