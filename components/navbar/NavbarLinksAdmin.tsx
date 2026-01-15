@@ -15,19 +15,19 @@ import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import React, { useContext, useState } from 'react';
 import { useMounted } from '@/hooks/use-mounted';
-import { FiAlignJustify } from 'react-icons/fi';
 import {
-  HiOutlineMoon,
-  HiOutlineSun,
-  HiOutlineInformationCircle,
-  HiOutlineArrowRightOnRectangle,
-  HiOutlineUser,
-  HiOutlinePaintBrush,
-  HiOutlineCreditCard,
-  HiOutlineShieldCheck,
-  HiOutlineChartBar,
-  HiOutlineRocketLaunch
-} from 'react-icons/hi2';
+  MoonIcon,
+  SunIcon,
+  InformationCircleIcon,
+  ArrowRightOnRectangleIcon,
+  UserIcon,
+  PaintBrushIcon,
+  CreditCardIcon,
+  ShieldCheckIcon,
+  ChartBarIcon,
+  RocketLaunchIcon,
+  Bars3Icon,
+} from '@heroicons/react/24/outline';
 // Removed Supabase import - using new auth system
 
 // Helper function to get avatar URL
@@ -102,7 +102,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
                   {avatarUrl ? (
                     (userDetails?.name || (user && 'name' in user ? (user as any).name : null) || userDetails?.email || (user && 'email' in user ? (user as any).email : null) || 'U')[0].toUpperCase()
                   ) : (
-                    <HiOutlineUser className="h-4 w-4" />
+                    <UserIcon className="h-4 w-4" />
                   )}
                 </AvatarFallback>
               </Avatar>
@@ -122,7 +122,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
               }}
               className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
             >
-              <HiOutlineUser className="h-4 w-4 mr-2" />
+              <UserIcon className="h-4 w-4 mr-2" />
               <span>Conta</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -132,7 +132,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
               }}
               className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
             >
-              <HiOutlinePaintBrush className="h-4 w-4 mr-2" />
+              <PaintBrushIcon className="h-4 w-4 mr-2" />
               <span>Aparência</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -142,7 +142,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
               }}
               className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
             >
-              <HiOutlineCreditCard className="h-4 w-4 mr-2" />
+              <CreditCardIcon className="h-4 w-4 mr-2" />
               <span>Pagamentos</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -152,7 +152,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
               }}
               className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
             >
-              <HiOutlineRocketLaunch className="h-4 w-4 mr-2" />
+              <RocketLaunchIcon className="h-4 w-4 mr-2" />
               <span>Upgrade do Plano</span>
             </DropdownMenuItem>
 
@@ -163,7 +163,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
               }}
               className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
             >
-              <HiOutlineChartBar className="h-4 w-4 mr-2" />
+              <ChartBarIcon className="h-4 w-4 mr-2" />
               <span>Uso de tokens</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-zinc-200 dark:bg-zinc-800" />
@@ -175,7 +175,7 @@ export default function HeaderLinks(props: { [x: string]: any }) {
               }}
               className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
             >
-              <HiOutlineArrowRightOnRectangle className="h-4 w-4 mr-2" />
+              <ArrowRightOnRectangleIcon className="h-4 w-4 mr-2" />
               <span>Sair</span>
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { HiPlus, HiStar, HiSparkles, HiArrowLeft, HiSparkles as HiSparklesSolid, HiCog6Tooth, HiGlobeAlt, HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
+import { PlusIcon, StarIcon, SparklesIcon, ArrowLeftIcon, Cog6ToothIcon, GlobeAltIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { SparklesIcon as SparklesIconSolid } from '@heroicons/react/24/solid';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -95,7 +96,7 @@ const ProviderLogo = ({ providerKey, className = "h-5 w-5" }: { providerKey: str
     );
   }
 
-  return <HiSparklesSolid className={className} />;
+  return <SparklesIconSolid className={className} />;
 };
 
 function formatModelName(modelId: string): string {
@@ -287,7 +288,7 @@ export default function ListAgents(props: Props) {
               onClick={() => router.back()}
               className="h-10 w-10"
             >
-              <HiArrowLeft className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+              <ArrowLeftIcon className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold text-zinc-950 dark:text-white">
@@ -309,7 +310,7 @@ export default function ListAgents(props: Props) {
               size="lg"
               className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 h-10"
             >
-              <HiPlus className="h-4 w-4 mr-2" />
+              <PlusIcon className="h-4 w-4 mr-2" />
               Novo Agente
             </Button>
           </div>
@@ -335,7 +336,7 @@ export default function ListAgents(props: Props) {
           <Card className="border-2 border-dashed">
             <CardContent className="flex flex-col items-center justify-center py-16">
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-900 flex items-center justify-center mb-4">
-                <HiSparkles className="h-10 w-10 text-zinc-400" />
+                <SparklesIcon className="h-10 w-10 text-zinc-400" />
               </div>
               <h3 className="text-xl font-semibold text-zinc-950 dark:text-white mb-2">
                 Nenhum agente criado
@@ -344,7 +345,7 @@ export default function ListAgents(props: Props) {
                 Crie seu primeiro agente de IA personalizado para começar a automatizar tarefas e interagir de forma inteligente
               </p>
               <Button onClick={() => router.push('/agents/new')} size="lg">
-                <HiPlus className="h-4 w-4 mr-2" />
+                <PlusIcon className="h-4 w-4 mr-2" />
                 Criar Primeiro Agente
               </Button>
             </CardContent>
@@ -396,7 +397,7 @@ export default function ListAgents(props: Props) {
                                     e.stopPropagation();
                                   }}
                                 >
-                                  <HiCog6Tooth className="h-4 w-4 text-white/70 hover:text-white" />
+                                  <Cog6ToothIcon className="h-4 w-4 text-white/70 hover:text-white" />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
@@ -441,7 +442,7 @@ export default function ListAgents(props: Props) {
                               handleToggleFavorite(agent.id, agent.is_favorite);
                             }}
                           >
-                            <HiStar
+                            <StarIcon
                               className={`h-4 w-4 transition-all ${agent.is_favorite
                                 ? 'text-yellow-400 fill-yellow-400 scale-110'
                                 : 'text-white/50 hover:text-yellow-400'
@@ -548,7 +549,7 @@ export default function ListAgents(props: Props) {
                             </span>
                             {agent.is_public && (
                               <div className="flex items-center gap-1 text-blue-600 dark:text-blue-500">
-                                <HiGlobeAlt className="h-3 w-3" />
+                                <GlobeAltIcon className="h-3 w-3" />
                                 <span className="font-semibold">Público</span>
                               </div>
                             )}
@@ -574,7 +575,7 @@ export default function ListAgents(props: Props) {
                   disabled={currentPage === 1}
                   className="border-zinc-300 dark:border-zinc-700"
                 >
-                  <HiChevronLeft className="h-4 w-4 mr-1" />
+                  <ChevronLeftIcon className="h-4 w-4 mr-1" />
                   Anterior
                 </Button>
 
@@ -593,7 +594,7 @@ export default function ListAgents(props: Props) {
                   className="border-zinc-300 dark:border-zinc-700"
                 >
                   Próxima
-                  <HiChevronRight className="h-4 w-4 ml-1" />
+                  <ChevronRightIcon className="h-4 w-4 ml-1" />
                 </Button>
               </div>
             )}

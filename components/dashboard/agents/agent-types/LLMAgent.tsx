@@ -19,22 +19,21 @@ import { useModel } from '@/contexts/ModelContext';
 import { SidebarCollapsedContext } from '@/contexts/layout';
 import { useMounted } from '@/hooks/use-mounted';
 import {
-  HiArrowLeft,
-  HiSparkles,
-  HiSparkles as HiSparklesSolid,
-  HiPaperClip,
-  HiMicrophone,
-  HiArrowUp,
-  HiXMark,
-  HiCheck,
-  HiInformationCircle,
-  HiCog6Tooth,
-  HiXCircle,
-  HiPhoto,
-  HiDocumentText,
-  HiDocument,
-  HiArrowRight,
-} from 'react-icons/hi2';
+  ArrowLeftIcon,
+  SparklesIcon,
+  PaperClipIcon,
+  MicrophoneIcon,
+  ArrowUpIcon,
+  XMarkIcon,
+  CheckIcon,
+  InformationCircleIcon,
+  Cog6ToothIcon,
+  XCircleIcon,
+  PhotoIcon,
+  DocumentTextIcon,
+  DocumentIcon,
+  ArrowRightIcon,
+} from '@heroicons/react/24/outline';
 import {
   Collapsible,
   CollapsibleContent,
@@ -51,7 +50,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import * as LucideIcons from 'lucide-react';
+import * as HeroIcons from '@heroicons/react/24/outline';
 import FileSearchSelector from '@/components/dashboard/ai-chat/FileSearchSelector';
 
 interface Props {
@@ -177,16 +176,16 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
     );
   }
 
-  return <HiSparklesSolid className={className} />;
+  return <SparklesIcon className={className} />;
 };
 
 // Helper function to get agent icon component
 function getAgentIcon(iconName: string | null | undefined) {
   if (!iconName || typeof iconName !== 'string') {
-    return HiSparkles;
+    return SparklesIcon;
   }
   try {
-    const IconComponent = (LucideIcons as any)[iconName];
+    const IconComponent = (HeroIcons as any)[iconName];
     // Check if it's a valid React component
     // Lucide-react icons are objects (forwardRef components), not just functions
     if (IconComponent) {
@@ -204,7 +203,7 @@ function getAgentIcon(iconName: string | null | undefined) {
     }
   } catch (error) {
   }
-  return HiSparkles;
+  return SparklesIcon;
 }
 
 // Wrapper to ensure the whole icon receives a consistent color.
@@ -1099,7 +1098,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     onClick={() => router.back()}
                     className="h-9 w-9 flex-shrink-0"
                   >
-                    <HiArrowLeft className="h-5 w-5" />
+                    <ArrowLeftIcon className="h-5 w-5" />
                   </Button>
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
@@ -1149,7 +1148,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                             size="icon"
                             className="h-8 w-8"
                           >
-                            <HiCog6Tooth className="h-4 w-4" />
+                            <Cog6ToothIcon className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
@@ -1188,7 +1187,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                   onClick={() => router.back()}
                   className="h-9 w-9"
                 >
-                  <HiArrowLeft className="h-5 w-5" />
+                  <ArrowLeftIcon className="h-5 w-5" />
                 </Button>
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800">
@@ -1233,7 +1232,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                         size="icon"
                         className="h-9 w-9"
                       >
-                        <HiCog6Tooth className="h-5 w-5" />
+                        <Cog6ToothIcon className="h-5 w-5" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
@@ -1353,9 +1352,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       </div>
                     ) : (
                       <>
-                        <HiSparkles className="h-4 w-4 text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors" />
+                        <SparklesIcon className="h-4 w-4 text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors" />
                         <span>Iniciar agente</span>
-                        <HiArrowRight className="h-4 w-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-500 dark:group-hover:text-zinc-400 transition-all group-hover:translate-x-0.5" />
+                        <ArrowRightIcon className="h-4 w-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-500 dark:group-hover:text-zinc-400 transition-all group-hover:translate-x-0.5" />
                       </>
                     )}
                   </button>
@@ -1412,13 +1411,13 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                                     <>
                                       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
                                         {kind === 'pdf' ? (
-                                          <HiDocumentText className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                          <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
                                         ) : kind === 'doc' ? (
-                                          <HiDocumentText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                          <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                                         ) : kind === 'text' ? (
-                                          <HiDocumentText className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                          <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
                                         ) : (
-                                          <HiDocument className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                          <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
                                         )}
                                       </div>
                                       <div className="min-w-0 flex-1">
@@ -1566,7 +1565,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               className="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 transition-colors"
               aria-label="Fechar visualizador"
             >
-              <HiXMark className="h-4 w-4" />
+              <XMarkIcon className="h-4 w-4" />
             </button>
 
             {/* File Content */}
@@ -1627,7 +1626,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     return (
                       <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
                         <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                          <HiDocumentText className="h-8 w-8 text-red-600 dark:text-red-400" />
+                          <DocumentTextIcon className="h-8 w-8 text-red-600 dark:text-red-400" />
                         </div>
                         <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                           {viewingFile.name}
@@ -1644,11 +1643,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
                       <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
                         {kind === 'doc' ? (
-                          <HiDocumentText className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                          <DocumentTextIcon className="h-8 w-8 text-blue-600 dark:text-blue-400" />
                         ) : kind === 'text' ? (
-                          <HiDocumentText className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
+                          <DocumentTextIcon className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
                         ) : (
-                          <HiDocument className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
+                          <DocumentIcon className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
                         )}
                       </div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">

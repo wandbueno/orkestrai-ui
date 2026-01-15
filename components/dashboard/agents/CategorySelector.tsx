@@ -15,7 +15,7 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import { cn } from '@/lib/utils';
-import { HiTag, HiCheck, HiXMark } from 'react-icons/hi2';
+import { TagIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
 interface Category {
@@ -90,7 +90,7 @@ export default function CategorySelector({
               onClick={() => onCategoryChange([])}
               className="h-7 text-xs text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
             >
-              <HiXMark className="h-3 w-3 mr-1" />
+              <XMarkIcon className="h-3 w-3 mr-1" />
               Limpar
             </Button>
           )}
@@ -117,7 +117,7 @@ export default function CategorySelector({
                       variant="secondary"
                       className="px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
                     >
-                      <HiTag className="h-3 w-3 mr-1" />
+                      <TagIcon className="h-3 w-3 mr-1" />
                       {category.name}
                     </Badge>
                   ))}
@@ -137,7 +137,7 @@ export default function CategorySelector({
             ) : (
               <>
                 <div className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                  <HiTag className="h-6 w-6 text-zinc-400" />
+                  <TagIcon className="h-6 w-6 text-zinc-400" />
                 </div>
                 <span className="text-xs text-zinc-500 dark:text-zinc-500">
                   Clique para escolher categorias
@@ -197,7 +197,7 @@ export default function CategorySelector({
                         htmlFor={`category-${category.id}`}
                         className="flex-1 cursor-pointer text-sm font-medium text-zinc-900 dark:text-white flex items-center gap-2"
                       >
-                        <HiTag 
+                        <TagIcon 
                           className={cn(
                             "h-4 w-4",
                             isSelected 
@@ -208,7 +208,7 @@ export default function CategorySelector({
                         {category.name}
                       </Label>
                       {isSelected && (
-                        <HiCheck className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <CheckIcon className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
                       )}
                     </div>
                   );

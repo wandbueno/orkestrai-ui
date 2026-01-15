@@ -5,13 +5,12 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
 import {
-    HiOutlineCalendar,
-    HiOutlineChatBubbleLeftRight,
-    HiOutlineCheckCircle,
-    HiOutlineExclamationCircle,
-    HiOutlineArrowTopRightOnSquare
-} from 'react-icons/hi2';
-import { SiGooglecalendar } from 'react-icons/si';
+    CalendarIcon,
+    ChatBubbleLeftRightIcon,
+    CheckCircleIcon,
+    ExclamationCircleIcon,
+    ArrowTopRightOnSquareIcon
+} from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 
 interface Connector {
@@ -32,7 +31,7 @@ export default function ConnectorsTab() {
             name: 'Google Calendar',
             provider: 'google_calendar',
             description: 'Gerencie eventos e calendários do Google diretamente pelos seus agentes.',
-            icon: SiGooglecalendar,
+            icon: CalendarIcon,
             color: 'text-blue-500',
             connected: false,
             loading: true,
@@ -42,7 +41,7 @@ export default function ConnectorsTab() {
             name: 'Microsoft Teams',
             provider: 'microsoft_teams',
             description: 'Integre com chats, reuniões e calendário do Microsoft Teams e Outlook.',
-            icon: HiOutlineChatBubbleLeftRight,
+            icon: ChatBubbleLeftRightIcon,
             color: 'text-indigo-600',
             connected: false,
             loading: true,
@@ -163,7 +162,7 @@ export default function ConnectorsTab() {
                                         <div className="h-2 w-2 rounded-full bg-zinc-300 animate-pulse" />
                                     ) : connector.connected ? (
                                         <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-1.5 py-0.5 rounded">
-                                            <HiOutlineCheckCircle className="h-3 w-3" />
+                                            <CheckCircleIcon className="h-3 w-3" />
                                             Conectado
                                         </span>
                                     ) : (
@@ -194,7 +193,7 @@ export default function ConnectorsTab() {
                                         className="w-full sm:w-auto bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 gap-2"
                                     >
                                         Conectar
-                                        <HiOutlineArrowTopRightOnSquare className="h-4 w-4" />
+                                        <ArrowTopRightOnSquareIcon className="h-4 w-4" />
                                     </Button>
                                 )}
                             </div>
@@ -205,7 +204,7 @@ export default function ConnectorsTab() {
 
             <div className="rounded-lg bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20 p-4">
                 <div className="flex gap-3">
-                    <HiOutlineExclamationCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                    <ExclamationCircleIcon className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                     <div className="space-y-1">
                         <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-300">
                             Segurança e Privacidade

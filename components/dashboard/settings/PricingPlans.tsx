@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { HiCheck, HiSparkles } from 'react-icons/hi2';
+import { CheckIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 import { apiClient } from '@/lib/apiClient';
 import { toast } from 'sonner';
@@ -141,7 +141,7 @@ export default function PricingPlans({ currentPlan = 'free', onPlanSelect }: Pri
             <ul className="space-y-3 mb-6 flex-1">
               {plan.features.map((feature, idx) => (
                 <li key={idx} className="flex items-start gap-3">
-                  <HiCheck className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                  <CheckIcon className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
                   <span className="text-sm text-zinc-700 dark:text-zinc-300">
                     {feature}
                   </span>

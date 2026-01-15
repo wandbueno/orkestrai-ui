@@ -3,7 +3,7 @@
 import LineChart from '@/components/charts/LineChart';
 import { Card } from '@/components/ui/card';
 import { lineChartDataMain, lineChartOptionsMain } from '@/variables/charts';
-import { HiChartBar } from 'react-icons/hi2';
+import { ChartBarIcon } from '@heroicons/react/24/outline';
 
 function OverallRevenue() {
   const newOptions = {
@@ -14,7 +14,7 @@ function OverallRevenue() {
     <Card className={'border-zinc-200 p-6 dark:border-zinc-800 w-full'}>
       <div className="flex items-center gap-3">
         <div className="flex h-14 w-14 items-center justify-center rounded-full border border-zinc-200 text-4xl dark:border-zinc-800 dark:text-white">
-          <HiChartBar className="h-5 w-5" />
+          <ChartBarIcon className="h-5 w-5" />
         </div>
         <div>
           <h5 className="text-sm font-medium leading-5 text-zinc-950 dark:text-white">

@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { HiAdjustmentsHorizontal, HiMagnifyingGlass } from 'react-icons/hi2';
+import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/apiClient';
 import { MultiSelect, type Option } from '@/components/ui/multi-select';
 
@@ -114,7 +114,7 @@ export function AgentFilters({ onFilterChange, showVisibilityFilter = true, init
     return (
         <div className="flex items-center gap-2">
             <div className="relative flex-1 max-w-md">
-                <HiMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-400 dark:text-zinc-500" />
+                <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-400 dark:text-zinc-500" />
                 <Input
                     type="text"
                     placeholder="Pesquisar agentes..."
@@ -140,7 +140,7 @@ export function AgentFilters({ onFilterChange, showVisibilityFilter = true, init
                         variant="outline"
                         className="h-10 border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                     >
-                        <HiAdjustmentsHorizontal className="h-5 w-5 mr-2" />
+                        <AdjustmentsHorizontalIcon className="h-5 w-5 mr-2" />
                         Filtros
                         {activeFilterCount > 0 && (
                             <Badge className="ml-2 bg-blue-600 dark:bg-blue-500 text-white h-5 w-5 p-0 flex items-center justify-center rounded-full text-[10px]">

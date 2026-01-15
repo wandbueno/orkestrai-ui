@@ -25,7 +25,7 @@ import {
   flexRender
 } from '@tanstack/react-table';
 import React from 'react';
-import { MdChevronLeft, MdChevronRight } from 'react-icons/md';
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
 type RowObj = {
   checked?: string;
@@ -261,7 +261,7 @@ function CheckTable(props: { tableData: any }) {
               disabled={!table.getCanPreviousPage()}
               className={`flex items-center justify-center rounded-lg bg-transparent p-2 text-lg text-zinc-950 transition duration-200 hover:bg-transparent active:bg-transparent dark:text-white dark:hover:bg-transparent dark:active:bg-transparent`}
             >
-              <MdChevronLeft />
+              <ChevronLeftIcon />
             </Button>
 
             {/* {createPages(table.getPageCount()).map((pageNumber, index) => {
@@ -284,7 +284,7 @@ function CheckTable(props: { tableData: any }) {
               disabled={!table.getCanNextPage()}
               className={`flex min-w-[34px] items-center justify-center rounded-lg bg-transparent p-2 text-lg text-zinc-950 transition duration-200 hover:bg-transparent active:bg-transparent dark:text-white dark:hover:bg-transparent dark:active:bg-transparent`}
             >
-              <MdChevronRight />
+              <ChevronRightIcon />
             </Button>
           </div>
         </div>

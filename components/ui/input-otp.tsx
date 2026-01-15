@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { OTPInput, OTPInputContext } from "input-otp"
-import { Dot } from "lucide-react"
+// Using inline SVG for dot separator (no direct Heroicons equivalent)
 
 import { cn } from "@/lib/utils"
 
@@ -63,7 +63,9 @@ const InputOTPSeparator = React.forwardRef<
   React.ComponentPropsWithoutRef<"div">
 >(({ ...props }, ref) => (
   <div ref={ref} role="separator" {...props}>
-    <Dot />
+    <svg className="h-2 w-2" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="12" r="2" />
+    </svg>
   </div>
 ))
 InputOTPSeparator.displayName = "InputOTPSeparator"

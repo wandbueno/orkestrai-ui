@@ -13,28 +13,25 @@ import { useMounted } from '@/hooks/use-mounted';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { SidebarCollapsedContext } from '@/contexts/layout';
 import { useModel } from '@/contexts/ModelContext';
-// @ts-ignore - react-icons/hi2 types may not be available in some environments
 import {
-  HiPaperClip,
-  HiMicrophone,
-  HiSparkles,
-  HiSparkles as HiSparklesSolid,
-  HiOutlineDocumentText,
-  HiOutlineCube,
-  HiCodeBracket,
-  HiOutlinePencil,
-  HiOutlineChartBar,
-  HiXMark,
-  HiCheck,
-  HiPlus,
-  HiStar,
-  HiArrowUp,
-  HiXCircle,
-  HiPhoto,
-  HiDocumentText,
-  HiDocument,
-} from 'react-icons/hi2';
-import * as LucideIcons from 'lucide-react';
+  PaperClipIcon,
+  MicrophoneIcon,
+  SparklesIcon,
+  DocumentTextIcon,
+  CubeIcon,
+  CodeBracketIcon,
+  PencilIcon,
+  ChartBarIcon,
+  XMarkIcon,
+  CheckIcon,
+  PlusIcon,
+  StarIcon,
+  ArrowUpIcon,
+  XCircleIcon,
+  PhotoIcon,
+  DocumentIcon,
+} from '@heroicons/react/24/outline';
+import * as HeroIcons from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
 interface Props {
@@ -155,7 +152,7 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
   }
 
   // Default icon for other providers
-  return <HiSparklesSolid className={className} />;
+  return <SparklesIcon className={className} />;
 };
 
 export default function Chat(props: Props) {
@@ -271,10 +268,10 @@ export default function Chat(props: Props) {
   // Helper function to get agent icon component
   const getAgentIcon = (iconName: string | null | undefined) => {
     if (!iconName || typeof iconName !== 'string') {
-      return HiSparkles;
+      return SparklesIcon;
     }
     try {
-      const IconComponent = (LucideIcons as any)[iconName];
+      const IconComponent = (HeroIcons as any)[iconName];
       // Check if it's a valid React component
       if (IconComponent) {
         // Check if it's a React component (has $$typeof or is a function)
@@ -291,7 +288,7 @@ export default function Chat(props: Props) {
       }
     } catch (error) {
     }
-    return HiSparkles;
+    return SparklesIcon;
   };
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loadingAgents, setLoadingAgents] = useState<boolean>(false);
@@ -917,7 +914,7 @@ export default function Chat(props: Props) {
                               >
                                 {/* Favorite Star Badge */}
                                 <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400/20 backdrop-blur-sm">
-                                  <HiStar className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
+                                  <StarIcon className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
                                 </div>
 
                                 {/* Agent Icon */}
@@ -962,7 +959,7 @@ export default function Chat(props: Props) {
                           >
                             <div className="flex h-full flex-col items-center justify-center gap-1.5">
                               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 group-hover:bg-zinc-200 dark:group-hover:bg-zinc-700 transition-colors">
-                                <HiPlus className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                                <PlusIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
                               </div>
                               <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                 Ver agentes
@@ -1031,13 +1028,13 @@ export default function Chat(props: Props) {
                                     <>
                                       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
                                         {kind === 'pdf' ? (
-                                          <HiDocumentText className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                          <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
                                         ) : kind === 'doc' ? (
-                                          <HiDocumentText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                          <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                                         ) : kind === 'text' ? (
-                                          <HiDocumentText className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                          <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
                                         ) : (
-                                          <HiDocument className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                          <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
                                         )}
                                       </div>
                                       <div className="min-w-0 flex-1">
@@ -1141,7 +1138,7 @@ export default function Chat(props: Props) {
               className="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 transition-colors"
               aria-label="Fechar visualizador"
             >
-              <HiXMark className="h-4 w-4" />
+              <XMarkIcon className="h-4 w-4" />
             </button>
 
             {/* File Content */}
@@ -1202,7 +1199,7 @@ export default function Chat(props: Props) {
                     return (
                       <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
                         <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                          <HiDocumentText className="h-8 w-8 text-red-600 dark:text-red-400" />
+                          <DocumentTextIcon className="h-8 w-8 text-red-600 dark:text-red-400" />
                         </div>
                         <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                           {viewingFile.name}
@@ -1219,11 +1216,11 @@ export default function Chat(props: Props) {
                     <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
                       <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
                         {kind === 'doc' ? (
-                          <HiDocumentText className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                          <DocumentTextIcon className="h-8 w-8 text-blue-600 dark:text-blue-400" />
                         ) : kind === 'text' ? (
-                          <HiDocumentText className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
+                          <DocumentTextIcon className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
                         ) : (
-                          <HiDocument className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
+                          <DocumentIcon className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
                         )}
                       </div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">

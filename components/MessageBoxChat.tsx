@@ -6,8 +6,7 @@ import remarkBreaks from 'remark-breaks';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { HiClipboard, HiCheck, HiSparkles } from 'react-icons/hi2';
-import { ChevronDown } from 'lucide-react';
+import { ClipboardIcon, CheckIcon, SparklesIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 
 // Função para detectar linguagem automaticamente baseada no conteúdo
 function detectLanguage(code: string, specifiedLang?: string): string {
@@ -86,12 +85,12 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
         >
           {copied ? (
             <>
-              <HiCheck className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
+              <CheckIcon className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
               <span className="text-green-600 dark:text-green-400">Copiado!</span>
             </>
           ) : (
             <>
-              <HiClipboard className="w-3.5 h-3.5" />
+              <ClipboardIcon className="w-3.5 h-3.5" />
               <span>Copiar</span>
             </>
           )}
@@ -216,11 +215,11 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
           : 'bg-zinc-100/50 dark:bg-zinc-900/50 border-zinc-200/50 dark:border-zinc-800/50 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
           }`}
       >
-        <HiSparkles className={`w-3.5 h-3.5 flex-shrink-0 ${isStreaming ? 'text-zinc-600 dark:text-zinc-300 animate-pulse' : 'text-zinc-400'}`} />
+        <SparklesIcon className={`w-3.5 h-3.5 flex-shrink-0 ${isStreaming ? 'text-zinc-600 dark:text-zinc-300 animate-pulse' : 'text-zinc-400'}`} />
         <span className="thought-phase-text">
           {isStreaming ? latestThought : 'Processo de pensamento'}
         </span>
-        <ChevronDown className={`w-3 h-3 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDownIcon className={`w-3 h-3 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && hasThoughts && (

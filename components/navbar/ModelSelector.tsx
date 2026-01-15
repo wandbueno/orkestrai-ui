@@ -9,8 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { HiChevronDown } from 'react-icons/hi2';
-import { HiSparkles as HiSparklesSolid } from 'react-icons/hi2';
+import { ChevronDownIcon, SparklesIcon } from '@heroicons/react/24/solid';
 import { useModel } from '@/contexts/ModelContext';
 import { useMounted } from '@/hooks/use-mounted';
 
@@ -58,7 +57,7 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
   }
 
   if (normalizedKey.includes('deepseek')) {
-    return <HiSparklesSolid className={`${className} text-blue-500`} />;
+    return <SparklesIcon className={`${className} text-blue-500`} />;
   }
 
   if (normalizedKey.includes('llama') || normalizedKey.includes('meta')) {
@@ -73,7 +72,7 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
     );
   }
 
-  return <HiSparklesSolid className={className} />;
+  return <SparklesIcon className={className} />;
 };
 
 // Get provider key from model ID
@@ -127,13 +126,13 @@ export default function ModelSelector() {
             </div>
           ) : (
             <div className="flex items-center justify-center h-5 w-5 rounded bg-white">
-              <HiSparklesSolid className="h-3.5 w-3.5 text-zinc-700" />
+              <SparklesIcon className="h-3.5 w-3.5 text-zinc-700" />
             </div>
           )}
           <span className="font-medium text-sm max-w-[120px] truncate">
             {loadingModels ? 'Carregando...' : currentModel?.name || 'Modelo'}
           </span>
-          <HiChevronDown className="h-3.5 w-3.5" />
+          <ChevronDownIcon className="h-3.5 w-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

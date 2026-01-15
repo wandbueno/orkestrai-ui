@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { HiXCircle, HiArrowLeft } from 'react-icons/hi2';
+import { XCircleIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 export default function StripeCancelPage() {
   const router = useRouter();
@@ -12,7 +12,7 @@ export default function StripeCancelPage() {
       <div className="max-w-md w-full bg-white dark:bg-zinc-900 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-800 p-8 text-center">
         <div className="mb-6">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 mb-4">
-            <HiXCircle className="h-10 w-10 text-zinc-600 dark:text-zinc-400" />
+            <XCircleIcon className="h-10 w-10 text-zinc-600 dark:text-zinc-400" />
           </div>
           <h1 className="text-2xl font-bold text-zinc-950 dark:text-white mb-2">
             Pagamento Cancelado
@@ -34,7 +34,7 @@ export default function StripeCancelPage() {
             onClick={() => router.push('/')}
             className="flex-1"
           >
-            <HiArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeftIcon className="h-4 w-4 mr-2" />
             Voltar ao Início
           </Button>
         </div>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { HiCheckCircle, HiArrowLeft } from 'react-icons/hi2';
+import { CheckCircleIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 
 export default function StripeSuccessPage() {
@@ -23,7 +23,7 @@ export default function StripeSuccessPage() {
       <div className="max-w-md w-full bg-white dark:bg-zinc-900 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-800 p-8 text-center">
         <div className="mb-6">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/20 mb-4">
-            <HiCheckCircle className="h-10 w-10 text-green-600 dark:text-green-400" />
+            <CheckCircleIcon className="h-10 w-10 text-green-600 dark:text-green-400" />
           </div>
           <h1 className="text-2xl font-bold text-zinc-950 dark:text-white mb-2">
             Pagamento Confirmado!
@@ -53,7 +53,7 @@ export default function StripeSuccessPage() {
             onClick={() => router.push('/')}
             className="flex-1"
           >
-            <HiArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeftIcon className="h-4 w-4 mr-2" />
             Voltar ao Início
           </Button>
         </div>

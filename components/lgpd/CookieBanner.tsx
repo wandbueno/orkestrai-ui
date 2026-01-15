@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Cookie, X } from "lucide-react"
+import { CakeIcon, XMarkIcon } from "@heroicons/react/24/outline"
 import { motion, AnimatePresence } from "framer-motion"
 
 export function CookieBanner() {
@@ -44,7 +44,7 @@ export function CookieBanner() {
                         <div className="relative flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
                             <div className="flex items-start gap-4">
                                 <div className="rounded-full bg-zinc-100 p-3 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-                                    <Cookie className="h-6 w-6" />
+                                    <CakeIcon className="h-6 w-6" />
                                 </div>
                                 <div className="space-y-1">
                                     <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">

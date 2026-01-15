@@ -1,4 +1,4 @@
-import { Shield, Lock, Eye, FileText, UserX, Download } from "lucide-react"
+import { ShieldCheckIcon, LockClosedIcon, EyeIcon, DocumentTextIcon, UserMinusIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { PrivacyDashboard } from "@/components/lgpd/PrivacyDashboard"
@@ -16,7 +16,7 @@ export default async function PrivacyPage() {
                 {/* Hero Section */}
                 <div className="space-y-4">
                     <div className="flex items-center gap-3">
-                        <Shield className="h-10 w-10 text-blue-600 dark:text-blue-400" />
+                        <ShieldCheckIcon className="h-10 w-10 text-blue-600 dark:text-blue-400" />
                         <div>
                             <h1 className="text-4xl font-bold">Política de Privacidade</h1>
                             <p className="text-muted-foreground">
@@ -40,7 +40,7 @@ export default async function PrivacyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Lock className="h-5 w-5" />
+                                <LockClosedIcon className="h-5 w-5" />
                                 Coleta de Dados
                             </CardTitle>
                         </CardHeader>
@@ -67,7 +67,7 @@ export default async function PrivacyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Eye className="h-5 w-5" />
+                                <EyeIcon className="h-5 w-5" />
                                 Uso dos Dados
                             </CardTitle>
                         </CardHeader>
@@ -86,7 +86,7 @@ export default async function PrivacyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Shield className="h-5 w-5" />
+                                <ShieldCheckIcon className="h-5 w-5" />
                                 Segurança dos Dados
                             </CardTitle>
                         </CardHeader>
@@ -105,7 +105,7 @@ export default async function PrivacyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <FileText className="h-5 w-5" />
+                                <DocumentTextIcon className="h-5 w-5" />
                                 Seus Direitos (LGPD)
                             </CardTitle>
                         </CardHeader>
@@ -141,7 +141,7 @@ export default async function PrivacyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Download className="h-5 w-5" />
+                                <ArrowDownTrayIcon className="h-5 w-5" />
                                 Compartilhamento de Dados
                             </CardTitle>
                         </CardHeader>
@@ -171,7 +171,7 @@ export default async function PrivacyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <UserX className="h-5 w-5" />
+                                <UserMinusIcon className="h-5 w-5" />
                                 Retenção de Dados
                             </CardTitle>
                         </CardHeader>

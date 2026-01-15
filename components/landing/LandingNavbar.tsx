@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { UserResponse } from '@/lib/apiClient';
 import { useTheme } from 'next-themes';
-import { IoMoon, IoSunny } from 'react-icons/io5';
+import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 
 interface LandingNavbarProps {
     user: UserResponse | null;
@@ -83,9 +83,9 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
                         aria-label="Toggle theme"
                     >
                         {theme === 'light' ? (
-                            <IoMoon className="h-5 w-5 transition-colors text-zinc-900" />
+                            <MoonIcon className="h-5 w-5 transition-colors text-zinc-900" />
                         ) : (
-                            <IoSunny className="h-5 w-5 transition-colors text-zinc-900" />
+                            <SunIcon className="h-5 w-5 transition-colors text-zinc-900" />
                         )}
                     </button>
 

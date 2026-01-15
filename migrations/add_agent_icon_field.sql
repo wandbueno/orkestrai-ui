@@ -7,5 +7,5 @@ ALTER TABLE agents
 ADD COLUMN IF NOT EXISTS icon VARCHAR(100);
 
 -- Add comment for documentation
-COMMENT ON COLUMN agents.icon IS 'Icon name from lucide-react library for the agent';
+COMMENT ON COLUMN agents.icon IS 'Icon name from @heroicons/react library for the agent';
 

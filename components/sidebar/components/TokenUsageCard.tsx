@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Zap, TrendingUp, Calendar } from 'lucide-react';
+import { BoltIcon, ArrowTrendingUpIcon, CalendarIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/apiClient';
 
 interface TokenUsageStats {
@@ -127,7 +127,7 @@ export function TokenUsageCard() {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Zap className="h-4 w-4 text-yellow-500" />
+            <BoltIcon className="h-4 w-4 text-yellow-500" />
             Uso de Tokens
           </CardTitle>
           <span
@@ -156,7 +156,7 @@ export function TokenUsageCard() {
           </div>
           {isOverLimit && overage.used > 0 && (
             <p className="text-xs text-orange-600 dark:text-orange-400 flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
+              <ArrowTrendingUpIcon className="h-3 w-3" />
               Usando {formatNumber(overage.used)} tokens extras ({formatNumber(overage.remaining)} disponíveis)
             </p>
           )}
@@ -181,7 +181,7 @@ export function TokenUsageCard() {
         {/* Period Info */}
         <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
           <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
-            <Calendar className="h-3 w-3" />
+            <CalendarIcon className="h-3 w-3" />
             Período: {new Date(0, period.month - 1).toLocaleString('pt-BR', { month: 'long' })} {period.year}
           </p>
         </div>

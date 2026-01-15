@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, Shield, Info } from "lucide-react"
+import { XMarkIcon, ShieldCheckIcon, InformationCircleIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -78,7 +78,7 @@ export function ConsentBanner({ onAccept, onReject }: ConsentBannerProps) {
             <Card className="relative z-10 w-full max-w-2xl p-6 shadow-2xl">
                 <div className="flex items-start gap-4">
                     <div className="flex-shrink-0">
-                        <Shield className="h-8 w-8 text-blue-600" />
+                        <ShieldCheckIcon className="h-8 w-8 text-blue-600" />
                     </div>
 
                     <div className="flex-1 space-y-4">
@@ -151,7 +151,7 @@ export function ConsentBanner({ onAccept, onReject }: ConsentBannerProps) {
                         </div>
 
                         <div className="flex items-center gap-2 rounded-md bg-blue-50 p-3 dark:bg-blue-950">
-                            <Info className="h-4 w-4 text-blue-600" />
+                            <InformationCircleIcon className="h-4 w-4 text-blue-600" />
                             <p className="text-xs text-blue-900 dark:text-blue-100">
                                 Você pode revogar seu consentimento a qualquer momento em{" "}
                                 <Link href="/privacy" className="font-medium underline">
@@ -187,7 +187,7 @@ export function ConsentBanner({ onAccept, onReject }: ConsentBannerProps) {
                         onClick={handleReject}
                         className="flex-shrink-0 rounded-md p-1 hover:bg-gray-100 dark:hover:bg-gray-800"
                     >
-                        <X className="h-5 w-5" />
+                        <XMarkIcon className="h-5 w-5" />
                     </button>
                 </div>
             </Card>

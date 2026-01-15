@@ -6,7 +6,7 @@ import NavLink from '@/components/link/NavLink';
 import { usePathname } from 'next/navigation';
 import { useContext, useState, useEffect } from 'react';
 import { OpenContext, SidebarCollapsedContext } from '@/contexts/layout';
-import { HiOutlineBars3 } from 'react-icons/hi2';
+import { Bars3Icon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import ModelSelector from './ModelSelector';
 
@@ -152,7 +152,7 @@ export default function AdminNavbar(props: {
           className="xl:hidden flex items-center justify-center h-12 w-12 md:h-11 md:w-11 flex-shrink-0 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors p-0 touch-manipulation"
           aria-label="Toggle menu"
         >
-          <HiOutlineBars3 className="h-7 w-7 md:h-6 md:w-6 text-zinc-600 dark:text-zinc-400 stroke-[1.5]" />
+          <Bars3Icon className="h-7 w-7 md:h-6 md:w-6 text-zinc-600 dark:text-zinc-400 stroke-[1.5]" />
         </button>
 
         {/* Model Selector - Show on AI Chat and Agent pages */}

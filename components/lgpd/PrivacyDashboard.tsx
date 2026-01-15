@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Shield, Download, Trash2, Eye, Clock, CheckCircle2, XCircle } from "lucide-react"
+import { ShieldCheckIcon, ArrowDownTrayIcon, TrashIcon, EyeIcon, ClockIcon, CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -238,7 +238,7 @@ export function PrivacyDashboard() {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <Shield className="h-5 w-5" />
+                        <ShieldCheckIcon className="h-5 w-5" />
                         Consentimentos Ativos
                     </CardTitle>
                     <CardDescription>Suas preferências atuais de privacidade</CardDescription>
@@ -249,9 +249,9 @@ export function PrivacyDashboard() {
                             <div className="grid gap-4 sm:grid-cols-3">
                                 <div className="flex items-center gap-2">
                                     {latestConsent.data_processing_consent ? (
-                                        <CheckCircle2 className="h-5 w-5 text-green-600" />
+                                        <CheckCircleIcon className="h-5 w-5 text-green-600" />
                                     ) : (
-                                        <XCircle className="h-5 w-5 text-red-600" />
+                                        <XCircleIcon className="h-5 w-5 text-red-600" />
                                     )}
                                     <div>
                                         <p className="text-sm font-medium">Processamento de Dados</p>
@@ -263,9 +263,9 @@ export function PrivacyDashboard() {
 
                                 <div className="flex items-center gap-2">
                                     {latestConsent.marketing_consent ? (
-                                        <CheckCircle2 className="h-5 w-5 text-green-600" />
+                                        <CheckCircleIcon className="h-5 w-5 text-green-600" />
                                     ) : (
-                                        <XCircle className="h-5 w-5 text-gray-400" />
+                                        <XCircleIcon className="h-5 w-5 text-gray-400" />
                                     )}
                                     <div>
                                         <p className="text-sm font-medium">Marketing</p>
@@ -277,9 +277,9 @@ export function PrivacyDashboard() {
 
                                 <div className="flex items-center gap-2">
                                     {latestConsent.analytics_consent ? (
-                                        <CheckCircle2 className="h-5 w-5 text-green-600" />
+                                        <CheckCircleIcon className="h-5 w-5 text-green-600" />
                                     ) : (
-                                        <XCircle className="h-5 w-5 text-gray-400" />
+                                        <XCircleIcon className="h-5 w-5 text-gray-400" />
                                     )}
                                     <div>
                                         <p className="text-sm font-medium">Análise</p>
@@ -293,7 +293,7 @@ export function PrivacyDashboard() {
                             <Separator />
 
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Clock className="h-4 w-4" />
+                                <ClockIcon className="h-4 w-4" />
                                 Consentimento dado em {new Date(latestConsent.given_at).toLocaleString("pt-BR")}
                             </div>
                         </>
@@ -378,7 +378,7 @@ export function PrivacyDashboard() {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <Download className="h-5 w-5" />
+                        <ArrowDownTrayIcon className="h-5 w-5" />
                         Exportar Dados
                     </CardTitle>
                     <CardDescription>
@@ -432,7 +432,7 @@ export function PrivacyDashboard() {
                                                         }
                                                     }}
                                                 >
-                                                    <Download className="h-4 w-4" />
+                                                    <ArrowDownTrayIcon className="h-4 w-4" />
                                                 </Button>
                                             )}
                                         </div>
@@ -448,8 +448,8 @@ export function PrivacyDashboard() {
             <Card className="border-red-200 dark:border-red-900">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                        <Trash2 className="h-5 w-5" />
-                        Zona de Perigo
+                        <TrashIcon className="h-5 w-5" />
+                        Excluir Conta
                     </CardTitle>
                     <CardDescription>
                         Ações irreversíveis relacionadas à sua conta
@@ -528,7 +528,7 @@ export function PrivacyDashboard() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-green-600">
-                            <CheckCircle2 className="h-6 w-6" />
+                            <CheckCircleIcon className="h-6 w-6" />
                             Exportação Concluída
                         </DialogTitle>
                         <DialogDescription>
@@ -553,7 +553,7 @@ export function PrivacyDashboard() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-green-600">
-                            <CheckCircle2 className="h-6 w-6" />
+                            <CheckCircleIcon className="h-6 w-6" />
                             Conta Excluída
                         </DialogTitle>
                         <DialogDescription>

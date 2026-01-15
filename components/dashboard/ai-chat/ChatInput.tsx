@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { HiPaperClip, HiMicrophone, HiArrowUp, HiXMark, HiCheck, HiDocumentText, HiDocument, HiXCircle } from 'react-icons/hi2';
+import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
 interface ChatInputProps {
@@ -341,13 +341,13 @@ export function ChatInput({
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
                                         ) : kind === 'pdf' ? (
-                                            <HiDocumentText className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                                            <DocumentTextIcon className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
                                         ) : kind === 'doc' ? (
-                                            <HiDocumentText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                                            <DocumentTextIcon className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                                         ) : kind === 'text' ? (
-                                            <HiDocumentText className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
+                                            <DocumentTextIcon className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
                                         ) : (
-                                            <HiDocument className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                                            <DocumentIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                                         )}
                                     </div>
                                     <span className="truncate max-w-[120px] font-medium text-zinc-700 dark:text-zinc-300" title={file.name}>
@@ -359,7 +359,7 @@ export function ChatInput({
                                         className="flex-shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
                                         title="Remover arquivo"
                                     >
-                                        <HiXCircle className="h-3.5 w-3.5" />
+                                        <XCircleIcon className="h-3.5 w-3.5" />
                                     </button>
                                 </div>
                             );
@@ -379,7 +379,7 @@ export function ChatInput({
                                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed mb-0.5"
                                 title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
                             >
-                                <HiPaperClip className="h-5 w-5" />
+                                <PaperClipIcon className="h-5 w-5" />
                             </button>
                         )}
 
@@ -412,7 +412,7 @@ export function ChatInput({
                                     disabled={isLoading || disabled}
                                     title="Gravar voz"
                                 >
-                                    <HiMicrophone className="h-5 w-5" />
+                                    <MicrophoneIcon className="h-5 w-5" />
                                 </button>
 
                                 {/* Send Button */}
@@ -429,7 +429,7 @@ export function ChatInput({
                                     {isLoading ? (
                                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
                                     ) : (
-                                        <HiArrowUp className="h-5 w-5" />
+                                        <ArrowUpIcon className="h-5 w-5" />
                                     )}
                                 </button>
                             </div>
@@ -449,7 +449,7 @@ export function ChatInput({
                                     disabled={isLoading}
                                     title="Cancelar gravação"
                                 >
-                                    <HiXMark className="h-5 w-5" />
+                                    <XMarkIcon className="h-5 w-5" />
                                 </button>
                                 <button
                                     type="button"
@@ -461,7 +461,7 @@ export function ChatInput({
                                     {isLoading ? (
                                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
                                     ) : (
-                                        <HiCheck className="h-5 w-5" />
+                                        <CheckIcon className="h-5 w-5" />
                                     )}
                                 </button>
                             </div>
@@ -486,7 +486,7 @@ export function ChatInput({
                                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                                         title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
                                     >
-                                        <HiPaperClip className="h-5 w-5" />
+                                        <PaperClipIcon className="h-5 w-5" />
                                     </button>
                                 )}
                             </div>
@@ -505,7 +505,7 @@ export function ChatInput({
                                             disabled={isLoading}
                                             title="Cancelar gravação"
                                         >
-                                            <HiXMark className="h-5 w-5" />
+                                            <XMarkIcon className="h-5 w-5" />
                                         </button>
                                         <button
                                             type="button"
@@ -517,7 +517,7 @@ export function ChatInput({
                                             {isLoading ? (
                                                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
                                             ) : (
-                                                <HiCheck className="h-5 w-5" />
+                                                <CheckIcon className="h-5 w-5" />
                                             )}
                                         </button>
                                     </>
@@ -531,7 +531,7 @@ export function ChatInput({
                                             disabled={isLoading || disabled}
                                             title="Gravar voz"
                                         >
-                                            <HiMicrophone className="h-5 w-5" />
+                                            <MicrophoneIcon className="h-5 w-5" />
                                         </button>
 
                                         {/* Send Button */}
@@ -548,7 +548,7 @@ export function ChatInput({
                                             {isLoading ? (
                                                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
                                             ) : (
-                                                <HiArrowUp className="h-5 w-5" />
+                                                <ArrowUpIcon className="h-5 w-5" />
                                             )}
                                         </button>
                                     </>

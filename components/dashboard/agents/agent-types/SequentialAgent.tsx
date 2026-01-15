@@ -33,26 +33,25 @@ import { useModel } from '@/contexts/ModelContext';
 import { SidebarCollapsedContext } from '@/contexts/layout';
 import { useMounted } from '@/hooks/use-mounted';
 import {
-  HiArrowLeft,
-  HiSparkles,
-  HiSparkles as HiSparklesSolid,
-  HiPaperClip,
-  HiMicrophone,
-  HiArrowUp,
-  HiXMark,
-  HiCheck,
-  HiInformationCircle,
-  HiCog6Tooth,
-  HiXCircle,
-  HiPhoto,
-  HiDocumentText,
-  HiDocument,
-  HiChevronDown,
-  HiChevronUp,
-  HiArrowRight,
-} from 'react-icons/hi2';
+  ArrowLeftIcon,
+  SparklesIcon,
+  PaperClipIcon,
+  MicrophoneIcon,
+  ArrowUpIcon,
+  XMarkIcon,
+  CheckIcon,
+  InformationCircleIcon,
+  Cog6ToothIcon,
+  XCircleIcon,
+  PhotoIcon,
+  DocumentTextIcon,
+  DocumentIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ArrowRightIcon,
+} from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import * as LucideIcons from 'lucide-react';
+import * as HeroIcons from '@heroicons/react/24/outline';
 import FileSearchSelector from '@/components/dashboard/ai-chat/FileSearchSelector';
 import { ChatInput } from '../../ai-chat/ChatInput';
 import { cn } from '@/lib/utils';
@@ -133,10 +132,10 @@ function getFileKind(file: File | { name: string; type: string }): 'image' | 'pd
 
 function getAgentIcon(iconName: string | null | undefined) {
   if (!iconName || typeof iconName !== 'string') {
-    return HiSparkles;
+    return SparklesIcon;
   }
   try {
-    const IconComponent = (LucideIcons as any)[iconName];
+    const IconComponent = (HeroIcons as any)[iconName];
     if (IconComponent) {
       if (typeof IconComponent === 'function') {
         return IconComponent;
@@ -149,7 +148,7 @@ function getAgentIcon(iconName: string | null | undefined) {
     }
   } catch (error) {
   }
-  return HiSparkles;
+  return SparklesIcon;
 }
 
 const AnimatedGradientIcon = ({ Icon, className }: { Icon: any; className?: string; uniqueId: string }) => {
@@ -312,9 +311,9 @@ function StepCollapsibleBlock({
                 (message.stepStatus === 'pending' || !message.stepStatus) && "bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400"
               )}>
                 {message.stepStatus === 'done' ? (
-                  <HiCheck className="h-4 w-4" />
+                  <CheckIcon className="h-4 w-4" />
                 ) : message.stepStatus === 'error' ? (
-                  <HiXMark className="h-4 w-4" />
+                  <XMarkIcon className="h-4 w-4" />
                 ) : (
                   <span className="text-xs font-bold">{message.stepIndex! + 1}</span>
                 )}
@@ -361,7 +360,7 @@ function StepCollapsibleBlock({
               </div>
 
               {/* Chevron */}
-              <HiChevronDown className={cn(
+              <ChevronDownIcon className={cn(
                 "h-4 w-4 text-zinc-400 dark:text-zinc-500 transition-transform shrink-0 mt-0.5",
                 isOpen && "rotate-180"
               )} />
@@ -437,12 +436,12 @@ function StepCollapsibleBlock({
                   >
                     {showFullContent ? (
                       <>
-                        <HiChevronUp className="h-3 w-3 mr-1" />
+                        <ChevronUpIcon className="h-3 w-3 mr-1" />
                         Ocultar detalhes
                       </>
                     ) : (
                       <>
-                        <HiChevronDown className="h-3 w-3 mr-1" />
+                        <ChevronDownIcon className="h-3 w-3 mr-1" />
                         Ver detalhes
                       </>
                     )}
@@ -1706,9 +1705,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   title={workflowProgressOpen ? "Ocultar detalhes" : "Mostrar detalhes"}
                 >
                   {workflowProgressOpen ? (
-                    <HiChevronUp className="h-4 w-4 text-zinc-500" />
+                    <ChevronUpIcon className="h-4 w-4 text-zinc-500" />
                   ) : (
-                    <HiChevronDown className="h-4 w-4 text-zinc-500" />
+                    <ChevronDownIcon className="h-4 w-4 text-zinc-500" />
                   )}
                 </button>
               </div>
@@ -1720,7 +1719,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     {workflowSteps.map((step) => {
                       const SubAgentIcon = step.agentId && subAgents.find(sa => sa.id === step.agentId)
                         ? getAgentIcon(subAgents.find(sa => sa.id === step.agentId)?.icon)
-                        : HiSparkles;
+                        : SparklesIcon;
 
                       const isActive = step.status === 'running';
                       const isDone = step.status === 'done';
@@ -1745,9 +1744,9 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                             step.status === 'pending' && "bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400"
                           )}>
                             {isDone ? (
-                              <HiCheck className="h-3 w-3" />
+                              <CheckIcon className="h-3 w-3" />
                             ) : isError ? (
-                              <HiXMark className="h-3 w-3" />
+                              <XMarkIcon className="h-3 w-3" />
                             ) : (
                               step.stepIndex + 1
                             )}
@@ -1790,7 +1789,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     onClick={() => router.back()}
                     className="h-9 w-9 flex-shrink-0"
                   >
-                    <HiArrowLeft className="h-5 w-5" />
+                    <ArrowLeftIcon className="h-5 w-5" />
                   </Button>
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
@@ -1817,7 +1816,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   onClick={() => router.back()}
                   className="h-9 w-9"
                 >
-                  <HiArrowLeft className="h-5 w-5" />
+                  <ArrowLeftIcon className="h-5 w-5" />
                 </Button>
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800">
@@ -1845,7 +1844,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                         size="icon"
                         className="h-9 w-9"
                       >
-                        <HiCog6Tooth className="h-5 w-5" />
+                        <Cog6ToothIcon className="h-5 w-5" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
@@ -1952,13 +1951,13 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     ) : (
                       <div className="flex items-center gap-2">
                         <span>Iniciar agente</span>
-                        <HiArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                        <ArrowRightIcon className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                       </div>
                     )}
                   </Button>
 
                   <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 bg-zinc-100/50 dark:bg-zinc-900/50 px-5 py-2.5 rounded-full border border-zinc-200/50 dark:border-zinc-800/50 backdrop-blur-sm">
-                    <HiInformationCircle className="h-4 w-4 opacity-70" />
+                    <InformationCircleIcon className="h-4 w-4 opacity-70" />
                     <span>Ou envie uma mensagem para começar</span>
                   </div>
                 </div>
@@ -2007,13 +2006,13 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                                     <>
                                       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
                                         {kind === 'pdf' ? (
-                                          <HiDocumentText className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                          <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
                                         ) : kind === 'doc' ? (
-                                          <HiDocumentText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                          <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                                         ) : kind === 'text' ? (
-                                          <HiDocumentText className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                          <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
                                         ) : (
-                                          <HiDocument className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                          <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
                                         )}
                                       </div>
                                       <div className="min-w-0 flex-1">
@@ -2230,7 +2229,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               className="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 transition-colors"
               aria-label="Fechar visualizador"
             >
-              <HiXMark className="h-4 w-4" />
+              <XMarkIcon className="h-4 w-4" />
             </button>
 
             <div className="p-3 flex-1 flex flex-col min-h-0">
@@ -2286,7 +2285,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     return (
                       <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
                         <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                          <HiDocumentText className="h-8 w-8 text-red-600 dark:text-red-400" />
+                          <DocumentTextIcon className="h-8 w-8 text-red-600 dark:text-red-400" />
                         </div>
                         <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                           {viewingFile.name}
@@ -2302,11 +2301,11 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     <div className="flex flex-col items-center justify-center p-6 min-w-[250px]">
                       <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
                         {kind === 'doc' ? (
-                          <HiDocumentText className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                          <DocumentTextIcon className="h-8 w-8 text-blue-600 dark:text-blue-400" />
                         ) : kind === 'text' ? (
-                          <HiDocumentText className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
+                          <DocumentTextIcon className="h-8 w-8 text-zinc-600 dark:text-zinc-300" />
                         ) : (
-                          <HiDocument className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
+                          <DocumentIcon className="h-8 w-8 text-zinc-500 dark:text-zinc-400" />
                         )}
                       </div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">

@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { HiCpuChip } from 'react-icons/hi2';
+import { CpuChipIcon } from '@heroicons/react/24/outline';
 import Image from 'next/image';
 
 export default function LandingHero() {
@@ -54,7 +54,7 @@ export default function LandingHero() {
                             variant="outline"
                             className="h-14 px-8 text-lg gap-2 border-zinc-300 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white backdrop-blur-sm"
                         >
-                            <HiCpuChip className="w-5 h-5" />
+                            <CpuChipIcon className="w-5 h-5" />
                             Ver Funcionalidades
                         </Button>
                     </Link>

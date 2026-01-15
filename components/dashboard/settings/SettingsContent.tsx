@@ -7,18 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  HiOutlineUser,
-  HiOutlinePaintBrush,
-  HiOutlineCreditCard,
-  HiOutlineShieldCheck,
-  HiOutlineSun,
-  HiOutlineMoon,
-  HiBars3,
-  HiOutlineChartBar,
-  HiOutlineRocketLaunch,
-  HiOutlineLockClosed,
-  HiOutlineLink
-} from 'react-icons/hi2';
+  UserIcon,
+  PaintBrushIcon,
+  CreditCardIcon,
+  ShieldCheckIcon,
+  SunIcon,
+  MoonIcon,
+  Bars3Icon,
+  ChartBarIcon,
+  RocketLaunchIcon,
+  LockClosedIcon,
+  LinkIcon
+} from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -45,32 +45,32 @@ const menuItems = [
   {
     id: 'account' as TabType,
     label: 'Conta',
-    icon: HiOutlineUser,
+    icon: UserIcon,
   },
   {
     id: 'appearance' as TabType,
     label: 'Aparência',
-    icon: HiOutlinePaintBrush,
+    icon: PaintBrushIcon,
   },
   {
     id: 'payment' as TabType,
     label: 'Pagamentos',
-    icon: HiOutlineCreditCard,
+    icon: CreditCardIcon,
   },
   {
     id: 'tokens' as TabType,
     label: 'Uso de Tokens',
-    icon: HiOutlineChartBar,
+    icon: ChartBarIcon,
   },
   {
     id: 'connectors' as TabType,
     label: 'Conectores',
-    icon: HiOutlineLink,
+    icon: LinkIcon,
   },
   {
     id: 'privacy' as TabType,
     label: 'Privacidade e Dados',
-    icon: HiOutlineShieldCheck,
+    icon: ShieldCheckIcon,
   },
 ];
 
@@ -364,7 +364,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="h-9 w-9"
             >
-              <HiBars3 className="h-5 w-5" />
+              <Bars3Icon className="h-5 w-5" />
             </Button>
           </div>
 
@@ -394,7 +394,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                           "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
                         )}
                       >
-                        <HiOutlineRocketLaunch className="h-4 w-4" />
+                        <RocketLaunchIcon className="h-4 w-4" />
                         Upgrade
                       </button>
                     )}
@@ -444,7 +444,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
                       )}
                     >
-                      <HiOutlineRocketLaunch className="h-5 w-5" />
+                      <RocketLaunchIcon className="h-5 w-5" />
                       Upgrade do Plano
                     </button>
                   )}
@@ -484,7 +484,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                   onClick={() => setSidebarOpen(false)}
                   className="h-9 w-9"
                 >
-                  <HiBars3 className="h-5 w-5" />
+                  <Bars3Icon className="h-5 w-5" />
                 </Button>
               </div>
               <nav className="space-y-1">
@@ -504,7 +504,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                             "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
                           )}
                         >
-                          <HiOutlineRocketLaunch className="h-5 w-5" />
+                          <RocketLaunchIcon className="h-5 w-5" />
                           Upgrade do Plano
                         </button>
                       )}
@@ -677,7 +677,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                       onClick={() => setShowPasswordModal(true)}
                       className="flex items-center gap-2"
                     >
-                      <HiOutlineLockClosed className="h-4 w-4" />
+                      <LockClosedIcon className="h-4 w-4" />
                       Alterar senha
                     </Button>
                   </div>
@@ -835,7 +835,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                           : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700"
                       )}
                     >
-                      <HiOutlineSun className="h-5 w-5 text-zinc-950 dark:text-white" />
+                      <SunIcon className="h-5 w-5 text-zinc-950 dark:text-white" />
                       <span className="text-sm font-medium text-zinc-950 dark:text-white">
                         Claro
                       </span>
@@ -849,7 +849,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                           : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700"
                       )}
                     >
-                      <HiOutlineMoon className="h-5 w-5 text-zinc-950 dark:text-white" />
+                      <MoonIcon className="h-5 w-5 text-zinc-950 dark:text-white" />
                       <span className="text-sm font-medium text-zinc-950 dark:text-white">
                         Escuro
                       </span>

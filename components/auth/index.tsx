@@ -4,9 +4,7 @@ import { Button } from '../ui/button';
 import { useTheme } from 'next-themes';
 import { PropsWithChildren, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FaChevronLeft } from 'react-icons/fa6';
-import { HiBolt } from 'react-icons/hi2';
-import { IoMoon, IoSunny } from 'react-icons/io5';
+import { ChevronLeftIcon, BoltIcon, MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 
 interface DefaultAuthLayoutProps extends PropsWithChildren {
   children: React.ReactElement;
@@ -31,7 +29,7 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
         <div className="mx-auto w-full max-w-[450px] xl:max-w-[500px]">
           <Link className="mb-10 block w-fit text-zinc-950 dark:text-white" href="/">
             <div className="flex items-center">
-              <FaChevronLeft className="mr-3 h-[13px] w-[8px] text-zinc-950 dark:text-white" />
+              <ChevronLeftIcon className="mr-3 h-[13px] w-[8px] text-zinc-950 dark:text-white" />
               <p className="text-sm font-medium">Back to the website</p>
             </div>
           </Link>
@@ -43,7 +41,7 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
       <div className="hidden xl:flex xl:w-[50vw] 2xl:w-[44vw] h-screen sticky top-0 bg-zinc-950 dark:bg-zinc-900 flex-col items-center justify-center overflow-hidden">
         <div className="mb-12 flex items-center justify-center">
           <div className="mr-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-white text-zinc-950 shadow-2xl">
-            <HiBolt className="h-10 w-10" />
+            <BoltIcon className="h-10 w-10" />
           </div>
           <h5 className="text-5xl font-black tracking-tighter text-white">
             orkestrAI
@@ -62,9 +60,9 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
         onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       >
         {theme === 'light' ? (
-          <IoMoon className="h-5 w-5" />
+          <MoonIcon className="h-5 w-5" />
         ) : (
-          <IoSunny className="h-5 w-5" />
+          <SunIcon className="h-5 w-5" />
         )}
       </Button>
     </div>

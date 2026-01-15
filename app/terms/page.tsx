@@ -1,4 +1,4 @@
-import { FileText, Shield, Scale, AlertTriangle, CreditCard, UserCheck, Gavel, Ban } from "lucide-react"
+import { DocumentTextIcon, ShieldCheckIcon, ScaleIcon, ExclamationTriangleIcon, CreditCardIcon, UserCircleIcon, StarIcon as GavelIcon, NoSymbolIcon } from "@heroicons/react/24/outline"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import LandingNavbar from "@/components/landing/LandingNavbar"
@@ -15,7 +15,7 @@ export default async function TermsPage() {
                 {/* Hero Section */}
                 <div className="space-y-4">
                     <div className="flex items-center gap-3">
-                        <Scale className="h-10 w-10 text-blue-600 dark:text-blue-400" />
+                        <ScaleIcon className="h-10 w-10 text-blue-600 dark:text-blue-400" />
                         <div>
                             <h1 className="text-4xl font-bold">Termos de Serviço</h1>
                             <p className="text-muted-foreground">
@@ -39,7 +39,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <UserCheck className="h-5 w-5" />
+                                <UserCircleIcon className="h-5 w-5" />
                                 1. Aceitação dos Termos
                             </CardTitle>
                         </CardHeader>
@@ -55,7 +55,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <FileText className="h-5 w-5" />
+                                <DocumentTextIcon className="h-5 w-5" />
                                 2. Descrição do Serviço
                             </CardTitle>
                         </CardHeader>
@@ -79,7 +79,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Shield className="h-5 w-5" />
+                                <ShieldCheckIcon className="h-5 w-5" />
                                 3. Responsabilidades do Usuário
                             </CardTitle>
                         </CardHeader>
@@ -98,7 +98,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Gavel className="h-5 w-5" />
+                                <GavelIcon className="h-5 w-5" />
                                 4. Propriedade Intelectual
                             </CardTitle>
                         </CardHeader>
@@ -116,7 +116,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <CreditCard className="h-5 w-5" />
+                                <CreditCardIcon className="h-5 w-5" />
                                 5. Pagamentos e Assinaturas
                             </CardTitle>
                         </CardHeader>
@@ -136,7 +136,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5" />
+                                <ExclamationTriangleIcon className="h-5 w-5" />
                                 6. Limitação de Responsabilidade
                             </CardTitle>
                         </CardHeader>
@@ -156,7 +156,7 @@ export default async function TermsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Ban className="h-5 w-5" />
+                                <NoSymbolIcon className="h-5 w-5" />
                                 7. Rescisão
                             </CardTitle>
                         </CardHeader>

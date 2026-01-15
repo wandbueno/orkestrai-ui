@@ -13,8 +13,18 @@ import { IRoute } from '@/types/types';
 import { useRouter } from 'next/navigation';
 import React, { PropsWithChildren, useContext, useState, useEffect } from 'react';
 import { Scrollbars } from 'react-custom-scrollbars-2';
-import { HiX } from 'react-icons/hi';
-import { HiBolt, HiOutlineArrowRightOnRectangle, HiOutlineUser, HiChevronLeft, HiChevronRight, HiOutlinePaintBrush, HiOutlineCreditCard, HiOutlineShieldCheck, HiCog6Tooth, HiOutlineChartBar, HiOutlineRocketLaunch } from 'react-icons/hi2';
+import {
+  XMarkIcon,
+  BoltIcon,
+  ArrowRightOnRectangleIcon,
+  UserIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PaintBrushIcon,
+  CreditCardIcon,
+  ChartBarIcon,
+  RocketLaunchIcon,
+} from '@heroicons/react/24/outline';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -158,10 +168,10 @@ function Sidebar(props: SidebarProps) {
             onClick={() => setOpen(false)}
             aria-label="Fechar menu"
           >
-            <HiX className="h-5 w-5" />
+            <XMarkIcon className="h-5 w-5" />
           </Button>
           <div className={cn(
-            "flex h-full flex-col py-6 min-h-0",
+            "flex h-full flex-col py-6",
             isCollapsed ? "px-2" : "px-4"
           )}>
             {/* Fixed Header - Logo */}
@@ -200,9 +210,9 @@ function Sidebar(props: SidebarProps) {
                   title={isCollapsed ? "Expandir sidebar" : "Recolher sidebar"}
                 >
                   {isCollapsed ? (
-                    <HiChevronRight className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                    <ChevronRightIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
                   ) : (
-                    <HiChevronLeft className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                    <ChevronLeftIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
                   )}
                 </Button>
               </div>
@@ -213,7 +223,7 @@ function Sidebar(props: SidebarProps) {
             <div className="flex-1 min-h-0 overflow-hidden">
               {isCollapsed ? (
                 // When collapsed, no scrollbar needed - just show icons centered
-                <div className="h-full overflow-hidden">
+                <div className="h-full overflow-y-auto overflow-x-hidden">
                   <ul className="w-full flex flex-col items-center gap-0.5">
                     <Links routes={routes} isCollapsed={isCollapsed} />
                   </ul>
@@ -236,9 +246,9 @@ function Sidebar(props: SidebarProps) {
             </div>
 
             {/* Fixed Footer - Profile */}
-            <div className="flex-shrink-0 mt-auto">
+            <div className="flex-shrink-0 pt-4 border-t border-zinc-200 dark:border-zinc-800 mt-4">
               <div className={cn(
-                isCollapsed ? "mb-0 mt-0" : "mb-2 mt-4"
+                isCollapsed ? "" : ""
               )}>
 
 
@@ -272,7 +282,7 @@ function Sidebar(props: SidebarProps) {
                             {avatarUrl ? (
                               (userDetails?.name || (user && 'name' in user ? (user as any).name : null) || userDetails?.email || (user && 'email' in user ? (user as any).email : null) || 'U')[0].toUpperCase()
                             ) : (
-                              <HiOutlineUser className={cn(isCollapsed ? "h-4 w-4" : "h-4 w-4 xl:h-5 xl:w-5")} />
+                              <UserIcon className={cn(isCollapsed ? "h-4 w-4" : "h-4 w-4 xl:h-5 xl:w-5")} />
                             )}
                           </AvatarFallback>
                         </Avatar>
@@ -303,28 +313,28 @@ function Sidebar(props: SidebarProps) {
                         onClick={() => router.push('/settings?tab=account')}
                         className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
-                        <HiOutlineUser className="h-4 w-4 mr-2" />
+                        <UserIcon className="h-4 w-4 mr-2" />
                         <span>Conta</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => router.push('/settings?tab=appearance')}
                         className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
-                        <HiOutlinePaintBrush className="h-4 w-4 mr-2" />
+                        <PaintBrushIcon className="h-4 w-4 mr-2" />
                         <span>Aparência</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => router.push('/settings?tab=payment')}
                         className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
-                        <HiOutlineCreditCard className="h-4 w-4 mr-2" />
+                        <CreditCardIcon className="h-4 w-4 mr-2" />
                         <span>Pagamentos</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => router.push('/settings?tab=payment&upgrade=1')}
                         className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
-                        <HiOutlineRocketLaunch className="h-4 w-4 mr-2" />
+                        <RocketLaunchIcon className="h-4 w-4 mr-2" />
                         <span>Upgrade do Plano</span>
                       </DropdownMenuItem>
 
@@ -332,7 +342,7 @@ function Sidebar(props: SidebarProps) {
                         onClick={() => router.push('/settings?tab=tokens')}
                         className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
-                        <HiOutlineChartBar className="h-4 w-4 mr-2" />
+                        <ChartBarIcon className="h-4 w-4 mr-2" />
                         <span>Uso de tokens</span>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="bg-zinc-200 dark:bg-zinc-800" />
@@ -343,7 +353,7 @@ function Sidebar(props: SidebarProps) {
                         }}
                         className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
                       >
-                        <HiOutlineArrowRightOnRectangle className="h-4 w-4 mr-2" />
+                        <ArrowRightOnRectangleIcon className="h-4 w-4 mr-2" />
                         <span>Sair</span>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

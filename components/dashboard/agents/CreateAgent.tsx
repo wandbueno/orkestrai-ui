@@ -18,21 +18,24 @@ import { Separator } from '@/components/ui/separator';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import {
-  HiArrowLeft,
-  HiCheck,
-  HiSparkles,
-  HiClock,
-  HiMagnifyingGlass,
-  HiDocumentMagnifyingGlass,
-  HiCpuChip,
-  HiRocketLaunch,
-  HiArrowPath,
-  HiArrowRight,
-  HiSquares2X2,
-  HiCodeBracket,
-  HiOutlineChatBubbleLeftRight
-} from 'react-icons/hi2';
-import { SiGooglecalendar } from 'react-icons/si';
+  ArrowLeftIcon,
+  CheckIcon,
+  SparklesIcon,
+  ClockIcon,
+  MagnifyingGlassIcon,
+  DocumentMagnifyingGlassIcon,
+  CpuChipIcon,
+  RocketLaunchIcon,
+  ArrowPathIcon,
+  ArrowRightIcon,
+  Squares2X2Icon,
+  CodeBracketIcon,
+  ChatBubbleLeftRightIcon,
+  QueueListIcon,
+  ArrowsPointingOutIcon,
+  WrenchScrewdriverIcon
+} from '@heroicons/react/24/outline';
+import { CalendarIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
 import CategorySelector from './CategorySelector';
@@ -78,9 +81,9 @@ interface UserAgent {
 }
 
 const AVAILABLE_TOOLS = [
-  { id: 'get_current_time', name: 'Hora Atual', icon: HiClock, description: 'Obter data e hora atual' },
-  { id: 'tavily_tavily-search', name: 'Busca Web', icon: HiMagnifyingGlass, description: 'Buscar informações na web' },
-  { id: 'tavily_tavily-extract', name: 'Extrair Dados', icon: HiDocumentMagnifyingGlass, description: 'Extrair dados de páginas web' },
+  { id: 'get_current_time', name: 'Hora Atual', icon: ClockIcon, description: 'Obter data e hora atual' },
+  { id: 'tavily_tavily-search', name: 'Busca Web', icon: MagnifyingGlassIcon, description: 'Buscar informações na web' },
+  { id: 'tavily_tavily-extract', name: 'Extrair Dados', icon: DocumentMagnifyingGlassIcon, description: 'Extrair dados de páginas web' },
 ];
 
 // Provider Logo Component using actual SVG files
@@ -113,7 +116,7 @@ const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: str
     );
   }
 
-  return <HiSparkles className={className} />;
+  return <SparklesIcon className={className} />;
 };
 
 function formatModelName(modelId: string): string {
@@ -130,22 +133,45 @@ function formatModelName(modelId: string): string {
   return modelId;
 }
 
-function getAgentTypeIcon(iconName: string) {
+function getAgentTypeIcon(iconName: string, agentTypeId?: string) {
+  // Support both old format (without Icon suffix) and new format (with Icon suffix)
+  const normalizedName = iconName?.endsWith('Icon') ? iconName : iconName + 'Icon';
+  
+  // Use agentTypeId as fallback if iconName is not provided or doesn't match
+  const typeId = agentTypeId || '';
+  
   const iconMap: { [key: string]: any } = {
-    'sparkles': HiSparkles,
-    'arrow-right': HiArrowRight,
-    'arrow-path': HiArrowPath,
-    'squares': HiSquares2X2,
-    'code': HiCodeBracket,
+    // LLM Agent - Sparkles for AI/magic/intelligence
+    'sparkles': SparklesIcon,
+    'SparklesIcon': SparklesIcon,
+    'llm': SparklesIcon,
+    // Sequential Workflow - QueueList for sequential/ordered flow
+    'arrow-right': QueueListIcon,
+    'ArrowRightIcon': QueueListIcon,
+    'sequential': QueueListIcon,
+    // Loop Workflow - ArrowPath for looping/iteration
+    'arrow-path': ArrowPathIcon,
+    'ArrowPathIcon': ArrowPathIcon,
+    'loop': ArrowPathIcon,
+    // Parallel Workflow - ArrowsPointingOut for parallel/concurrent execution
+    'squares': ArrowsPointingOutIcon,
+    'Squares2X2Icon': ArrowsPointingOutIcon,
+    'parallel': ArrowsPointingOutIcon,
+    // Custom Agent - WrenchScrewdriver for custom/tool configuration
+    'code': WrenchScrewdriverIcon,
+    'CodeBracketIcon': WrenchScrewdriverIcon,
+    'custom': WrenchScrewdriverIcon,
   };
-  return iconMap[iconName] || HiSparkles;
+  
+  // Try normalized name first, then original name, then type ID, finally default
+  return iconMap[normalizedName] || iconMap[iconName] || iconMap[typeId] || SparklesIcon;
 }
 
 const steps = [
-  { id: 0, title: 'Tipo', description: 'Escolha o tipo', icon: HiSparkles },
-  { id: 1, title: 'Detalhes', description: 'Informações básicas', icon: HiCpuChip },
-  { id: 2, title: 'Configuração', description: 'Modelo e ferramentas', icon: HiCpuChip },
-  { id: 3, title: 'Revisão', description: 'Confirmação final', icon: HiRocketLaunch },
+  { id: 0, title: 'Tipo', description: 'Escolha o tipo', icon: SparklesIcon },
+  { id: 1, title: 'Detalhes', description: 'Informações básicas', icon: CpuChipIcon },
+  { id: 2, title: 'Configuração', description: 'Modelo e ferramentas', icon: CpuChipIcon },
+  { id: 3, title: 'Revisão', description: 'Confirmação final', icon: RocketLaunchIcon },
 ];
 
 // Modern Steps Component
@@ -181,7 +207,7 @@ function CustomSteps({ activeStep }: { activeStep: number }) {
                 whileHover={{ scale: 1.1 }}
               >
                 {isActive && !isCurrent ? (
-                  <HiCheck className={cn(
+                  <CheckIcon className={cn(
                     "w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6",
                     "text-blue-600 dark:text-blue-500"
                   )} />
@@ -365,7 +391,7 @@ export default function CreateAgent(props: Props) {
                   name: t.name.split('_').slice(1).join(' ').replace(/\b\w/g, l => l.toUpperCase()),
                   description: t.description,
                   provider: conn.provider,
-                  icon: conn.provider === 'google_calendar' ? SiGooglecalendar : HiOutlineChatBubbleLeftRight
+                  icon: conn.provider === 'google_calendar' ? CalendarIcon : ChatBubbleLeftRightIcon
                 })));
               }
             } catch (err) {
@@ -589,7 +615,7 @@ export default function CreateAgent(props: Props) {
               onClick={() => router.back()}
               className="h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors shrink-0 mt-1"
             >
-              <HiArrowLeft className="h-4 w-4 sm:h-5 sm:w-5 text-zinc-700 dark:text-zinc-300" />
+              <ArrowLeftIcon className="h-4 w-4 sm:h-5 sm:w-5 text-zinc-700 dark:text-zinc-300" />
             </Button>
             <div className="flex-1 min-w-0">
               <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-zinc-900 dark:text-white leading-tight">
@@ -633,7 +659,7 @@ export default function CreateAgent(props: Props) {
                           ) : (
                             <div className="grid grid-cols-1 gap-3 sm:gap-4">
                               {agentTypes.filter(type => type.id !== 'loop').map((type) => {
-                                const Icon = getAgentTypeIcon(type.icon);
+                                const Icon = getAgentTypeIcon(type.icon, type.id);
                                 const isSelected = agentType === type.id;
                                 return (
                                   <motion.button
@@ -682,7 +708,7 @@ export default function CreateAgent(props: Props) {
                                               animate={{ scale: 1 }}
                                               className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm shrink-0 ml-2"
                                             >
-                                              <HiCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                                              <CheckIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                                             </motion.div>
                                           )}
                                         </div>
@@ -850,7 +876,7 @@ export default function CreateAgent(props: Props) {
                                               animate={{ scale: 1 }}
                                               className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
                                             >
-                                              <HiCheck className="w-3.5 h-3.5" />
+                                              <CheckIcon className="w-3.5 h-3.5" />
                                             </motion.div>
                                           )}
                                         </div>
@@ -946,7 +972,7 @@ export default function CreateAgent(props: Props) {
                                   </p>
                                   {!canUseFileSearch && (
                                     <p className="text-xs text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-2">
-                                      <HiSparkles className="w-3.5 h-3.5" />
+                                      <SparklesIcon className="w-3.5 h-3.5" />
                                       Requer um modelo Gemini
                                     </p>
                                   )}
@@ -1032,7 +1058,7 @@ export default function CreateAgent(props: Props) {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                                   {userAgents.map((agent) => {
                                     const isSelected = selectedWorkflowAgents.includes(agent.id);
-                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles');
+                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
                                     return (
                                       <motion.button
                                         key={agent.id}
@@ -1071,7 +1097,7 @@ export default function CreateAgent(props: Props) {
                                                   animate={{ scale: 1 }}
                                                   className="w-5 h-5 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm shrink-0 ml-2"
                                                 >
-                                                  <HiCheck className="w-3 h-3" />
+                                                  <CheckIcon className="w-3 h-3" />
                                                 </motion.div>
                                               )}
                                             </div>
@@ -1130,7 +1156,7 @@ export default function CreateAgent(props: Props) {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                                   {userAgents.map((agent) => {
                                     const isSelected = selectedLoopAgent === agent.id;
-                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles');
+                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
                                     return (
                                       <motion.button
                                         key={agent.id}
@@ -1169,7 +1195,7 @@ export default function CreateAgent(props: Props) {
                                                   animate={{ scale: 1 }}
                                                   className="w-5 h-5 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm shrink-0 ml-2"
                                                 >
-                                                  <HiCheck className="w-3 h-3" />
+                                                  <CheckIcon className="w-3 h-3" />
                                                 </motion.div>
                                               )}
                                             </div>
@@ -1299,7 +1325,7 @@ export default function CreateAgent(props: Props) {
                         <div className="bg-zinc-50 dark:bg-zinc-900/50 rounded-2xl p-8 border-2 border-zinc-200 dark:border-zinc-800 space-y-6">
                           <div className="flex items-start gap-4">
                             <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shrink-0">
-                              <HiRocketLaunch className="w-7 h-7" />
+                              <RocketLaunchIcon className="w-7 h-7" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <h3 className="text-2xl font-bold text-zinc-900 dark:text-white">{name}</h3>
@@ -1374,7 +1400,7 @@ export default function CreateAgent(props: Props) {
                                   {selectedWorkflowAgents.map((agentId, idx) => {
                                     const agent = userAgents.find(a => a.id === agentId);
                                     if (!agent) return null;
-                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles');
+                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
                                     return (
                                       <div
                                         key={agentId}
@@ -1419,7 +1445,7 @@ export default function CreateAgent(props: Props) {
                                 {(() => {
                                   const agent = userAgents.find(a => a.id === selectedLoopAgent);
                                   if (!agent) return null;
-                                  const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles');
+                                  const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
                                   return (
                                     <div className="p-4 bg-gradient-to-br from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
                                       <div className="flex items-start gap-3">
@@ -1572,7 +1598,7 @@ export default function CreateAgent(props: Props) {
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <HiRocketLaunch className="w-4 h-4" />
+                          <RocketLaunchIcon className="w-4 h-4" />
                           <span>Criar Agente</span>
                         </div>
                       )}

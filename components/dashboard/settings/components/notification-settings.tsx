@@ -4,9 +4,9 @@
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import Notification from '@/components/notification';
-import { HiOutlineBellAlert } from 'react-icons/hi2';
+import { BellAlertIcon } from '@heroicons/react/24/outline';
 import { Switch } from '@/components/ui/switch';
-import { HiOutlineCheck } from 'react-icons/hi';
+import { CheckIcon } from '@heroicons/react/24/outline';
 
 interface Props {
   notifications: {
@@ -37,7 +37,7 @@ export default function Settings(props: Props) {
           'mb-5 h-min flex items-center max-w-full py-4 px-4 dark:border-zinc-800'
         }
       >
-        <HiOutlineBellAlert className="w-6 h-6 me-4" />
+        <BellAlertIcon className="w-6 h-6 me-4" />
         <div>
           <p className="text-zinc-950 dark:text-white font-medium mb-1">
             Push Notifications
@@ -60,7 +60,7 @@ export default function Settings(props: Props) {
       })}
 
       <Button className="flex h-full w-full max-w-full mt-6 items-center justify-center rounded-lg px-4 py-4 text-base font-medium">
-        <HiOutlineCheck className="me-2 h-6 w-6" /> Mark all as read
+        <CheckIcon className="me-2 h-6 w-6" /> Mark all as read
       </Button>
     </Card>
   );

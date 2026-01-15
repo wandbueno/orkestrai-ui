@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import React from 'react';
 import { motion } from 'framer-motion';
-import * as LucideIcons from 'lucide-react';
+import * as HeroIcons from '@heroicons/react/24/outline';
+import { CheckIcon, XMarkIcon, MagnifyingGlassIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -14,43 +15,195 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
+import { OpenContext } from '@/contexts/layout';
 
-// Categorias de ícones com seleção sofisticada
+// Heroicons categories with curated selection
 const ICON_CATEGORIES = {
   'IA & Tecnologia': [
-    'Brain', 'Cpu', 'Bot', 'Sparkles', 'Zap', 'Code', 'Terminal', 'Database',
-    'Server', 'Cloud', 'Network', 'Wifi', 'Chip', 'CircuitBoard', 'Cog'
+    'CpuChipIcon', 'SparklesIcon', 'BoltIcon', 'CodeBracketIcon', 'CommandLineIcon',
+    'CircleStackIcon', 'ServerIcon', 'CloudIcon', 'GlobeAltIcon', 'WifiIcon',
+    'CogIcon', 'Cog6ToothIcon', 'Cog8ToothIcon', 'WrenchIcon', 'WrenchScrewdriverIcon'
   ],
   'Comunicação': [
-    'MessageSquare', 'MessagesSquare', 'Mail', 'Phone', 'Video', 'Mic',
-    'Headphones', 'Radio', 'Megaphone', 'Bell', 'BellRing', 'Send'
+    'ChatBubbleLeftIcon', 'ChatBubbleLeftRightIcon', 'ChatBubbleOvalLeftIcon',
+    'EnvelopeIcon', 'EnvelopeOpenIcon', 'PhoneIcon', 'VideoCameraIcon',
+    'MicrophoneIcon', 'SpeakerWaveIcon', 'MegaphoneIcon', 'BellIcon', 'BellAlertIcon',
+    'PaperAirplaneIcon', 'InboxIcon', 'InboxStackIcon'
   ],
   'Análise & Dados': [
-    'BarChart', 'LineChart', 'PieChart', 'TrendingUp', 'TrendingDown',
-    'Activity', 'FileText', 'FileSearch', 'Database', 'Table', 'Filter',
-    'Search', 'ScanSearch', 'FileBarChart'
+    'ChartBarIcon', 'ChartPieIcon', 'PresentationChartLineIcon', 'ArrowTrendingUpIcon',
+    'ArrowTrendingDownIcon', 'DocumentTextIcon', 'DocumentMagnifyingGlassIcon',
+    'CircleStackIcon', 'TableCellsIcon', 'FunnelIcon', 'MagnifyingGlassIcon',
+    'DocumentChartBarIcon', 'ClipboardDocumentListIcon', 'CalculatorIcon'
   ],
   'Criatividade': [
-    'Palette', 'Brush', 'Image', 'Camera', 'Film', 'Music', 'Video',
-    'PenTool', 'Paintbrush', 'Sparkles', 'Wand2', 'Lightbulb', 'Rocket'
+    'PaintBrushIcon', 'PhotoIcon', 'CameraIcon', 'FilmIcon', 'MusicalNoteIcon',
+    'VideoCameraIcon', 'PencilIcon', 'SparklesIcon', 'LightBulbIcon', 'RocketLaunchIcon',
+    'SwatchIcon', 'EyeDropperIcon', 'ScissorsIcon', 'PencilSquareIcon'
   ],
   'Produtividade': [
-    'CheckCircle', 'CheckSquare', 'List', 'Calendar', 'Clock', 'Timer',
-    'Target', 'Flag', 'Bookmark', 'Star', 'Award', 'Trophy', 'Medal'
+    'CheckCircleIcon', 'CheckIcon', 'ClipboardIcon', 'ClipboardDocumentCheckIcon',
+    'CalendarIcon', 'CalendarDaysIcon', 'ClockIcon', 'FlagIcon', 'BookmarkIcon',
+    'StarIcon', 'TrophyIcon', 'AcademicCapIcon', 'BriefcaseIcon', 'BuildingOfficeIcon'
   ],
   'Navegação & Ação': [
-    'ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Play', 'Pause',
-    'Stop', 'SkipForward', 'SkipBack', 'RotateCw', 'RefreshCw', 'Move'
+    'ArrowRightIcon', 'ArrowLeftIcon', 'ArrowUpIcon', 'ArrowDownIcon',
+    'PlayIcon', 'PauseIcon', 'StopIcon', 'ForwardIcon', 'BackwardIcon',
+    'ArrowPathIcon', 'ArrowsPointingOutIcon', 'ArrowsPointingInIcon', 'CursorArrowRaysIcon'
   ],
   'Segurança & Configuração': [
-    'Shield', 'Lock', 'Key', 'Fingerprint', 'Eye', 'EyeOff', 'Settings',
-    'Cog', 'Wrench', 'Tool', 'Hammer', 'Screwdriver'
+    'ShieldCheckIcon', 'ShieldExclamationIcon', 'LockClosedIcon', 'LockOpenIcon',
+    'KeyIcon', 'FingerPrintIcon', 'EyeIcon', 'EyeSlashIcon', 'Cog6ToothIcon',
+    'AdjustmentsHorizontalIcon', 'AdjustmentsVerticalIcon', 'UserCircleIcon'
   ],
   'Objetos & Símbolos': [
-    'Box', 'Package', 'Cube', 'Circle', 'Square', 'Triangle', 'Diamond',
-    'Heart', 'Star', 'Moon', 'Sun', 'Globe', 'Map', 'Compass'
+    'CubeIcon', 'CubeTransparentIcon', 'SquaresPlusIcon', 'Squares2X2Icon',
+    'HeartIcon', 'StarIcon', 'MoonIcon', 'SunIcon', 'GlobeAmericasIcon',
+    'MapIcon', 'MapPinIcon', 'HomeIcon', 'BuildingOffice2Icon', 'GiftIcon'
+  ],
+  'Usuários & Pessoas': [
+    'UserIcon', 'UserCircleIcon', 'UserGroupIcon', 'UsersIcon', 'UserPlusIcon',
+    'UserMinusIcon', 'IdentificationIcon', 'HandRaisedIcon', 'HandThumbUpIcon',
+    'HandThumbDownIcon', 'FaceSmileIcon', 'FaceFrownIcon'
+  ],
+  'Documentos & Arquivos': [
+    'DocumentIcon', 'DocumentTextIcon', 'DocumentDuplicateIcon', 'DocumentArrowUpIcon',
+    'DocumentArrowDownIcon', 'FolderIcon', 'FolderOpenIcon', 'FolderPlusIcon',
+    'PaperClipIcon', 'LinkIcon', 'CloudArrowUpIcon', 'CloudArrowDownIcon'
   ]
+};
+
+// Mapping from old Lucide icon names to new Heroicons names
+export const LUCIDE_TO_HEROICONS_MAP: Record<string, string> = {
+  // IA & Tecnologia
+  'Brain': 'CpuChipIcon',
+  'Cpu': 'CpuChipIcon',
+  'Bot': 'CpuChipIcon',
+  'Sparkles': 'SparklesIcon',
+  'Zap': 'BoltIcon',
+  'Code': 'CodeBracketIcon',
+  'Terminal': 'CommandLineIcon',
+  'Database': 'CircleStackIcon',
+  'Server': 'ServerIcon',
+  'Cloud': 'CloudIcon',
+  'Network': 'GlobeAltIcon',
+  'Wifi': 'WifiIcon',
+  'Chip': 'CpuChipIcon',
+  'CircuitBoard': 'CpuChipIcon',
+  'Cog': 'Cog6ToothIcon',
+  // Comunicação
+  'MessageSquare': 'ChatBubbleLeftIcon',
+  'MessagesSquare': 'ChatBubbleLeftRightIcon',
+  'Mail': 'EnvelopeIcon',
+  'Phone': 'PhoneIcon',
+  'Video': 'VideoCameraIcon',
+  'Mic': 'MicrophoneIcon',
+  'Headphones': 'SpeakerWaveIcon',
+  'Radio': 'SpeakerWaveIcon',
+  'Megaphone': 'MegaphoneIcon',
+  'Bell': 'BellIcon',
+  'BellRing': 'BellAlertIcon',
+  'Send': 'PaperAirplaneIcon',
+  // Análise & Dados
+  'BarChart': 'ChartBarIcon',
+  'LineChart': 'PresentationChartLineIcon',
+  'PieChart': 'ChartPieIcon',
+  'TrendingUp': 'ArrowTrendingUpIcon',
+  'TrendingDown': 'ArrowTrendingDownIcon',
+  'Activity': 'PresentationChartLineIcon',
+  'FileText': 'DocumentTextIcon',
+  'FileSearch': 'DocumentMagnifyingGlassIcon',
+  'Table': 'TableCellsIcon',
+  'Filter': 'FunnelIcon',
+  'Search': 'MagnifyingGlassIcon',
+  'ScanSearch': 'DocumentMagnifyingGlassIcon',
+  'FileBarChart': 'DocumentChartBarIcon',
+  // Criatividade
+  'Palette': 'SwatchIcon',
+  'Brush': 'PaintBrushIcon',
+  'Image': 'PhotoIcon',
+  'Camera': 'CameraIcon',
+  'Film': 'FilmIcon',
+  'Music': 'MusicalNoteIcon',
+  'PenTool': 'PencilIcon',
+  'Paintbrush': 'PaintBrushIcon',
+  'Wand2': 'SparklesIcon',
+  'Lightbulb': 'LightBulbIcon',
+  'Rocket': 'RocketLaunchIcon',
+  // Produtividade
+  'CheckCircle': 'CheckCircleIcon',
+  'CheckSquare': 'ClipboardDocumentCheckIcon',
+  'List': 'ClipboardDocumentListIcon',
+  'Calendar': 'CalendarIcon',
+  'Clock': 'ClockIcon',
+  'Timer': 'ClockIcon',
+  'Target': 'FlagIcon',
+  'Flag': 'FlagIcon',
+  'Bookmark': 'BookmarkIcon',
+  'Star': 'StarIcon',
+  'Award': 'TrophyIcon',
+  'Trophy': 'TrophyIcon',
+  'Medal': 'TrophyIcon',
+  // Navegação & Ação
+  'ArrowRight': 'ArrowRightIcon',
+  'ArrowLeft': 'ArrowLeftIcon',
+  'ArrowUp': 'ArrowUpIcon',
+  'ArrowDown': 'ArrowDownIcon',
+  'Play': 'PlayIcon',
+  'Pause': 'PauseIcon',
+  'Stop': 'StopIcon',
+  'SkipForward': 'ForwardIcon',
+  'SkipBack': 'BackwardIcon',
+  'RotateCw': 'ArrowPathIcon',
+  'RefreshCw': 'ArrowPathIcon',
+  'Move': 'ArrowsPointingOutIcon',
+  // Segurança & Configuração
+  'Shield': 'ShieldCheckIcon',
+  'Lock': 'LockClosedIcon',
+  'Key': 'KeyIcon',
+  'Fingerprint': 'FingerPrintIcon',
+  'Eye': 'EyeIcon',
+  'EyeOff': 'EyeSlashIcon',
+  'Settings': 'Cog6ToothIcon',
+  'Wrench': 'WrenchIcon',
+  'Tool': 'WrenchScrewdriverIcon',
+  'Hammer': 'WrenchIcon',
+  'Screwdriver': 'WrenchScrewdriverIcon',
+  // Objetos & Símbolos
+  'Box': 'CubeIcon',
+  'Package': 'CubeIcon',
+  'Cube': 'CubeIcon',
+  'Circle': 'StopCircleIcon',
+  'Square': 'StopIcon',
+  'Triangle': 'ExclamationTriangleIcon',
+  'Diamond': 'SparklesIcon',
+  'Heart': 'HeartIcon',
+  'Moon': 'MoonIcon',
+  'Sun': 'SunIcon',
+  'Globe': 'GlobeAmericasIcon',
+  'Map': 'MapIcon',
+  'Compass': 'MapPinIcon',
+  // Usuários
+  'User': 'UserIcon',
+  'Users': 'UsersIcon',
+  'UserPlus': 'UserPlusIcon',
+  'UserMinus': 'UserMinusIcon',
+  // Documentos
+  'File': 'DocumentIcon',
+  'Folder': 'FolderIcon',
+  'FolderOpen': 'FolderOpenIcon',
+  'FolderPlus': 'FolderPlusIcon',
+  'Paperclip': 'PaperClipIcon',
+  'Link': 'LinkIcon',
+  'Upload': 'CloudArrowUpIcon',
+  'Download': 'CloudArrowDownIcon',
+  // Extras
+  'Check': 'CheckIcon',
+  'X': 'XMarkIcon',
+  'Plus': 'PlusIcon',
+  'Minus': 'MinusIcon',
+  'Home': 'HomeIcon',
+  'Gift': 'GiftIcon',
 };
 
 interface IconPickerProps {
@@ -63,47 +216,56 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { setOpen: setSidebarOpen } = useContext(OpenContext) || { setOpen: () => {} };
+
+  // Close sidebar on mobile when icon picker opens
+  useEffect(() => {
+    if (isOpen) {
+      // Check if we're on mobile (screen width < 1280px which is xl breakpoint)
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 1280;
+      if (isMobile) {
+        setSidebarOpen(false);
+      }
+    }
+  }, [isOpen, setSidebarOpen]);
 
   // Get all available icons (remove duplicates)
   const allIcons = Array.from(new Set(Object.values(ICON_CATEGORIES).flat()));
-  
+
   // Filter icons based on search
   const filteredIcons = searchQuery
-    ? allIcons.filter(iconName => 
-        iconName.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+    ? allIcons.filter(iconName =>
+      iconName.toLowerCase().includes(searchQuery.toLowerCase())
+    )
     : selectedCategory
-    ? ICON_CATEGORIES[selectedCategory as keyof typeof ICON_CATEGORIES] || []
-    : allIcons;
+      ? ICON_CATEGORIES[selectedCategory as keyof typeof ICON_CATEGORIES] || []
+      : allIcons;
 
-  // Get icon component
+  // Get icon component from Heroicons
   const getIconComponent = (iconName: string | null) => {
     if (!iconName || typeof iconName !== 'string') {
-      return LucideIcons.Sparkles;
+      return SparklesIcon;
     }
     try {
-      const IconComponent = (LucideIcons as any)[iconName];
-      // Check if it's a valid React component
-      // Lucide-react icons are objects (forwardRef components), not functions
+      // First, check if it's already a Heroicons name
+      let heroIconName = iconName;
+
+      // If it doesn't end with 'Icon', try to map from old Lucide name
+      if (!iconName.endsWith('Icon')) {
+        heroIconName = LUCIDE_TO_HEROICONS_MAP[iconName] || iconName;
+      }
+
+      const IconComponent = (HeroIcons as any)[heroIconName];
       if (IconComponent) {
-        // Check if it's a React component (has $$typeof or is a function)
-        if (typeof IconComponent === 'function') {
-          return IconComponent;
-        }
-        // Check if it's a React forwardRef component (object with $$typeof)
-        if (typeof IconComponent === 'object' && IconComponent !== null) {
-          // Check for React component markers
-          if (IconComponent.$$typeof || IconComponent.render || IconComponent.displayName) {
-            return IconComponent;
-          }
-        }
+        return IconComponent;
       }
     } catch (error) {
+      console.warn(`Icon not found: ${iconName}`);
     }
-    return LucideIcons.Sparkles;
+    return SparklesIcon;
   };
 
-  // Get selected icon component - recalculate when selectedIcon changes
+  // Get selected icon component
   const SelectedIcon = getIconComponent(selectedIcon);
 
   return (
@@ -121,12 +283,12 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
               onClick={() => onIconSelect(null)}
               className="h-7 text-xs text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
             >
-              <HiXMark className="h-3 w-3 mr-1" />
+              <XMarkIcon className="h-3 w-3 mr-1" />
               Remover
             </Button>
           )}
         </div>
-        
+
         <Button
           type="button"
           variant="outline"
@@ -154,7 +316,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
             ) : (
               <>
                 <div className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                  <LucideIcons.Sparkles className="h-6 w-6 text-zinc-400" />
+                  <SparklesIcon className="h-6 w-6 text-zinc-400" />
                 </div>
                 <span className="text-xs text-zinc-500 dark:text-zinc-500">
                   Clique para escolher um ícone
@@ -166,7 +328,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 z-[10000]">
           <DialogHeader>
             <DialogTitle className="text-zinc-950 dark:text-white">
               Escolher Ícone
@@ -179,7 +341,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
           <div className="flex-1 overflow-hidden flex flex-col gap-4">
             {/* Search Bar */}
             <div className="relative">
-              <HiMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
               <Input
                 placeholder="Buscar ícone..."
                 value={searchQuery}
@@ -192,10 +354,10 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
             </div>
 
             {/* Main Content: Categories (Left) + Icons Grid (Right) */}
-            <div className="flex-1 flex gap-4 overflow-hidden">
+            <div className="flex-1 flex gap-3 sm:gap-4 overflow-hidden">
               {/* Category Sidebar - Left */}
               {!searchQuery && (
-                <div className="w-48 shrink-0 overflow-y-auto pr-2 custom-scrollbar border-r border-zinc-200 dark:border-zinc-800">
+                <div className="w-56 sm:w-64 shrink-0 overflow-y-auto pr-2 sm:pr-3 custom-scrollbar border-r border-zinc-200 dark:border-zinc-800">
                   <div className="flex flex-col gap-2">
                     <Button
                       type="button"
@@ -203,7 +365,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
                       size="sm"
                       onClick={() => setSelectedCategory(null)}
                       className={cn(
-                        "w-full justify-start",
+                        "w-full justify-start whitespace-nowrap text-xs sm:text-sm",
                         selectedCategory === null
                           ? "bg-zinc-900 dark:bg-white text-white dark:text-zinc-900"
                           : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800"
@@ -219,13 +381,13 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
                         size="sm"
                         onClick={() => setSelectedCategory(category)}
                         className={cn(
-                          "w-full justify-start text-left",
+                          "w-full justify-start text-left whitespace-nowrap px-2 sm:px-3 text-xs sm:text-sm",
                           selectedCategory === category
                             ? "bg-zinc-900 dark:bg-white text-white dark:text-zinc-900"
                             : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                         )}
                       >
-                        {category}
+                        <span className="truncate block w-full">{category}</span>
                       </Button>
                     ))}
                   </div>
@@ -238,7 +400,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
                   {filteredIcons.map((iconName) => {
                     const IconComponent = getIconComponent(iconName);
                     const isSelected = selectedIcon === iconName;
-                    
+
                     return (
                       <motion.button
                         key={iconName}
@@ -278,7 +440,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
                               ? "text-blue-600 dark:text-blue-400"
                               : "text-zinc-500 dark:text-zinc-500"
                           )}>
-                            {iconName}
+                            {iconName.replace('Icon', '')}
                           </span>
                         </div>
                         {isSelected && (
@@ -287,7 +449,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
                             animate={{ scale: 1 }}
                             className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center"
                           >
-                            <LucideIcons.Check className="h-3 w-3 text-white" />
+                            <CheckIcon className="h-3 w-3 text-white" />
                           </motion.div>
                         )}
                       </motion.button>

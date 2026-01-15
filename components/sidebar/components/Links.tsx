@@ -7,8 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PropsWithChildren, useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { apiClient, SessionInfo, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
-import { HiChevronDown, HiChevronRight } from 'react-icons/hi2';
-import { MoreHorizontal, Pencil, Trash2, Check, X } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon, PencilIcon, TrashIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import {
   Tooltip,
   TooltipContent,
@@ -63,7 +62,7 @@ const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
           aria-label={`Ações da sessão ${sessionTitle}`}
           aria-haspopup="true"
         >
-          <MoreHorizontal className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
+          <EllipsisHorizontalIcon className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -80,7 +79,7 @@ const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
           }}
           className="cursor-pointer !text-zinc-900 dark:!text-zinc-100 hover:!bg-zinc-100 dark:hover:!bg-zinc-800 focus:!bg-zinc-100 dark:focus:!bg-zinc-800 focus:!text-zinc-900 dark:focus:!text-zinc-100"
         >
-          <Pencil className="h-4 w-4 mr-2 !text-zinc-600 dark:!text-zinc-400 flex-shrink-0" />
+          <PencilIcon className="h-4 w-4 mr-2 !text-zinc-600 dark:!text-zinc-400 flex-shrink-0" />
           <span className="!text-zinc-900 dark:!text-zinc-100">Renomear</span>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -90,7 +89,7 @@ const SessionActionsMenu: React.FC<SessionActionsMenuProps> = ({
           }}
           className="cursor-pointer !text-red-600 dark:!text-red-400 hover:!bg-red-50 dark:hover:!bg-red-900/20 focus:!bg-red-50 dark:focus:!bg-red-900/20 focus:!text-red-600 dark:focus:!text-red-400"
         >
-          <Trash2 className="h-4 w-4 mr-2 !text-red-600 dark:!text-red-400 flex-shrink-0" />
+          <TrashIcon className="h-4 w-4 mr-2 !text-red-600 dark:!text-red-400 flex-shrink-0" />
           <span className="!text-red-600 dark:!text-red-400">Deletar</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -992,9 +991,9 @@ export function SidebarLinks(props: SidebarLinksProps) {
               </p>
               <div className="ml-2">
                 {isOpen ? (
-                  <HiChevronDown className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                  <ChevronDownIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
                 ) : (
-                  <HiChevronRight className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                  <ChevronRightIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
                 )}
               </div>
             </>
@@ -1119,7 +1118,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                                   title="Confirmar"
                                   type="button"
                                 >
-                                  <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                  <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
                                 </button>
                                 <button
                                   onClick={(e) => {
@@ -1130,7 +1129,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                                   title="Cancelar"
                                   type="button"
                                 >
-                                  <X className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                  <XMarkIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
                                 </button>
                               </div>
                             ) : (

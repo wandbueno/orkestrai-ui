@@ -9,16 +9,14 @@ import { Badge } from '@/components/ui/badge';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import { 
-  HiFolder, 
-  HiPlus, 
-  HiTrash, 
-  HiDocument
-} from 'react-icons/hi2';
-import {
-  Upload,
-  CheckCircle2,
-  AlertCircle
-} from 'lucide-react';
+  FolderIcon, 
+  PlusIcon, 
+  TrashIcon, 
+  DocumentIcon,
+  CloudArrowUpIcon,
+  CheckCircleIcon,
+  ExclamationCircleIcon
+} from '@heroicons/react/24/outline';
 import {
   Dialog,
   DialogContent,
@@ -275,7 +273,7 @@ export default function FileManager(props: Props) {
           <div className="flex items-center justify-between gap-2 md:gap-3">
             <div className="flex items-center gap-2 md:gap-3">
               <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/20 flex-shrink-0">
-                <HiFolder className="h-5 w-5 md:h-6 md:w-6 text-blue-600 dark:text-blue-400" />
+                <FolderIcon className="h-5 w-5 md:h-6 md:w-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className="text-xl md:text-2xl font-bold text-zinc-950 dark:text-white">
@@ -290,7 +288,7 @@ export default function FileManager(props: Props) {
               onClick={() => setCreateStoreDialogOpen(true)}
               className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white"
             >
-              <HiPlus className="h-4 w-4 mr-2" />
+              <PlusIcon className="h-4 w-4 mr-2" />
               Novo Store
             </Button>
           </div>
@@ -307,7 +305,7 @@ export default function FileManager(props: Props) {
         ) : stores.length === 0 ? (
           <Card className="border-zinc-200 dark:border-zinc-800">
             <CardContent className="flex flex-col items-center justify-center py-12">
-              <HiFolder className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
+              <FolderIcon className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
               <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-2">
                 Nenhum store encontrado
               </h3>
@@ -318,7 +316,7 @@ export default function FileManager(props: Props) {
                 onClick={() => setCreateStoreDialogOpen(true)}
                 className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white"
               >
-                <HiPlus className="h-4 w-4 mr-2" />
+                <PlusIcon className="h-4 w-4 mr-2" />
                 Criar Primeiro Store
               </Button>
             </CardContent>
@@ -358,7 +356,7 @@ export default function FileManager(props: Props) {
                       {deletingStore === store.id ? (
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
                       ) : (
-                        <HiTrash className="h-4 w-4" />
+                        <TrashIcon className="h-4 w-4" />
                       )}
                     </Button>
                   </div>
@@ -398,7 +396,7 @@ export default function FileManager(props: Props) {
                 className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white"
                 disabled={!selectedStore.is_active}
               >
-                <Upload className="h-4 w-4 mr-2" />
+                <CloudArrowUpIcon className="h-4 w-4 mr-2" />
                 Upload Arquivo
               </Button>
             </div>
@@ -413,7 +411,7 @@ export default function FileManager(props: Props) {
             ) : files.length === 0 ? (
               <Card className="border-zinc-200 dark:border-zinc-800">
                 <CardContent className="flex flex-col items-center justify-center py-8">
-                  <HiDocument className="h-10 w-10 text-zinc-400 dark:text-zinc-600 mb-3" />
+                  <DocumentIcon className="h-10 w-10 text-zinc-400 dark:text-zinc-600 mb-3" />
                   <h3 className="text-base font-semibold text-zinc-950 dark:text-white mb-1">
                     Nenhum arquivo encontrado
                   </h3>
@@ -425,7 +423,7 @@ export default function FileManager(props: Props) {
                     className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white"
                     disabled={!selectedStore.is_active}
                   >
-                    <Upload className="h-4 w-4 mr-2" />
+                    <CloudArrowUpIcon className="h-4 w-4 mr-2" />
                     Upload Arquivo
                   </Button>
                 </CardContent>
@@ -457,7 +455,7 @@ export default function FileManager(props: Props) {
                           {deletingFile === file.id ? (
                             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
                           ) : (
-                            <HiTrash className="h-4 w-4" />
+                            <TrashIcon className="h-4 w-4" />
                           )}
                         </Button>
                       </div>
@@ -466,12 +464,12 @@ export default function FileManager(props: Props) {
                       <div className="flex items-center gap-2 mb-2">
                         {file.status === 'completed' ? (
                           <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                          <CheckCircleIcon className="h-3 w-3 mr-1" />
                           Processado
                           </Badge>
                         ) : file.status === 'error' ? (
                           <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
-                          <AlertCircle className="h-3 w-3 mr-1" />
+                          <ExclamationCircleIcon className="h-3 w-3 mr-1" />
                           Erro
                           </Badge>
                         ) : (

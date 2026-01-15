@@ -18,19 +18,19 @@ import { Separator } from '@/components/ui/separator';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import {
-  HiArrowLeft,
-  HiCheck,
-  HiSparkles,
-  HiClock,
-  HiMagnifyingGlass,
-  HiDocumentMagnifyingGlass,
-  HiCpuChip,
-  HiRocketLaunch,
-  HiArrowPath,
-  HiArrowRight,
-  HiSquares2X2,
-  HiCodeBracket
-} from 'react-icons/hi2';
+  ArrowLeftIcon,
+  CheckIcon,
+  SparklesIcon,
+  ClockIcon,
+  MagnifyingGlassIcon,
+  DocumentMagnifyingGlassIcon,
+  CpuChipIcon,
+  RocketLaunchIcon,
+  ArrowPathIcon,
+  ArrowRightIcon,
+  Squares2X2Icon,
+  CodeBracketIcon
+} from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
 import CategorySelector from './CategorySelector';
@@ -102,9 +102,9 @@ interface UserAgent {
 }
 
 const AVAILABLE_TOOLS = [
-  { id: 'get_current_time', name: 'Hora Atual', icon: HiClock, description: 'Obter data e hora atual' },
-  { id: 'tavily_tavily-search', name: 'Busca Web', icon: HiMagnifyingGlass, description: 'Buscar informações na web' },
-  { id: 'tavily_tavily-extract', name: 'Extrair Dados', icon: HiDocumentMagnifyingGlass, description: 'Extrair dados de páginas web' },
+  { id: 'get_current_time', name: 'Hora Atual', icon: ClockIcon, description: 'Obter data e hora atual' },
+  { id: 'tavily_tavily-search', name: 'Busca Web', icon: MagnifyingGlassIcon, description: 'Buscar informações na web' },
+  { id: 'tavily_tavily-extract', name: 'Extrair Dados', icon: DocumentMagnifyingGlassIcon, description: 'Extrair dados de páginas web' },
 ];
 
 // Provider Logo Component using actual SVG files
@@ -137,7 +137,7 @@ const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: str
     );
   }
 
-  return <HiSparkles className={className} />;
+  return <SparklesIcon className={className} />;
 };
 
 function formatModelName(modelId: string): string {
@@ -156,27 +156,27 @@ function formatModelName(modelId: string): string {
 
 function getAgentTypeIcon(iconName: string) {
   const iconMap: { [key: string]: any } = {
-    'sparkles': HiSparkles,
-    'arrow-right': HiArrowRight,
-    'arrow-path': HiArrowPath,
-    'squares': HiSquares2X2,
-    'code': HiCodeBracket,
+    'sparkles': SparklesIcon,
+    'arrow-right': ArrowRightIcon,
+    'arrow-path': ArrowPathIcon,
+    'squares': Squares2X2Icon,
+    'code': CodeBracketIcon,
   };
-  return iconMap[iconName] || HiSparkles;
+  return iconMap[iconName] || SparklesIcon;
 }
 
 const steps = [
-  { id: 0, title: 'Tipo', description: 'Escolha o tipo', icon: HiSparkles },
-  { id: 1, title: 'Detalhes', description: 'Informações básicas', icon: HiCpuChip },
-  { id: 2, title: 'Configuração', description: 'Modelo e ferramentas', icon: HiCpuChip },
-  { id: 3, title: 'Revisão', description: 'Confirmação final', icon: HiRocketLaunch },
+  { id: 0, title: 'Tipo', description: 'Escolha o tipo', icon: SparklesIcon },
+  { id: 1, title: 'Detalhes', description: 'Informações básicas', icon: CpuChipIcon },
+  { id: 2, title: 'Configuração', description: 'Modelo e ferramentas', icon: CpuChipIcon },
+  { id: 3, title: 'Revisão', description: 'Confirmação final', icon: RocketLaunchIcon },
 ];
 
 // Steps for editing (skip type selection)
 const editSteps = [
-  { id: 1, title: 'Detalhes', description: 'Informações básicas', icon: HiCpuChip },
-  { id: 2, title: 'Configuração', description: 'Modelo e ferramentas', icon: HiCpuChip },
-  { id: 3, title: 'Revisão', description: 'Confirmação final', icon: HiRocketLaunch },
+  { id: 1, title: 'Detalhes', description: 'Informações básicas', icon: CpuChipIcon },
+  { id: 2, title: 'Configuração', description: 'Modelo e ferramentas', icon: CpuChipIcon },
+  { id: 3, title: 'Revisão', description: 'Confirmação final', icon: RocketLaunchIcon },
 ];
 
 // Modern Steps Component
@@ -213,7 +213,7 @@ function CustomSteps({ activeStep, isEdit = false }: { activeStep: number; isEdi
                 whileHover={{ scale: 1.15 }}
               >
                 {isActive && !isCurrent ? (
-                  <HiCheck className={cn(
+                  <CheckIcon className={cn(
                     "w-6 h-6",
                     "text-blue-600 dark:text-blue-500"
                   )} />
@@ -567,7 +567,7 @@ export default function EditAgent(props: Props) {
               onClick={() => router.back()}
               className="h-10 w-10 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
             >
-              <HiArrowLeft className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+              <ArrowLeftIcon className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
             </Button>
             <div>
               <h1 className="text-3xl md:text-4xl font-bold text-zinc-900 dark:text-white">
@@ -651,7 +651,7 @@ export default function EditAgent(props: Props) {
                                               animate={{ scale: 1 }}
                                               className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
                                             >
-                                              <HiCheck className="w-3.5 h-3.5" />
+                                              <CheckIcon className="w-3.5 h-3.5" />
                                             </motion.div>
                                           )}
                                         </div>
@@ -819,7 +819,7 @@ export default function EditAgent(props: Props) {
                                           animate={{ scale: 1 }}
                                           className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
                                         >
-                                          <HiCheck className="w-3.5 h-3.5" />
+                                          <CheckIcon className="w-3.5 h-3.5" />
                                         </motion.div>
                                       )}
                                     </div>
@@ -910,7 +910,7 @@ export default function EditAgent(props: Props) {
                               </p>
                               {!canUseFileSearch && (
                                 <p className="text-xs text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-2">
-                                  <HiSparkles className="w-3.5 h-3.5" />
+                                  <SparklesIcon className="w-3.5 h-3.5" />
                                   Requer um modelo Gemini
                                 </p>
                               )}
@@ -1035,7 +1035,7 @@ export default function EditAgent(props: Props) {
                                                   animate={{ scale: 1 }}
                                                   className="w-5 h-5 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm shrink-0 ml-2"
                                                 >
-                                                  <HiCheck className="w-3 h-3" />
+                                                  <CheckIcon className="w-3 h-3" />
                                                 </motion.div>
                                               )}
                                             </div>
@@ -1133,7 +1133,7 @@ export default function EditAgent(props: Props) {
                                                   animate={{ scale: 1 }}
                                                   className="w-5 h-5 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm shrink-0 ml-2"
                                                 >
-                                                  <HiCheck className="w-3 h-3" />
+                                                  <CheckIcon className="w-3 h-3" />
                                                 </motion.div>
                                               )}
                                             </div>
@@ -1263,7 +1263,7 @@ export default function EditAgent(props: Props) {
                         <div className="bg-zinc-50 dark:bg-zinc-900/50 rounded-2xl p-8 border-2 border-zinc-200 dark:border-zinc-800 space-y-6">
                           <div className="flex items-start gap-4">
                             <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shrink-0">
-                              <HiRocketLaunch className="w-7 h-7" />
+                              <RocketLaunchIcon className="w-7 h-7" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <h3 className="text-2xl font-bold text-zinc-900 dark:text-white">{name}</h3>
@@ -1535,7 +1535,7 @@ export default function EditAgent(props: Props) {
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <HiCheck className="w-4 h-4" />
+                          <CheckIcon className="w-4 h-4" />
                           <span>Salvar Alterações</span>
                         </div>
                       )}

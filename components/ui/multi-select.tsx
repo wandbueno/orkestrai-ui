@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { X } from "lucide-react"
+import { XMarkIcon } from "@heroicons/react/24/outline"
 import { Badge } from "@/components/ui/badge"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -78,7 +78,7 @@ export function MultiSelect({
                                                 handleUnselect(item)
                                             }}
                                         >
-                                            <X className="h-3 w-3 text-white hover:text-zinc-200" />
+                                            <XMarkIcon className="h-3 w-3 text-white hover:text-zinc-200" />
                                         </button>
                                     </Badge>
                                 )

@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { apiClient } from '@/lib/apiClient';
-import { HiFolder, HiDocument, HiCheckCircle, HiXMark, HiCloudArrowUp } from 'react-icons/hi2';
+import { FolderIcon, DocumentIcon, CheckCircleIcon, XMarkIcon, CloudArrowUpIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
 interface FileSearchStore {
@@ -234,7 +234,7 @@ export default function FileSearchSelector({
         disabled={loading}
         onClick={() => setDialogOpen(true)}
       >
-        <HiFolder className="h-4 w-4" />
+        <FolderIcon className="h-4 w-4" />
         {loading ? (
           'Carregando...'
         ) : totalSelected > 0 ? (
@@ -285,7 +285,7 @@ export default function FileSearchSelector({
               </div>
             ) : stores.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-6">
-                <HiFolder className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
+                <FolderIcon className="h-12 w-12 text-zinc-400 dark:text-zinc-600 mb-4" />
                 <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center mb-2">
                   Nenhum store disponível.
                 </p>
@@ -327,9 +327,9 @@ export default function FileSearchSelector({
                                 htmlFor={`store-${store.id}`}
                                 className="font-medium text-sm cursor-pointer flex items-center gap-2"
                               >
-                                <HiFolder className="h-4 w-4 text-blue-500" />
+                                <FolderIcon className="h-4 w-4 text-blue-500" />
                                 <span className="truncate">{store.display_name}</span>
-                                {isSelected && <HiCheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />}
+                                {isSelected && <CheckCircleIcon className="h-4 w-4 text-green-500 flex-shrink-0" />}
                               </Label>
                             </div>
                             <div className="flex items-center gap-3 mt-1">
@@ -347,7 +347,7 @@ export default function FileSearchSelector({
                                 onClick={() => handleUploadClick(store.id)}
                                 disabled={uploadingFile}
                               >
-                                <HiCloudArrowUp className="h-3 w-3" />
+                                <CloudArrowUpIcon className="h-3 w-3" />
                                 {store.file_count === 0 ? 'Adicionar arquivo' : 'Upload'}
                               </Button>
                             </div>
@@ -360,7 +360,7 @@ export default function FileSearchSelector({
                               onClick={() => handleUploadClick(store.id)}
                               disabled={uploadingFile}
                             >
-                              <HiCloudArrowUp className="h-3 w-3" />
+                              <CloudArrowUpIcon className="h-3 w-3" />
                               Adicionar arquivo
                             </Button>
                           )}
@@ -436,7 +436,7 @@ export default function FileSearchSelector({
             {selectedFile && (
               <div className="p-3 bg-zinc-100 dark:bg-zinc-800 rounded-lg overflow-hidden">
                 <div className="flex items-start gap-2 min-w-0">
-                  <HiDocument className="h-5 w-5 text-zinc-600 dark:text-zinc-400 flex-shrink-0 mt-0.5" />
+                  <DocumentIcon className="h-5 w-5 text-zinc-600 dark:text-zinc-400 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0 overflow-hidden">
                     <p
                       className="text-sm font-medium text-zinc-950 dark:text-white break-words"
@@ -480,7 +480,7 @@ export default function FileSearchSelector({
                 </>
               ) : (
                 <>
-                  <HiCloudArrowUp className="h-4 w-4 mr-2" />
+                  <CloudArrowUpIcon className="h-4 w-4 mr-2" />
                   Enviar
                 </>
               )}

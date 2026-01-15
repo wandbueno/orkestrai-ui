@@ -6,12 +6,12 @@ import { getToken } from '@/lib/auth';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  HiOutlineChatBubbleLeftRight,
-  HiOutlineTrash,
-  HiOutlineClock,
-  HiOutlineSparkles,
-  HiChevronRight,
-} from 'react-icons/hi2';
+  ChatBubbleLeftRightIcon,
+  TrashIcon,
+  ClockIcon,
+  SparklesIcon,
+  ChevronRightIcon,
+} from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -181,7 +181,7 @@ export default function SessionsList(props: Props) {
             variant="outline"
             className="flex items-center gap-2"
           >
-            <HiOutlineSparkles className="h-4 w-4" />
+            <SparklesIcon className="h-4 w-4" />
             Atualizar
           </Button>
         </div>
@@ -207,7 +207,7 @@ export default function SessionsList(props: Props) {
         {!loading && !error && sessions.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-              <HiOutlineChatBubbleLeftRight className="h-8 w-8 text-zinc-400 dark:text-zinc-500" />
+              <ChatBubbleLeftRightIcon className="h-8 w-8 text-zinc-400 dark:text-zinc-500" />
             </div>
             <h3 className="mb-2 text-lg font-semibold text-zinc-950 dark:text-white">
               Nenhuma sessão encontrada
@@ -219,7 +219,7 @@ export default function SessionsList(props: Props) {
               onClick={() => router.push('/dashboard/ai-chat')}
               className="flex items-center gap-2"
             >
-              <HiOutlineSparkles className="h-4 w-4" />
+              <SparklesIcon className="h-4 w-4" />
               Ir para orkestrAI
             </Button>
           </div>
@@ -238,7 +238,7 @@ export default function SessionsList(props: Props) {
                   <div className="flex-1 min-w-0">
                     {/* Title */}
                     <div className="mb-2 flex items-center gap-2">
-                      <HiOutlineChatBubbleLeftRight className="h-5 w-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                      <ChatBubbleLeftRightIcon className="h-5 w-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                       <h3 className="truncate font-semibold text-zinc-950 dark:text-white">
                         {session.title || 'Nova conversa'}
                       </h3>
@@ -254,7 +254,7 @@ export default function SessionsList(props: Props) {
                     {/* Metadata */}
                     <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
                       <div className="flex items-center gap-1">
-                        <HiOutlineClock className="h-3 w-3" />
+                        <ClockIcon className="h-3 w-3" />
                         <span>{formatDate(session.last_activity)}</span>
                       </div>
                       <span>
@@ -271,9 +271,9 @@ export default function SessionsList(props: Props) {
                       className="rounded-lg p-2 text-zinc-400 opacity-0 transition-all hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 dark:hover:bg-red-900/20"
                       title="Excluir sessão"
                     >
-                      <HiOutlineTrash className="h-4 w-4" />
+                      <TrashIcon className="h-4 w-4" />
                     </button>
-                    <HiChevronRight className="h-5 w-5 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white" />
+                    <ChevronRightIcon className="h-5 w-5 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white" />
                   </div>
                 </div>
               </div>

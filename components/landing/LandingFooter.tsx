@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { FaTwitter, FaGithub, FaDiscord } from 'react-icons/fa';
 
 export default function LandingFooter() {
     return (

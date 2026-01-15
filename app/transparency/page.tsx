@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import LandingNavbar from "@/components/landing/LandingNavbar"
 import LandingFooter from "@/components/landing/LandingFooter"
-import { Activity, Server, Map, FileText, Users, Globe } from "lucide-react"
+import { ChartBarIcon, ServerIcon, MapIcon, DocumentTextIcon, UsersIcon, GlobeAltIcon } from "@heroicons/react/24/outline"
 import ReactMarkdown from "react-markdown"
 
 interface ArchitectureInfo {
@@ -102,7 +102,7 @@ export default function TransparencyPage() {
                 {/* Hero Section */}
                 <div className="space-y-4">
                     <div className="flex items-center gap-3">
-                        <Globe className="h-10 w-10 text-blue-600 dark:text-blue-400" />
+                        <GlobeAltIcon className="h-10 w-10 text-blue-600 dark:text-blue-400" />
                         <div>
                             <h1 className="text-4xl font-bold">Portal da Transparência</h1>
                             <p className="text-muted-foreground">
@@ -115,15 +115,15 @@ export default function TransparencyPage() {
                 <Tabs defaultValue="architecture" className="w-full">
                     <TabsList className="grid w-full grid-cols-3 mb-8">
                         <TabsTrigger value="architecture" className="flex items-center gap-2">
-                            <Server className="h-4 w-4" />
+                            <ServerIcon className="h-4 w-4" />
                             Arquitetura Aberta
                         </TabsTrigger>
                         <TabsTrigger value="impact" className="flex items-center gap-2">
-                            <Activity className="h-4 w-4" />
+                            <ChartBarIcon className="h-4 w-4" />
                             Impacto Social
                         </TabsTrigger>
                         <TabsTrigger value="roadmap" className="flex items-center gap-2">
-                            <Map className="h-4 w-4" />
+                            <MapIcon className="h-4 w-4" />
                             Roadmap
                         </TabsTrigger>
                     </TabsList>
@@ -204,7 +204,7 @@ export default function TransparencyPage() {
                             <Card>
                                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                     <CardTitle className="text-sm font-medium">Usuários Ativos</CardTitle>
-                                    <Users className="h-4 w-4 text-muted-foreground" />
+                                    <UsersIcon className="h-4 w-4 text-muted-foreground" />
                                 </CardHeader>
                                 <CardContent>
                                     <div className="text-2xl font-bold">
@@ -218,7 +218,7 @@ export default function TransparencyPage() {
                             <Card>
                                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                     <CardTitle className="text-sm font-medium">Horas Economizadas</CardTitle>
-                                    <Activity className="h-4 w-4 text-muted-foreground" />
+                                    <ChartBarIcon className="h-4 w-4 text-muted-foreground" />
                                 </CardHeader>
                                 <CardContent>
                                     <div className="text-2xl font-bold">

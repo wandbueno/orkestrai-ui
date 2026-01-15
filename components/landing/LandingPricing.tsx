@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { HiCheck, HiSparkles } from 'react-icons/hi2';
+import { CheckIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 
 const plans = [
@@ -108,7 +108,7 @@ export default function LandingPricing() {
                                     {plan.features.map((feature, i) => (
                                         <li key={i} className="flex items-start gap-3 text-sm">
                                             <div className="mt-0.5 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-white/10 flex items-center justify-center flex-shrink-0">
-                                                <HiCheck className="w-3 h-3 text-zinc-700 dark:text-zinc-300" />
+                                                <CheckIcon className="w-3 h-3 text-zinc-700 dark:text-zinc-300" />
                                             </div>
                                             <span className="text-zinc-700 dark:text-zinc-300">{feature}</span>
                                         </li>
