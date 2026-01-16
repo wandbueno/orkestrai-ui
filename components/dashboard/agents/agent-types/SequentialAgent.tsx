@@ -934,20 +934,35 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                           : step
                     ));
 
-                    const stepMessage: Message = {
-                      id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                      role: 'assistant',
-                      content: '',
-                      timestamp: new Date(),
-                      stepIndex: stepIndex,
-                      agentName: parsed.agent_name,
-                      stepStatus: 'running',
-                      realTimeActions: [],
-                    };
+                    // Only create message if it doesn't already exist for this step
+                    setMessages(prev => {
+                      const existingStepMessage = prev.find(msg => 
+                        msg.role === 'assistant' && msg.stepIndex === stepIndex
+                      );
+                      
+                      if (existingStepMessage) {
+                        // Message already exists, use it
+                        currentStepMessageIdRef.current = existingStepMessage.id;
+                        fullResponseFromAPI = existingStepMessage.content || '';
+                        return prev;
+                      }
+                      
+                      // Create new message only if none exists
+                      const stepMessage: Message = {
+                        id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                        role: 'assistant',
+                        content: '',
+                        timestamp: new Date(),
+                        stepIndex: stepIndex,
+                        agentName: parsed.agent_name,
+                        stepStatus: 'running',
+                        realTimeActions: [],
+                      };
 
-                    currentStepMessageIdRef.current = stepMessage.id;
-                    fullResponseFromAPI = '';
-                    setMessages(prev => [...prev, stepMessage]);
+                      currentStepMessageIdRef.current = stepMessage.id;
+                      fullResponseFromAPI = '';
+                      return [...prev, stepMessage];
+                    });
                   } else if (parsed.status === 'end') {
                     const stepIndex = parsed.step_index;
 
@@ -1048,47 +1063,16 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 5. Handle text content
+            // 5. Handle text content - only if we have content and it's not JSON
             if (content.trim() && !content.startsWith('{')) {
-              // If no step message exists yet, create one (fallback)
-              if (!currentStepMessageIdRef.current && workflowSteps.length > 0) {
-                const defaultStepIndex = currentStepIndexRef.current >= 0 ? currentStepIndexRef.current : 0;
-                const stepMessage: Message = {
-                  id: `step-default-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                  role: 'assistant',
-                  content: '',
-                  timestamp: new Date(),
-                  stepIndex: defaultStepIndex,
-                  agentName: workflowSteps[defaultStepIndex]?.agentName || 'Agente',
-                  stepStatus: 'running',
-                  realTimeActions: [],
-                };
-
-                currentStepMessageIdRef.current = stepMessage.id;
-                currentStepIndexRef.current = defaultStepIndex;
-                fullResponseFromAPI = '';
-
-                setStepStartTimes(prev => {
-                  const newMap = new Map(prev);
-                  newMap.set(defaultStepIndex, Date.now());
-                  return newMap;
-                });
-
-                setWorkflowSteps(prev => prev.map(step =>
-                  step.stepIndex === defaultStepIndex
-                    ? { ...step, status: 'running' as const }
-                    : step
-                ));
-
-                setMessages(prev => [...prev, stepMessage]);
-              }
-
-              // Append content to current step message
+              // Append content to current step message if exists
               if (currentStepMessageIdRef.current) {
                 fullResponseFromAPI += content;
                 displayedContent = fullResponseFromAPI;
                 scheduleUpdate(displayedContent);
               }
+              // Note: Removed fallback step creation here to avoid duplicates
+              // Step messages are now only created via workflow_step events from backend
             }
           };
 
@@ -1347,20 +1331,35 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                           : step
                     ));
 
-                    const stepMessage: Message = {
-                      id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                      role: 'assistant',
-                      content: '',
-                      timestamp: new Date(),
-                      stepIndex: stepIndex,
-                      agentName: parsed.agent_name,
-                      stepStatus: 'running',
-                      realTimeActions: [],
-                    };
+                    // Only create message if it doesn't already exist for this step
+                    setMessages(prev => {
+                      const existingStepMessage = prev.find(msg => 
+                        msg.role === 'assistant' && msg.stepIndex === stepIndex
+                      );
+                      
+                      if (existingStepMessage) {
+                        // Message already exists, use it
+                        currentStepMessageIdRef.current = existingStepMessage.id;
+                        fullResponseFromAPI = existingStepMessage.content || '';
+                        return prev;
+                      }
+                      
+                      // Create new message only if none exists
+                      const stepMessage: Message = {
+                        id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                        role: 'assistant',
+                        content: '',
+                        timestamp: new Date(),
+                        stepIndex: stepIndex,
+                        agentName: parsed.agent_name,
+                        stepStatus: 'running',
+                        realTimeActions: [],
+                      };
 
-                    currentStepMessageIdRef.current = stepMessage.id;
-                    fullResponseFromAPI = '';
-                    setMessages(prev => [...prev, stepMessage]);
+                      currentStepMessageIdRef.current = stepMessage.id;
+                      fullResponseFromAPI = '';
+                      return [...prev, stepMessage];
+                    });
                   } else if (parsed.status === 'end') {
                     const stepIndex = parsed.step_index;
 
@@ -1461,47 +1460,16 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 5. Handle text content
+            // 5. Handle text content - only if we have content and it's not JSON
             if (content.trim() && !content.startsWith('{')) {
-              // If no step message exists yet, create one (fallback)
-              if (!currentStepMessageIdRef.current && workflowSteps.length > 0) {
-                const defaultStepIndex = currentStepIndexRef.current >= 0 ? currentStepIndexRef.current : 0;
-                const stepMessage: Message = {
-                  id: `step-default-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                  role: 'assistant',
-                  content: '',
-                  timestamp: new Date(),
-                  stepIndex: defaultStepIndex,
-                  agentName: workflowSteps[defaultStepIndex]?.agentName || 'Agente',
-                  stepStatus: 'running',
-                  realTimeActions: [],
-                };
-
-                currentStepMessageIdRef.current = stepMessage.id;
-                currentStepIndexRef.current = defaultStepIndex;
-                fullResponseFromAPI = '';
-
-                setStepStartTimes(prev => {
-                  const newMap = new Map(prev);
-                  newMap.set(defaultStepIndex, Date.now());
-                  return newMap;
-                });
-
-                setWorkflowSteps(prev => prev.map(step =>
-                  step.stepIndex === defaultStepIndex
-                    ? { ...step, status: 'running' as const }
-                    : step
-                ));
-
-                setMessages(prev => [...prev, stepMessage]);
-              }
-
-              // Append content to current step message
+              // Append content to current step message if exists
               if (currentStepMessageIdRef.current) {
                 fullResponseFromAPI += content;
                 displayedContent = fullResponseFromAPI;
                 scheduleUpdate(displayedContent);
               }
+              // Note: Removed fallback step creation here to avoid duplicates
+              // Step messages are now only created via workflow_step events from backend
             }
           };
 
