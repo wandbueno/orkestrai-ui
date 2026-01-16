@@ -1,6 +1,6 @@
 # OrkestrAI UI
 
-Interface web moderna para a plataforma OrkestrAI, construída com Next.js 14, React, TypeScript e Tailwind CSS.
+Interface web moderna para a plataforma OrkestrAI, construída com Next.js 16, React, TypeScript e Tailwind CSS.
 
 ## 🎯 O que é?
 
@@ -36,8 +36,6 @@ cp env.template .env.local
 
 # 4. Editar .env.local com suas configurações
 # NEXT_PUBLIC_API_URL=http://localhost:8001
-# NEXT_PUBLIC_SUPABASE_URL=sua_url_supabase
-# NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anonima
 
 # 5. Iniciar servidor de desenvolvimento
 npm run dev
@@ -53,10 +51,6 @@ npm run dev
 ```env
 # URL da API Backend (obrigatório)
 NEXT_PUBLIC_API_URL=http://localhost:8001
-
-# Supabase (para autenticação)
-NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anonima_supabase
 
 # Opcional: Configurações adicionais
 NEXT_PUBLIC_APP_URL=http://localhost:3000
@@ -114,7 +108,7 @@ npm run analyze          # Analisa bundle size
 
 ## 🎨 Tecnologias Utilizadas
 
-- **Next.js 14** - Framework React com App Router
+- **Next.js 16** - Framework React com App Router
 - **React 18** - Biblioteca UI
 - **TypeScript** - Tipagem estática
 - **Tailwind CSS** - Estilização utility-first
@@ -208,19 +202,6 @@ NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anonima
 ```
 
-### Deploy no Vercel (Recomendado)
-
-```bash
-# Instalar Vercel CLI
-npm i -g vercel
-
-# Deploy
-vercel
-
-# Deploy em produção
-vercel --prod
-```
-
 ### Deploy Manual
 
 ```bash
@@ -308,8 +289,6 @@ cp env.template .env.local
 
 # Editar .env.local
 # NEXT_PUBLIC_API_URL=http://localhost:8001
-# NEXT_PUBLIC_SUPABASE_URL=sua_url_supabase
-# NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anonima
 
 # Iniciar servidor de desenvolvimento
 npm run dev
@@ -332,12 +311,3 @@ npm run dev
 3. Salve o agente
 4. Clique no agente para começar a conversar
 
-## 🆘 Suporte
-
-- **Issues:** [GitHub Issues](https://github.com/seu-usuario/orkestrai-ui/issues)
-
----
-
-**OrkestrAI UI** - Interface moderna para orquestração de agentes de IA
-
-Desenvolvido com ❤️ usando Next.js, React, TypeScript e Tailwind CSS
