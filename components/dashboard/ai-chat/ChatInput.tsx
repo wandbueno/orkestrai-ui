@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
 interface ChatInputProps {
@@ -18,7 +18,6 @@ export function ChatInput({
     // Input States
     const [inputMessage, setInputMessage] = useState<string>('');
     const [isMultiline, setIsMultiline] = useState(false);
-    const inputRef = useRef<HTMLTextAreaElement>(null);
     const inputContainerRef = useRef<HTMLDivElement>(null);
 
     // File upload state
@@ -112,7 +111,7 @@ export function ChatInput({
                 duplicates.push(file.name);
             } else {
                 filesToAdd.push(file);
-                currentKeys.add(key); // Prevent adding the same file multiple times in the same selection
+                currentKeys.add(key);
             }
         }
 
@@ -159,30 +158,46 @@ export function ChatInput({
 
     // --- Textarea Logic ---
 
-    const adjustHeight = useCallback(() => {
-        const textarea = inputRef.current;
+    // Use a single textarea ref to avoid layout switching issues
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Adjust textarea height based on content
+    const adjustTextareaHeight = useCallback(() => {
+        const textarea = textareaRef.current;
         if (!textarea) return;
 
-        // Reset height to auto to get correct scrollHeight
+        // Reset height to measure content
         textarea.style.height = 'auto';
-
-        // Calculate new height, capped at 200px
         const scrollHeight = textarea.scrollHeight;
         const newHeight = Math.min(scrollHeight, 200);
-
         textarea.style.height = `${newHeight}px`;
 
-        // Detect if multiline (more than one line of text)
-        // Line height is 24px (leading-6), so if scrollHeight > 32px it's likely multiline
-        setIsMultiline(scrollHeight > 32 || inputMessage.includes('\n'));
-    }, [inputMessage]);
+        // Determine if should be multiline:
+        // - Has line breaks in text
+        // - OR scrollHeight exceeds single line threshold (48px)
+        const shouldBeMultiline = inputMessage.includes('\n') || scrollHeight > 48;
+        
+        // Use hysteresis: once multiline, stay multiline until text is very short
+        // This prevents flickering between layouts
+        if (!isMultiline && shouldBeMultiline) {
+            setIsMultiline(true);
+        } else if (isMultiline && inputMessage.length === 0) {
+            // Only go back to single line when text is cleared
+            setIsMultiline(false);
+        }
+    }, [inputMessage, isMultiline]);
 
+    // Adjust height when input changes
     useEffect(() => {
-        adjustHeight();
-    }, [inputMessage, selectedFiles, adjustHeight]);
+        // Use requestAnimationFrame to ensure DOM is ready
+        requestAnimationFrame(() => {
+            adjustTextareaHeight();
+        });
+    }, [inputMessage, adjustTextareaHeight]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        setInputMessage(e.target.value);
+        const newValue = e.target.value;
+        setInputMessage(newValue);
     };
 
     const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -197,13 +212,13 @@ export function ChatInput({
 
         onSendMessage(inputMessage, selectedFiles);
 
-        // Reset state
         setInputMessage('');
         setSelectedFiles([]);
         setIsMultiline(false);
 
-        if (inputRef.current) {
-            inputRef.current.style.height = 'auto';
+        // Reset textarea height
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
         }
     };
 
@@ -229,7 +244,6 @@ export function ChatInput({
             transcriptRef.current = '';
             isCanceledRef.current = false;
 
-            // Start duration timer
             recordingDurationIntervalRef.current = setInterval(() => {
                 if (recordingStartTimeRef.current) {
                     const duration = Math.floor((Date.now() - recordingStartTimeRef.current) / 1000);
@@ -237,7 +251,6 @@ export function ChatInput({
                 }
             }, 1000);
 
-            // Auto-stop after 2 minutes
             recordingTimerRef.current = setTimeout(() => {
                 if (recognitionRef.current) {
                     recognitionRef.current.stop();
@@ -261,7 +274,6 @@ export function ChatInput({
                 transcriptRef.current += finalTranscript + ' ';
             }
 
-            // Update input with current transcript
             setInputMessage(transcriptRef.current + interimTranscript);
         };
 
@@ -300,19 +312,31 @@ export function ChatInput({
 
     const handleConfirmRecording = () => {
         stopRecording();
-        // Message is already in inputMessage via onresult
     };
 
     // --- Render ---
 
-    const isExpanded = selectedFiles.length > 0;
+    const hasContent = inputMessage.trim() || selectedFiles.length > 0;
+
+    // Common textarea props
+    const textareaProps = {
+        value: inputMessage,
+        onChange: handleInputChange,
+        onKeyDown: handleKeyPress,
+        placeholder: selectedFiles.length > 0 ? "Adicione uma mensagem..." : placeholder,
+        disabled: isLoading || disabled,
+        rows: 1,
+        className: "w-full resize-none border-0 bg-transparent text-base leading-6 text-zinc-900 dark:text-white focus-visible:outline-none focus-visible:ring-0 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 max-h-[200px] overflow-y-auto chat-input-scrollbar",
+        style: { lineHeight: '1.5rem' } as React.CSSProperties,
+    };
 
     return (
         <>
             <div
                 ref={inputContainerRef}
-                className={`relative flex flex-col gap-2 border border-zinc-200 bg-white px-4 pt-3 pb-4 md:pb-3 shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 ${isExpanded || isMultiline ? 'rounded-2xl' : 'rounded-[28px]'
-                    }`}
+                className={`relative flex flex-col border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 overflow-hidden ${
+                    isMultiline || selectedFiles.length > 0 ? 'rounded-2xl' : 'rounded-3xl'
+                }`}
             >
                 <input
                     ref={fileInputRef}
@@ -323,9 +347,9 @@ export function ChatInput({
                     className="hidden"
                 />
 
-                {/* Selected Files Preview */}
+                {/* Selected Files Preview - Above input */}
                 {selectedFiles.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-1">
+                    <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1">
                         {selectedFiles.map((file, index) => {
                             const kind = getFileKind(file);
                             const key = fileKey(file);
@@ -367,123 +391,101 @@ export function ChatInput({
                     </div>
                 )}
 
-                {/* Input Row */}
-                <div className={`flex ${isMultiline ? 'flex-col' : 'items-end gap-2'}`}>
-                    <div className="flex-1 flex items-end gap-2">
-                        {/* Attach button - Only show on side if NOT multiline */}
-                        {!isMultiline && !isRecording && (
-                            <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={selectedFiles.length >= 5 || isLoading || disabled}
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed mb-0.5"
-                                title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
-                            >
-                                <PaperClipIcon className="h-5 w-5" />
-                            </button>
-                        )}
+                {/* Unified Layout - Single textarea, dynamic button positioning */}
+                <div className={`flex ${isMultiline ? 'flex-col' : 'items-end gap-1'} px-2 py-2`}>
+                    {/* Single line: Attach button on left */}
+                    {!isMultiline && !isRecording && (
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={selectedFiles.length >= 5 || isLoading || disabled}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
+                        >
+                            <PaperClipIcon className="h-5 w-5" />
+                        </button>
+                    )}
 
-                        {/* Textarea Field */}
-                        <div className="flex-1 flex flex-col min-h-[40px] justify-center">
-                            <textarea
-                                ref={inputRef}
-                                value={inputMessage}
-                                onChange={handleInputChange}
-                                onKeyDown={handleKeyPress}
-                                placeholder={selectedFiles.length > 0 ? "Adicione uma mensagem..." : placeholder}
-                                disabled={isLoading || disabled}
-                                rows={1}
-                                className="w-full resize-none border-0 bg-transparent px-0 text-base leading-6 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-zinc-500 max-h-[120px] md:max-h-[200px] overflow-y-auto placeholder:leading-6 py-2 chat-input-scrollbar"
-                                style={{
-                                    minHeight: '40px',
-                                    lineHeight: '1.5rem'
-                                }}
-                            />
-                        </div>
-
-                        {/* Right side controls - Only show on side if NOT multiline */}
-                        {!isMultiline && !isRecording && (
-                            <div className="flex items-center gap-2 mb-0.5">
-                                {/* Voice Button */}
-                                <button
-                                    type="button"
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors"
-                                    onClick={handleVoiceRecord}
-                                    disabled={isLoading || disabled}
-                                    title="Gravar voz"
-                                >
-                                    <MicrophoneIcon className="h-5 w-5" />
-                                </button>
-
-                                {/* Send Button */}
-                                <button
-                                    type="button"
-                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${(inputMessage.trim() || selectedFiles.length > 0)
-                                        ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90'
-                                        : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'
-                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
-                                    onClick={handleSendMessage}
-                                    disabled={isLoading || disabled || (!inputMessage.trim() && selectedFiles.length === 0)}
-                                    title="Enviar mensagem"
-                                >
-                                    {isLoading ? (
-                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
-                                    ) : (
-                                        <ArrowUpIcon className="h-5 w-5" />
-                                    )}
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Recording controls on side (always on side for now as they are compact) */}
-                        {!isMultiline && isRecording && (
-                            <div className="flex items-center gap-2 mb-0.5">
-                                <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                                    <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
-                                    {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
-                                </div>
-                                <button
-                                    type="button"
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
-                                    onClick={handleCancelRecording}
-                                    disabled={isLoading}
-                                    title="Cancelar gravação"
-                                >
-                                    <XMarkIcon className="h-5 w-5" />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                    onClick={handleConfirmRecording}
-                                    disabled={isLoading || (!transcriptRef.current.trim() && !inputMessage.trim())}
-                                    title="Confirmar e enviar"
-                                >
-                                    {isLoading ? (
-                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                                    ) : (
-                                        <CheckIcon className="h-5 w-5" />
-                                    )}
-                                </button>
-                            </div>
-                        )}
+                    {/* Textarea */}
+                    <div className={`flex-1 ${isMultiline ? 'px-2 pt-1' : ''}`}>
+                        <textarea
+                            ref={textareaRef}
+                            {...textareaProps}
+                            className={`${textareaProps.className} ${isMultiline ? 'px-0' : 'px-2'} py-2`}
+                            style={{ ...textareaProps.style, minHeight: isMultiline ? '24px' : '40px' }}
+                        />
                     </div>
-                </div>
 
-                {/* Bottom Row - Only show if multiline */}
-                {isMultiline && (
-                    <div className="flex flex-col mt-2">
-                        {/* Gradient Separator Line */}
-                        <div className="h-px w-full bg-gradient-to-r from-transparent via-zinc-200/60 to-transparent dark:via-zinc-700/40 mb-2" />
+                    {/* Single line: Buttons on right */}
+                    {!isMultiline && (
+                        <div className="flex items-center gap-1">
+                            {isRecording ? (
+                                <>
+                                    <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                        <span className="mr-1.5 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+                                        {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                                        onClick={handleCancelRecording}
+                                        title="Cancelar gravação"
+                                    >
+                                        <XMarkIcon className="h-5 w-5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors"
+                                        onClick={handleConfirmRecording}
+                                        title="Confirmar"
+                                    >
+                                        <CheckIcon className="h-5 w-5" />
+                                    </button>
+                                </>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors disabled:opacity-50"
+                                        onClick={handleVoiceRecord}
+                                        disabled={isLoading || disabled}
+                                        title="Gravar voz"
+                                    >
+                                        <MicrophoneIcon className="h-5 w-5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                                            hasContent
+                                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
+                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
+                                        }`}
+                                        onClick={handleSendMessage}
+                                        disabled={isLoading || disabled || !hasContent}
+                                        title="Enviar mensagem"
+                                    >
+                                        {isLoading ? (
+                                            <StopIcon className="h-5 w-5" />
+                                        ) : (
+                                            <ArrowUpIcon className="h-5 w-5" />
+                                        )}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    )}
 
-                        <div className="flex items-center justify-between">
+                    {/* Multiline: Buttons on bottom row */}
+                    {isMultiline && (
+                        <div className="flex items-center justify-between px-0 pt-1">
+                            {/* Left side - Attach button */}
                             <div className="flex items-center gap-1">
-                                {/* Attach button */}
                                 {!isRecording && (
                                     <button
                                         type="button"
                                         onClick={() => fileInputRef.current?.click()}
                                         disabled={selectedFiles.length >= 5 || isLoading || disabled}
-                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                         title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
                                     >
                                         <PaperClipIcon className="h-5 w-5" />
@@ -491,62 +493,55 @@ export function ChatInput({
                                 )}
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            {/* Right side - Mic + Send */}
+                            <div className="flex items-center gap-1">
                                 {isRecording ? (
                                     <>
                                         <div className="flex items-center px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                                            <span className="mr-1 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+                                            <span className="mr-1.5 h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
                                             {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
                                         </div>
                                         <button
                                             type="button"
-                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                                             onClick={handleCancelRecording}
-                                            disabled={isLoading}
                                             title="Cancelar gravação"
                                         >
                                             <XMarkIcon className="h-5 w-5" />
                                         </button>
                                         <button
                                             type="button"
-                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors"
                                             onClick={handleConfirmRecording}
-                                            disabled={isLoading || (!transcriptRef.current.trim() && !inputMessage.trim())}
-                                            title="Confirmar e enviar"
+                                            title="Confirmar"
                                         >
-                                            {isLoading ? (
-                                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                                            ) : (
-                                                <CheckIcon className="h-5 w-5" />
-                                            )}
+                                            <CheckIcon className="h-5 w-5" />
                                         </button>
                                     </>
                                 ) : (
                                     <>
-                                        {/* Voice Button */}
                                         <button
                                             type="button"
-                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors"
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors disabled:opacity-50"
                                             onClick={handleVoiceRecord}
                                             disabled={isLoading || disabled}
                                             title="Gravar voz"
                                         >
                                             <MicrophoneIcon className="h-5 w-5" />
                                         </button>
-
-                                        {/* Send Button */}
                                         <button
                                             type="button"
-                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${(inputMessage.trim() || selectedFiles.length > 0)
-                                                ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90'
-                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600'
-                                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                                                hasContent
+                                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
+                                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
+                                            }`}
                                             onClick={handleSendMessage}
-                                            disabled={isLoading || disabled || (!inputMessage.trim() && selectedFiles.length === 0)}
+                                            disabled={isLoading || disabled || !hasContent}
                                             title="Enviar mensagem"
                                         >
                                             {isLoading ? (
-                                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
+                                                <StopIcon className="h-5 w-5" />
                                             ) : (
                                                 <ArrowUpIcon className="h-5 w-5" />
                                             )}
@@ -555,11 +550,11 @@ export function ChatInput({
                                 )}
                             </div>
                         </div>
-                    </div>
-                )}
-
+                    )}
+                </div>
             </div>
-            <p className="mt-1.5 pb-3 text-center text-xs text-zinc-400 dark:text-zinc-500">
+            
+            <p className="mt-2 pb-3 text-center text-xs text-zinc-400 dark:text-zinc-500">
                 A IA pode cometer erros. Considere verificar informações importantes.
             </p>
         </>
