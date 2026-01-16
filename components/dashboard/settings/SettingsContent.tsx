@@ -486,7 +486,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
               className="fixed inset-0 bg-black/50 z-40 lg:hidden"
               onClick={() => setSidebarOpen(false)}
             />
-            <div className="fixed left-0 top-0 h-full w-64 bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 z-50 lg:hidden p-6 overflow-y-auto">
+            <div className="fixed left-0 top-0 h-full w-64 bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 z-50 lg:hidden p-6 overflow-y-auto custom-scrollbar">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold text-zinc-950 dark:text-white">
                   Configurações
@@ -545,7 +545,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
         )}
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto custom-scrollbar">
           <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
             {activeTab === 'account' && (
               <div className="space-y-6">
