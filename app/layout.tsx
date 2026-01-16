@@ -4,6 +4,7 @@ import { ThemeProvider } from './theme-provider';
 
 import { ModelProvider } from '@/contexts/ModelContext';
 import { CookieBanner } from '@/components/lgpd/CookieBanner';
+import TokenSync from '@/components/auth/TokenSync';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,7 @@ export default function RootLayout({
       <body id={'root'} className="loading">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <ModelProvider>
+            <TokenSync />
             <main id="skip">{children}</main>
             <CookieBanner />
           </ModelProvider>
