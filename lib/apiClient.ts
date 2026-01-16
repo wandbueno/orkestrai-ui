@@ -73,7 +73,8 @@ class ApiClient {
     this.axiosInstance.interceptors.request.use(
       (config) => {
         const token = this.getToken();
-        if (token) {
+        if (token && !config.headers.Authorization) {
+          // Only add Authorization if not already set (to preserve custom tokens)
           config.headers.Authorization = `Bearer ${token}`;
         }
 
@@ -177,16 +178,22 @@ class ApiClient {
   /**
    * Make a GET request
    */
-  async get<T>(endpoint: string, requireAuth: boolean = true, token?: string): Promise<T> {
-    const config: AxiosRequestConfig = {};
+  async get<T>(endpoint: string, requireAuth: boolean = true, token?: string, customHeaders?: Record<string, string>): Promise<T> {
+    const config: AxiosRequestConfig = {
+      headers: {}
+    };
+
+    // Add custom headers first (if provided)
+    if (customHeaders) {
+      Object.assign(config.headers!, customHeaders);
+    }
 
     if (!requireAuth) {
-      config.headers = { ...config.headers };
-      delete config.headers['Authorization'];
+      delete config.headers!['Authorization'];
     }
 
     if (token) {
-      config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
+      config.headers!['Authorization'] = `Bearer ${token}`;
     }
 
     const response = await this.axiosInstance.get<T>(endpoint, config);
@@ -196,16 +203,22 @@ class ApiClient {
   /**
    * Make a POST request
    */
-  async post<T>(endpoint: string, data?: any, requireAuth: boolean = true, token?: string): Promise<T> {
-    const config: AxiosRequestConfig = {};
+  async post<T>(endpoint: string, data?: any, requireAuth: boolean = true, token?: string, customHeaders?: Record<string, string>): Promise<T> {
+    const config: AxiosRequestConfig = {
+      headers: {}
+    };
+
+    // Add custom headers first (if provided)
+    if (customHeaders) {
+      Object.assign(config.headers!, customHeaders);
+    }
 
     if (!requireAuth) {
-      config.headers = { ...config.headers };
-      delete config.headers['Authorization'];
+      delete config.headers!['Authorization'];
     }
 
     if (token) {
-      config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
+      config.headers!['Authorization'] = `Bearer ${token}`;
     }
 
     const response = await this.axiosInstance.post<T>(endpoint, data, config);

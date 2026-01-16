@@ -5,7 +5,8 @@ import {
   PencilSquareIcon,
   BookOpenIcon,
   FolderIcon,
-  SparklesIcon
+  SparklesIcon,
+  Squares2X2Icon
 } from '@heroicons/react/24/outline';
 
 export const routes: IRoute[] = [
@@ -38,6 +39,14 @@ export const routes: IRoute[] = [
     path: '/files',
     icon: (
       <FolderIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Módulos',
+    path: '/modules',
+    icon: (
+      <Squares2X2Icon className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },

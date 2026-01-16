@@ -5,6 +5,7 @@ import MessageBoxChat from '@/components/MessageBoxChat';
 import { ChatInput } from './ChatInput';
 import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
+import { Logo } from '@/components/ui/Logo';
 import Image from 'next/image';
 import { apiClient, ChatRequest, ConversationHistory } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
@@ -204,6 +205,13 @@ export default function Chat(props: Props) {
 
   // Check if there's an active session (URL has session param)
   const hasActiveSession = !!searchParams?.get('session');
+  
+  // Get health module context from query params
+  const triageSessionId = searchParams?.get('triage_session_id');
+  const intakeSessionId = searchParams?.get('intake_session_id');
+  const healthPatientId = searchParams?.get('patient_id');
+  const initialMessage = searchParams?.get('initial_message');
+  const agentIdFromParams = searchParams?.get('agent_id');
 
   // Detect if we're on xl screen (1280px+) for sidebar-aware positioning
   // Initialize with false for SSR, update after mount
@@ -253,6 +261,7 @@ export default function Chat(props: Props) {
   // File viewer state
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
 
   // Agents state
   interface Agent {
@@ -342,6 +351,31 @@ export default function Chat(props: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  // Auto-send initial message if provided in query params (for health triage)
+  useEffect(() => {
+    if (!mounted || !getToken() || loading || loadingHistory) {
+      return;
+    }
+
+    const initialMsg = initialMessage;
+    const agentId = agentIdFromParams;
+
+    // Only send if:
+    // 1. We have an initial message
+    // 2. We have no messages yet (fresh chat)
+    // 3. We're not currently loading
+    // 4. We have an agent ID (either from params or will use default)
+    if (initialMsg && messages.length === 0 && !loading && agentId) {
+      // Small delay to ensure component is fully mounted
+      const timer = setTimeout(() => {
+        handleSendMessageWithText(initialMsg);
+      }, 500);
+
+      return () => clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, initialMessage, agentIdFromParams, messages.length, loading, loadingHistory]);
 
   // Check if user has token limit available
   const checkTokenLimit = async (): Promise<boolean> => {
@@ -556,6 +590,13 @@ export default function Chat(props: Props) {
     };
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
+    // Scroll to show the new assistant message at the top
+    setTimeout(() => {
+      if (lastAssistantMessageRef.current) {
+        lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 150);
+
     try {
       // CRITICAL: Read localStorage FIRST as the primary source of truth
       // This is the most reliable way to get the user's selected model
@@ -592,10 +633,13 @@ export default function Chat(props: Props) {
         selectedModel = 'openai/gpt-4o';
       }
 
+      // Use agent_id from query params if provided (for health module)
+      const agentIdToUse = agentIdFromParams || undefined;
+      
       const requestBody: ChatRequest = {
         message: currentInput,
-        // agent_id is optional - backend will use default agent if not provided
-        agent_id: undefined,
+        // Use agent_id from query params if provided, otherwise undefined (backend will use default)
+        agent_id: agentIdToUse,
         session_id: sessionId || undefined,
         // CRITICAL: Always send model - guaranteed to be a valid string, never undefined
         // This ensures the selected model from dropdown is sent to the API
@@ -837,7 +881,7 @@ export default function Chat(props: Props) {
         {/* Messages Area - uses flex-1 to fill available space above the input */}
         {/* The input bar is part of the flex layout, not fixed, so scrollbar stops before it */}
         <div 
-          className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scrollbar-mobile ${messages.length > 0 ? 'pb-4' : 'pb-0 flex items-center justify-center'}`}
+          className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden chat-page-scrollbar ${messages.length > 0 ? 'pb-4' : 'pb-0 flex items-center justify-center'}`}
         >
           {loadingHistory && (
             <div className="px-4">
@@ -855,18 +899,7 @@ export default function Chat(props: Props) {
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center w-full overflow-x-hidden mt-32">
                 {/* Logo/Brand */}
                 <div className="mb-12 flex items-center gap-3">
-                  <div className="relative h-10 w-auto">
-                    <img
-                      src="/img/light/ai-chat/logo-black.png"
-                      alt="OrkestrAI"
-                      className="h-full w-auto object-contain dark:hidden"
-                    />
-                    <img
-                      src="/img/dark/ai-chat/logo-white.png"
-                      alt="OrkestrAI"
-                      className="h-full w-auto object-contain hidden dark:block"
-                    />
-                  </div>
+                  <Logo size="lg" />
                 </div>
 
                 {/* User Agents - Favorites Only */}
@@ -989,9 +1022,12 @@ export default function Chat(props: Props) {
             /* Messages List */
             <div className="px-4 py-8">
               <div className="mx-auto max-w-4xl space-y-6">
-                {messages.map((msg, idx) => (
+                {messages.map((msg, idx) => {
+                  const isLastAssistantMessage = msg.role === 'assistant' && idx === messages.length - 1;
+                  return (
                   <div
                     key={msg.id}
+                    ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
                       }`}
                   >
@@ -1079,7 +1115,8 @@ export default function Chat(props: Props) {
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
                 {loading && (
                   <div className="flex justify-start">
                     <div className="rounded-2xl bg-transparent px-4 py-3">

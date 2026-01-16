@@ -220,7 +220,7 @@ export default function SessionsList(props: Props) {
               className="flex items-center gap-2"
             >
               <SparklesIcon className="h-4 w-4" />
-              Ir para orkestrAI
+              Ir para OrkestrAI
             </Button>
           </div>
         )}

@@ -216,6 +216,9 @@ function isFinalMessage(msg: Message, messages: Message[], workflowSteps: Workfl
 }
 
 // Step Collapsible Block Component
+// Content preview limit (characters) - shows partial content by default
+const CONTENT_PREVIEW_LIMIT = 250;
+
 function StepCollapsibleBlock({
   message,
   workflowSteps,
@@ -229,28 +232,25 @@ function StepCollapsibleBlock({
   isLastMessage: boolean;
   stepRealTimeActions: Map<number, string[]>;
 }) {
-  // Auto-expand if this is the last step and it's done, OR if it's currently running
-  const isLastStep = message.stepIndex !== undefined && workflowSteps.length > 0 && message.stepIndex === workflowSteps.length - 1;
+  // Auto-expand collapsible if this step is running
   const isRunning = message.stepStatus === 'running';
-  const isDone = message.stepStatus === 'done';
-  const shouldAutoExpand = (isLastStep && isDone) || isRunning;
 
-  const [isOpen, setIsOpen] = useState(shouldAutoExpand); // Auto-expand last step when done or when running
-  const [showFullContent, setShowFullContent] = useState(shouldAutoExpand); // Auto-show full content for last step or when running
+  const [isOpen, setIsOpen] = useState(isRunning); // Only auto-expand when running
+  const [showFullContent, setShowFullContent] = useState(false); // Always start with partial content
   const [lastChunkTime, setLastChunkTime] = useState<number | null>(null);
   const [showThinking, setShowThinking] = useState(false);
 
-  // Update auto-expand when step status changes
+  // Update auto-expand when step starts running
   useEffect(() => {
-    if (shouldAutoExpand) {
+    if (isRunning) {
       setIsOpen(true);
-      setShowFullContent(true);
+      // Don't auto-expand full content - keep it partial even during streaming
     }
-  }, [shouldAutoExpand, isRunning, isDone]);
+  }, [isRunning]);
 
-  // Calculate summary - update in real-time during streaming
-  const summary = getContentSummary(message.content || '', 100);
-  const isTruncated = message.content && message.content.length > 100;
+  // Calculate summary for preview
+  const summary = getContentSummary(message.content || '', CONTENT_PREVIEW_LIMIT);
+  const isTruncated = message.content && message.content.length > CONTENT_PREVIEW_LIMIT;
 
   // Dynamic "Pensando" logic - show if no content or if chunks are delayed
   useEffect(() => {
@@ -394,46 +394,55 @@ function StepCollapsibleBlock({
 
             {/* Message Content */}
             {message.content && (
-              <div className="space-y-2">
-                {/* Summary (always visible) */}
+              <div className="space-y-3">
+                {/* Content Preview or Full Content */}
                 <div className="text-xs leading-relaxed break-words text-zinc-700 dark:text-zinc-300">
                   {showFullContent ? (
-                    <MessageBoxChat
-                      key={`${message.id}-${message.content.length}`}
-                      output={message.content}
-                      isStreaming={loading && isLastMessage && message.stepStatus === 'running'}
-                      thoughts={message.thoughts}
-                    />
+                    <div className="max-h-[400px] overflow-y-auto custom-scrollbar pr-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/50 p-3">
+                      <MessageBoxChat
+                        key={`${message.id}-${message.content.length}`}
+                        output={message.content}
+                        isStreaming={loading && isLastMessage && message.stepStatus === 'running'}
+                        thoughts={message.thoughts}
+                      />
+                    </div>
                   ) : (
-                    <div className="whitespace-pre-wrap break-words">
-                      {summary}
-                      {message.stepStatus === 'running' && loading && isLastMessage && (
-                        <span className="inline-block w-2 h-4 ml-1 bg-zinc-400 dark:bg-zinc-500 animate-pulse"></span>
+                    <div className="relative">
+                      <div className="whitespace-pre-wrap break-words">
+                        {summary}
+                        {isTruncated && '...'}
+                        {message.stepStatus === 'running' && loading && isLastMessage && (
+                          <span className="inline-block w-2 h-4 ml-1 bg-zinc-400 dark:bg-zinc-500 animate-pulse"></span>
+                        )}
+                      </div>
+                      {/* Gradient fade for truncated content */}
+                      {isTruncated && !showFullContent && (
+                        <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-zinc-50 dark:from-zinc-900/80 to-transparent pointer-events-none"></div>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Show Details Button */}
+                {/* Show More/Less Button */}
                 {isTruncated && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation(); // Prevent Collapsible from toggling
                       setShowFullContent(!showFullContent);
                     }}
-                    className="h-8 text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 -ml-2 transition-all"
+                    className="h-8 text-xs font-medium border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all"
                   >
                     {showFullContent ? (
                       <>
-                        <ChevronUpIcon className="h-3 w-3 mr-1" />
-                        Ocultar detalhes
+                        <ChevronUpIcon className="h-3.5 w-3.5 mr-1.5" />
+                        Ocultar conteúdo
                       </>
                     ) : (
                       <>
-                        <ChevronDownIcon className="h-3 w-3 mr-1" />
-                        Ver detalhes
+                        <ChevronDownIcon className="h-3.5 w-3.5 mr-1.5" />
+                        Ver mais ({message.content.length > 1000 ? `${Math.round(message.content.length / 1000)}k` : message.content.length} caracteres)
                       </>
                     )}
                   </Button>
@@ -477,6 +486,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const [stepStartTimes, setStepStartTimes] = useState<Map<number, number>>(new Map());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [selectedStoreIds, setSelectedStoreIds] = useState<number[]>([]);
   const [selectedFileIds, setSelectedFileIds] = useState<number[]>([]);
@@ -758,7 +768,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       }
 
       scrollTimeoutRef.current = setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        lastAssistantMessageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     }
 
@@ -794,10 +804,10 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
 
     setTimeout(() => {
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      if (lastAssistantMessageRef.current) {
+        lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 100);
+    }, 150);
 
     try {
       const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
@@ -893,8 +903,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 }));
                 currentStepMessageIdRef.current = null;
                 setTimeout(() => {
-                  if (messagesEndRef.current) {
-                    messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+                  if (lastAssistantMessageRef.current) {
+                    lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }, 300);
 
@@ -1192,10 +1202,10 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
 
     setTimeout(() => {
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      if (lastAssistantMessageRef.current) {
+        lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 100);
+    }, 150);
 
     try {
       const localStorageModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
@@ -1290,8 +1300,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 }));
                 currentStepMessageIdRef.current = null;
                 setTimeout(() => {
-                  if (messagesEndRef.current) {
-                    messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+                  if (lastAssistantMessageRef.current) {
+                    lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }, 300);
 
@@ -1728,7 +1738,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         ) : null}
 
         {/* Messages Area */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain chat-page-scrollbar">
           {loadingHistory ? (
             <div className="flex h-full items-center justify-center px-4">
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center">
@@ -1773,9 +1783,12 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           ) : (
             <div className="px-4 py-8">
               <div className="mx-auto max-w-4xl space-y-6">
-                {messages.map((msg, idx) => (
+                {messages.map((msg, idx) => {
+                  const isLastAssistantMessage = msg.role === 'assistant' && idx === messages.length - 1;
+                  return (
                   <div
                     key={msg.id}
+                    ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
                       }`}
                   >
@@ -1884,7 +1897,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
                 {loading && messages[messages.length - 1]?.role !== 'assistant' && (
                   <div className="flex justify-start">
                     <div className="rounded-2xl bg-transparent px-4 py-3">

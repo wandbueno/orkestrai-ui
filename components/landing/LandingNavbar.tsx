@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { UserResponse } from '@/lib/apiClient';
 import { useTheme } from 'next-themes';
 import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
+import { Logo } from '@/components/ui/Logo';
 
 interface LandingNavbarProps {
     user: UserResponse | null;
@@ -37,20 +37,7 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
             >
                 <div className="container mx-auto px-4 h-16 flex items-center justify-between">
                     <Link href="/" className="group flex items-center gap-2">
-                        <Image
-                            src="/img/light/ai-chat/logo-black.png"
-                            alt="OrkestrAI Logo"
-                            width={120}
-                            height={40}
-                            className="h-8 w-auto object-contain dark:hidden"
-                        />
-                        <Image
-                            src="/img/dark/ai-chat/logo-white.png"
-                            alt="OrkestrAI Logo"
-                            width={120}
-                            height={40}
-                            className="h-8 w-auto object-contain hidden dark:block"
-                        />
+                        <Logo size="md" />
                     </Link>
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10" />
@@ -62,36 +49,30 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
 
     return (
         <nav
-            className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 w-full bg-white border-b border-zinc-200 shadow-sm"
+            className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 w-full bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 shadow-sm"
         >
             <div className="container mx-auto px-4 h-16 flex items-center justify-between">
                 <Link href="/" className="group flex items-center gap-2">
-                    <Image
-                        src="/img/light/ai-chat/logo-black.png"
-                        alt="OrkestrAI Logo"
-                        width={120}
-                        height={40}
-                        className="h-8 w-auto object-contain"
-                    />
+                    <Logo size="md" />
                 </Link>
 
                 <div className="flex items-center gap-3">
                     {/* Theme Toggle Button */}
                     <button
                         onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                        className="w-10 h-10 rounded-lg flex items-center justify-center transition-all group bg-zinc-100 border border-zinc-200 hover:bg-zinc-200"
+                        className="w-10 h-10 rounded-lg flex items-center justify-center transition-all group bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700"
                         aria-label="Toggle theme"
                     >
                         {theme === 'light' ? (
-                            <MoonIcon className="h-5 w-5 transition-colors text-zinc-900" />
+                            <MoonIcon className="h-5 w-5 transition-colors text-zinc-900 dark:text-white" />
                         ) : (
-                            <SunIcon className="h-5 w-5 transition-colors text-zinc-900" />
+                            <SunIcon className="h-5 w-5 transition-colors text-zinc-900 dark:text-white" />
                         )}
                     </button>
 
                     {user ? (
                         <Link href="/ai-chat">
-                            <Button className="transition-all bg-zinc-900 text-white hover:bg-zinc-800">
+                            <Button className="transition-all bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100">
                                 Dashboard
                             </Button>
                         </Link>
@@ -100,13 +81,13 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
                             <Link href="/signin">
                                 <Button
                                     variant="ghost"
-                                    className="transition-all text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100"
+                                    className="transition-all text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
                                 >
                                     Login
                                 </Button>
                             </Link>
                             <Link href="/signup">
-                                <Button className="transition-all bg-zinc-900 text-white hover:bg-zinc-800">
+                                <Button className="transition-all bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100">
                                     Começar
                                 </Button>
                             </Link>

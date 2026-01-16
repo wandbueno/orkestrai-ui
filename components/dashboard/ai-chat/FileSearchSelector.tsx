@@ -243,7 +243,7 @@ export default function FileSearchSelector({
       <Button
         variant="outline"
         size="sm"
-        className="gap-2"
+        className="gap-2 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
         disabled={loading}
         onClick={() => setDialogOpen(true)}
       >

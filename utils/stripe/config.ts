@@ -10,7 +10,7 @@ export const stripe = new Stripe(
     // Register this as an official Stripe plugin.
     // https://stripe.com/docs/building-plugins#setappinfo
     appInfo: {
-      name: 'orkestrAI',
+      name: 'OrkestrAI',
       version: '1.1.0',
       url: ''
     }

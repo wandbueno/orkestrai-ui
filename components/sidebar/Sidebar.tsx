@@ -39,6 +39,7 @@ import { UserContext, UserDetailsContext, SidebarCollapsedContext } from '@/cont
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useMounted } from '@/hooks/use-mounted';
+import { Logo } from '@/components/ui/Logo';
 
 export interface SidebarProps extends PropsWithChildren {
   routes: IRoute[];
@@ -182,24 +183,10 @@ function Sidebar(props: SidebarProps) {
                 isCollapsed ? "flex flex-col items-center gap-3" : "flex items-center justify-between"
               )}>
                 <div className="flex items-center gap-2">
-                  {isCollapsed && (
-                    <div className="flex h-[40px] w-[40px] items-center justify-center rounded-md overflow-hidden flex-shrink-0">
-                      <img src="/img/logo.png" alt="OrkestrAI" className="h-[40px] w-[40px] object-contain" />
-                    </div>
-                  )}
-                  {!isCollapsed && (
-                    <div className="relative h-8 w-32">
-                      <img
-                        src="/img/light/ai-chat/logo-black.png"
-                        alt="OrkestrAI"
-                        className="absolute inset-0 h-full w-full object-contain dark:hidden"
-                      />
-                      <img
-                        src="/img/dark/ai-chat/logo-white.png"
-                        alt="OrkestrAI"
-                        className="absolute inset-0 h-full w-full object-contain hidden dark:block"
-                      />
-                    </div>
+                  {isCollapsed ? (
+                    <Logo showIcon className="h-[40px] w-[40px]" />
+                  ) : (
+                    <Logo size="md" />
                   )}
                 </div>
                 {/* Toggle button - replaces FREE badge */}

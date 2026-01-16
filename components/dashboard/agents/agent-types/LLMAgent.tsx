@@ -237,7 +237,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   // Track if textarea has multiple lines
 
@@ -459,7 +461,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       }
 
       scrollTimeoutRef.current = setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        // Scroll to show the assistant message at the top of the viewport
+        lastAssistantMessageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     }
 
@@ -513,12 +516,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
 
 
-    // Scroll to bottom immediately when message is sent
+    // Scroll to show the new assistant message at the top
     setTimeout(() => {
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      if (lastAssistantMessageRef.current) {
+        lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 100);
+    }, 150);
 
     const placeholderAssistantMessage: Message = {
       id: `assistant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -788,12 +791,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     setMessages(prev => [...prev, userMessage]);
     setLoading(true);
 
-    // Scroll to bottom immediately when message is sent
+    // Scroll to show the new assistant message at the top
     setTimeout(() => {
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      if (lastAssistantMessageRef.current) {
+        lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 100);
+    }, 150);
 
     const placeholderAssistantMessage: Message = {
       id: `assistant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -1322,7 +1325,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           </Collapsible>
         )}
         {/* Messages Area - Scrollable content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain chat-page-scrollbar">
           {loadingHistory ? (
             /* Loading State */
             <div className="flex h-full items-center justify-center px-4">
@@ -1369,9 +1372,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             /* Messages List */
             <div className="px-4 py-8 pb-32">
               <div className="mx-auto max-w-4xl space-y-6">
-                {messages.map((msg, idx) => (
+                {messages.map((msg, idx) => {
+                  const isLastAssistantMessage = msg.role === 'assistant' && idx === messages.length - 1;
+                  return (
                   <div
                     key={msg.id}
+                    ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
                       }`}
                   >
@@ -1458,7 +1464,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
                 {loading && messages[messages.length - 1]?.role !== 'assistant' && (
                   <div className="flex justify-start">
                     <div className="rounded-2xl bg-transparent px-4 py-3">

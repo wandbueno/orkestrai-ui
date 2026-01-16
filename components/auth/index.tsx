@@ -44,12 +44,12 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
             <BoltIcon className="h-10 w-10" />
           </div>
           <h5 className="text-5xl font-black tracking-tighter text-white">
-            orkestrAI
+            OrkestrAI
           </h5>
         </div>
         <div className="max-w-[600px] px-10 text-center">
           <h4 className="text-2xl font-bold leading-tight text-white opacity-90">
-            “orkestrAI, a força que transforma a sua expertise em impacto real, no dobro da velocidade.”
+            "OrkestrAI, a força que transforma a sua expertise em impacto real, no dobro da velocidade."
           </h4>
         </div>
       </div>
