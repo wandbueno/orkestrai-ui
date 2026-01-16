@@ -348,15 +348,6 @@ function StepCollapsibleBlock({
                     </span>
                   )}
                 </div>
-                {/* Summary - always visible in header */}
-                {message.content && (
-                  <div className="mt-2 text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2">
-                    {summary}
-                    {message.stepStatus === 'running' && loading && isLastMessage && (
-                      <span className="inline-block w-2 h-3 ml-1 bg-zinc-400 dark:bg-zinc-500 animate-pulse"></span>
-                    )}
-                  </div>
-                )}
               </div>
 
               {/* Chevron */}
