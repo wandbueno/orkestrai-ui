@@ -731,26 +731,29 @@ export default function EditAgent(props: Props) {
                             />
                           </div>
 
-                          <div className="space-y-3">
-                            <Label htmlFor="instruction" className="text-base font-semibold text-zinc-900 dark:text-white">
-                              Instrução do Sistema (Prompt) <span className="text-red-500">*</span>
-                            </Label>
-                            <div className="relative">
-                              <Textarea
-                                id="instruction"
-                                value={instruction}
-                                onChange={(e) => setInstruction(e.target.value)}
-                                placeholder="Defina a personalidade, objetivos e regras do seu agente..."
-                                className="min-h-[220px] p-4 text-base leading-relaxed bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 font-mono resize-y focus:ring-2 focus:ring-blue-500/20"
-                              />
-                              <div className="absolute bottom-3 right-3 text-xs text-zinc-500 dark:text-zinc-500 bg-white/80 dark:bg-zinc-900/80 px-2 py-1 rounded">
-                                {instruction.length} caracteres
+                          {/* Instruction field - only for LLM agents */}
+                          {agentType === 'llm' && (
+                            <div className="space-y-3">
+                              <Label htmlFor="instruction" className="text-base font-semibold text-zinc-900 dark:text-white">
+                                Instrução do Sistema (Prompt) <span className="text-red-500">*</span>
+                              </Label>
+                              <div className="relative">
+                                <Textarea
+                                  id="instruction"
+                                  value={instruction}
+                                  onChange={(e) => setInstruction(e.target.value)}
+                                  placeholder="Defina a personalidade, objetivos e regras do seu agente..."
+                                  className="min-h-[220px] p-4 text-base leading-relaxed bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 font-mono resize-y focus:ring-2 focus:ring-blue-500/20"
+                                />
+                                <div className="absolute bottom-3 right-3 text-xs text-zinc-500 dark:text-zinc-500 bg-white/80 dark:bg-zinc-900/80 px-2 py-1 rounded">
+                                  {instruction.length} caracteres
+                                </div>
                               </div>
+                              <p className="text-sm text-zinc-500 dark:text-zinc-500">
+                                Seja específico sobre como o agente deve se comportar e responder.
+                              </p>
                             </div>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-500">
-                              Seja específico sobre como o agente deve se comportar e responder.
-                            </p>
-                          </div>
+                          )}
                         </div>
                       </div>
                     )}

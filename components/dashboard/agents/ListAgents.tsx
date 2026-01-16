@@ -406,7 +406,7 @@ export default function ListAgents(props: Props) {
                                     e.stopPropagation();
                                     handleViewConfig(agent);
                                   }}
-                                  className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                                  className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                                 >
                                   <span className="text-sm">Ver Configurações</span>
                                 </DropdownMenuItem>
@@ -415,7 +415,7 @@ export default function ListAgents(props: Props) {
                                     e.stopPropagation();
                                     handleEditAgent(agent.id);
                                   }}
-                                  className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                                  className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                                 >
                                   <span className="text-sm">Editar Agente</span>
                                 </DropdownMenuItem>
@@ -424,7 +424,7 @@ export default function ListAgents(props: Props) {
                                     e.stopPropagation();
                                     handleDeleteAgent(agent);
                                   }}
-                                  className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
+                                  className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
                                 >
                                   <span className="text-sm">Deletar Agente</span>
                                 </DropdownMenuItem>

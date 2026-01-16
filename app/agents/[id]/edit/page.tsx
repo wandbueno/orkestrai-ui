@@ -28,6 +28,7 @@ interface Agent {
   workflow_config?: any;
   custom_config?: any;
   is_favorite: boolean;
+  is_public?: boolean;
   icon?: string | null;
   categories?: Category[];
   user_id: number;

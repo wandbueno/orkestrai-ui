@@ -1699,19 +1699,19 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
                       <DropdownMenuItem
                         onClick={() => setConfigOpen(!configOpen)}
-                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
                         <span className="text-sm">Ver Configurações</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => router.push(`/agents/${agent.id}/edit`)}
-                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
                       >
                         <span className="text-sm">Editar Agente</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => setDeleteDialogOpen(true)}
-                        className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20"
+                        className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
                       >
                         <span className="text-sm">Deletar Agente</span>
                       </DropdownMenuItem>
