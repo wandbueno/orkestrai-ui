@@ -30,7 +30,7 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
           <Link className="mb-10 block w-fit text-zinc-950 dark:text-white" href="/">
             <div className="flex items-center">
               <ChevronLeftIcon className="mr-3 h-[13px] w-[8px] text-zinc-950 dark:text-white" />
-              <p className="text-sm font-medium">Back to the website</p>
+              <p className="text-sm font-medium">Voltar ao site</p>
             </div>
           </Link>
           {children}

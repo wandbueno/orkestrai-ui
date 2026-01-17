@@ -44,12 +44,12 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
         <div className="grid gap-2">
           <div className="grid gap-1">
             <label className="text-zinc-950 dark:text-white" htmlFor="name">
-              Name
+              Nome
             </label>
             <Input
               className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
               id="name"
-              placeholder="Your name"
+              placeholder="Seu nome"
               type="text"
               name="name"
               autoComplete="name"
@@ -61,7 +61,7 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
             <Input
               className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
               id="email"
-              placeholder="name@example.com"
+              placeholder="seu@email.com"
               type="email"
               name="email"
               autoCapitalize="none"
@@ -73,11 +73,11 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
               className="text-zinc-950 mt-2 dark:text-white"
               htmlFor="password"
             >
-              Password
+              Senha
             </label>
             <Input
               id="password"
-              placeholder="Password"
+              placeholder="Sua senha"
               type="password"
               name="password"
               autoComplete="new-password"
@@ -88,11 +88,11 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
               className="text-zinc-950 mt-2 dark:text-white"
               htmlFor="passwordConfirm"
             >
-              Confirm Password
+              Confirmar Senha
             </label>
             <Input
               id="passwordConfirm"
-              placeholder="Confirm Password"
+              placeholder="Confirme sua senha"
               type="password"
               name="passwordConfirm"
               autoComplete="new-password"
@@ -124,7 +124,7 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
                 ></path>
               </svg>
             ) : (
-              'Sign up'
+              'Criar Conta'
             )}
           </Button>
           <p className="text-xs text-center text-muted-foreground mt-4">
@@ -162,7 +162,7 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
           href="/signin/forgot_password"
           className="font-medium text-zinc-950 dark:text-white text-sm"
         >
-          Forgot your password?
+          Esqueceu sua senha?
         </Link>
       </p>
       <p className="font-medium text-sm dark:text-white">
@@ -170,7 +170,7 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
           href="/signin"
           className="font-medium text-sm dark:text-white"
         >
-          Already have an account?
+          Já tem uma conta?
         </Link>
       </p>
     </div>

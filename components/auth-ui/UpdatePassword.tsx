@@ -34,12 +34,12 @@ export default function UpdatePassword({
         <div className="grid gap-2">
           <div className="grid gap-1">
             <label className="text-zinc-950 dark:text-white" htmlFor="password">
-              New Password
+              Nova Senha
             </label>
             <Input
               className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
               id="password"
-              placeholder="Password"
+              placeholder="Sua nova senha"
               type="password"
               name="password"
               autoComplete="current-password"
@@ -48,12 +48,12 @@ export default function UpdatePassword({
               className="text-zinc-950 dark:text-white"
               htmlFor="passwordConfirm"
             >
-              Confirm New Password
+              Confirmar Nova Senha
             </label>
             <Input
               className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
               id="passwordConfirm"
-              placeholder="Password"
+              placeholder="Confirme sua nova senha"
               type="password"
               name="passwordConfirm"
               autoComplete="current-password"
@@ -82,7 +82,7 @@ export default function UpdatePassword({
                 ></path>
               </svg>
             ) : (
-              'Update Password'
+              'Atualizar Senha'
             )}
           </Button>
         </div>

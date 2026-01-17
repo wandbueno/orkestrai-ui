@@ -61,25 +61,25 @@ export default function AuthUI(props: any) {
 
       <p className="text-[32px] font-bold text-zinc-950 dark:text-white">
         {props.viewProp === 'signup'
-          ? 'Sign Up'
+          ? 'Criar Conta'
           : props.viewProp === 'forgot_password'
-            ? 'Forgot Password'
+            ? 'Esqueci Minha Senha'
             : props.viewProp === 'update_password'
-              ? 'Update Password'
+              ? 'Atualizar Senha'
               : props.viewProp === 'email_signin'
-                ? 'Email Sign In'
-                : 'Sign In'}
+                ? 'Entrar com Email'
+                : 'Entrar'}
       </p>
       <p className="mb-2.5 mt-2.5 font-normal text-zinc-950 dark:text-zinc-400">
         {props.viewProp === 'signup'
-          ? 'Enter your email and password to sign up!'
+          ? 'Digite seu email e senha para criar sua conta!'
           : props.viewProp === 'forgot_password'
-            ? 'Enter your email to get a passoword reset link!'
+            ? 'Digite seu email para receber um link de redefinição de senha!'
             : props.viewProp === 'update_password'
-              ? 'Choose a new password for your account!'
+              ? 'Escolha uma nova senha para sua conta!'
               : props.viewProp === 'email_signin'
-                ? 'Enter your email to get a magic link!'
-                : 'Enter your email and password to sign in!'}
+                ? 'Digite seu email para receber um link mágico!'
+                : 'Digite seu email e senha para entrar!'}
       </p>
       {props.viewProp !== 'update_password' &&
         props.viewProp !== 'signup' &&

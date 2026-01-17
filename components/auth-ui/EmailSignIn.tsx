@@ -44,7 +44,7 @@ export default function EmailSignIn({
             <Input
               className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 text-sm font-medium focus:outline-0 dark:placeholder:text-zinc-400"
               id="email"
-              placeholder="name@example.com"
+              placeholder="seu@email.com"
               type="email"
               name="email"
               autoCapitalize="none"
@@ -75,7 +75,7 @@ export default function EmailSignIn({
                 ></path>
               </svg>
             ) : (
-              'Sign in'
+              'Entrar'
             )}
           </Button>
         </div>
@@ -87,7 +87,7 @@ export default function EmailSignIn({
               href="/signin"
               className="font-medium text-sm dark:text-white"
             >
-              Sign in with email and password
+              Entrar com email e senha
             </Link>
           </p>
           <p>
@@ -95,7 +95,7 @@ export default function EmailSignIn({
               href="/signup"
               className="font-medium text-sm dark:text-white"
             >
-              Don&apos;t have an account? Sign up
+              Não tem uma conta? Criar conta
             </Link>
           </p>
         </>

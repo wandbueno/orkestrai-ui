@@ -17,7 +17,7 @@ export default function LandingFooter() {
                             </span>
                         </Link>
                         <p className="text-zinc-600 dark:text-zinc-400 max-w-sm leading-relaxed mb-6">
-                            Capacitando desenvolvedores e empresas a construir, implantar e gerenciar agentes de IA autônomos com facilidade.
+                            Capacitando pessoas e empresas a construir, implantar e gerenciar agentes de IA autônomos com facilidade.
                         </p>
 
                     </div>

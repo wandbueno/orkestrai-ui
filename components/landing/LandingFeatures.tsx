@@ -72,11 +72,11 @@ export default function LandingFeatures() {
                             </span>
                             <br />
                             <span>
-                                Aplicações Inteligentes
+                                Agentes Inteligentes
                             </span>
                         </h2>
                         <p className="text-zinc-600 dark:text-zinc-400 text-lg leading-relaxed">
-                            De análise de documentos a agentes autônomos, OrkestrAI fornece os blocos de construção para a próxima geração de software de IA.
+                            De análise de documentos a agentes autônomos, OrkestrAI é a plataforma ideal para qualquer pessoa ou empresa que queira usar agentes de IA, especialmente empresas da área da saúde.
                         </p>
                     </motion.div>
                 </div>

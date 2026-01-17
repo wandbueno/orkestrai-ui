@@ -43,7 +43,7 @@ export default function PasswordSignIn({
             <Input
               className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
               id="email"
-              placeholder="name@example.com"
+              placeholder="seu@email.com"
               type="email"
               name="email"
               autoCapitalize="none"
@@ -54,11 +54,11 @@ export default function PasswordSignIn({
               className="text-zinc-950 mt-2 dark:text-white"
               htmlFor="password"
             >
-              Password
+              Senha
             </label>
             <Input
               id="password"
-              placeholder="Password"
+              placeholder="Sua senha"
               type="password"
               name="password"
               autoComplete="current-password"
@@ -88,7 +88,7 @@ export default function PasswordSignIn({
                 ></path>
               </svg>
             ) : (
-              'Sign in'
+              'Entrar'
             )}
           </Button>
         </div>
@@ -98,7 +98,7 @@ export default function PasswordSignIn({
           href="/signin/forgot_password"
           className="font-medium text-zinc-950 dark:text-white text-sm"
         >
-          Forgot your password?
+          Esqueceu sua senha?
         </Link>
       </p>
       <p>
@@ -106,7 +106,7 @@ export default function PasswordSignIn({
           href="/signup"
           className="font-medium text-zinc-950 dark:text-white text-sm"
         >
-          Don&apos;t have an account? Sign up
+          Não tem uma conta? Criar conta
         </Link>
       </p>
     </div>

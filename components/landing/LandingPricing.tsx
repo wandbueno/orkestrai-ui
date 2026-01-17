@@ -3,38 +3,45 @@
 import { Button } from '@/components/ui/button';
 import { CheckIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 
 const plans = [
     {
         name: 'Pro',
         subtitle: '(Individual)',
-        price: '$19',
+        price: 'R$ 95',
         period: '/mês',
         description: 'Para usuários avançados e pequenas equipes.',
         features: [
             'Agentes de IA Ilimitados',
-            'Mensagens de Chat Ilimitadas',
-            'RAG Avançado (100MB limite)',
-            'Suporte Prioritário',
-            'Acesso à API'
+            'Chat com Contexto e Memória',
+            'RAG Avançado',
+            'Múltiplos Modelos LLM',
+            'Gerenciamento de Documentos',
+            'Histórico de Conversas',
+            'Auditoria Básica'
         ],
-        cta: 'Iniciar Teste Grátis'
+        cta: 'Assinar Agora',
+        planSlug: 'pro'
     },
     {
         name: 'Business',
         subtitle: '',
-        price: '$99',
+        price: 'R$ 495',
         period: '/mês',
         description: 'Para empresas que precisam de escala e recursos avançados.',
         features: [
-            'Treinamento Personalizado de Agentes',
+            'Tudo do Plano Pro, mais:',
+            'Recursos Computacionais Dedicados',
+            'Gerenciamento de Níveis de Acesso (RBAC)',
+            'Módulos Especializados (Saúde, etc.)',
             'Infraestrutura Dedicada',
-            'SSO & Segurança Avançada',
-            'Garantia de SLA',
-            'Gerente de Conta Dedicado',
-            'Suporte 24/7'
+            'Suporte via WhatsApp',
+            'Treinamento Personalizado de Agentes',
+            'Auditoria Avançada e Rastreabilidade'
         ],
-        cta: 'Falar com Vendas'
+        cta: 'Assinar Agora',
+        planSlug: 'business'
     }
 ];
 
@@ -115,11 +122,13 @@ export default function LandingPricing() {
                                     ))}
                                 </ul>
 
-                                <Button
-                                    className="w-full h-12 bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 transition-all font-semibold"
-                                >
-                                    {plan.cta}
-                                </Button>
+                                <Link href={plan.planSlug === 'business' ? '/signup?plan=business' : '/signup?plan=pro'} className="w-full">
+                                    <Button
+                                        className="w-full h-12 bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 transition-all font-semibold"
+                                    >
+                                        {plan.cta}
+                                    </Button>
+                                </Link>
                             </div>
                         </motion.div>
                     ))}
