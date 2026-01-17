@@ -195,6 +195,18 @@ export function ChatInput({
         });
     }, [inputMessage, adjustTextareaHeight]);
 
+    // Auto-focus textarea on mount for better UX
+    useEffect(() => {
+        // Focus the textarea after a small delay to ensure it's rendered
+        const timer = setTimeout(() => {
+            if (textareaRef.current && !disabled) {
+                textareaRef.current.focus();
+            }
+        }, 100);
+
+        return () => clearTimeout(timer);
+    }, [disabled]);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         const newValue = e.target.value;
         setInputMessage(newValue);
@@ -392,7 +404,7 @@ export function ChatInput({
                 )}
 
                 {/* Unified Layout - Single textarea, dynamic button positioning */}
-                <div className={`flex ${isMultiline ? 'flex-col' : 'items-end gap-1'} px-2 py-2`}>
+                <div className={`flex ${isMultiline ? 'flex-col' : 'items-center gap-1'} px-2 py-2`}>
                     {/* Single line: Attach button on left */}
                     {!isMultiline && !isRecording && (
                         <button
@@ -407,7 +419,7 @@ export function ChatInput({
                     )}
 
                     {/* Textarea */}
-                    <div className={`flex-1 ${isMultiline ? 'px-2 pt-1' : ''}`}>
+                    <div className={`flex-1 flex items-center ${isMultiline ? 'px-2 pt-1' : ''}`}>
                         <textarea
                             ref={textareaRef}
                             {...textareaProps}

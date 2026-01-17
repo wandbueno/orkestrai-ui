@@ -43,14 +43,6 @@ export const routes: IRoute[] = [
     collapse: false
   },
   {
-    name: 'Módulos',
-    path: '/modules',
-    icon: (
-      <Squares2X2Icon className="h-4 w-4 text-inherit" />
-    ),
-    collapse: false
-  },
-  {
     name: 'Chats',
     path: '/ai-chat',
     icon: (

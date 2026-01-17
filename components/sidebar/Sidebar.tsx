@@ -148,7 +148,7 @@ function Sidebar(props: SidebarProps) {
       )}
       <div
         className={cn(
-          "fixed !z-[9999] min-h-full transition-all duration-300 xl:!z-[9999]",
+          "fixed !z-[9999] h-screen transition-all duration-300 xl:!z-[9999]",
           isCollapsed ? "w-[64px]" : "w-[300px]",
           props.variant === 'auth' ? 'xl:hidden' : 'xl:block',
           open ? 'translate-x-0' : '-translate-x-[120%] xl:translate-x-[unset]'
@@ -157,7 +157,7 @@ function Sidebar(props: SidebarProps) {
         <Card
           onClick={() => isCollapsed && setIsCollapsed(false)}
           className={cn(
-            "h-screen w-full overflow-hidden !rounded-none !border-0 !border-r !shadow-none relative",
+            "h-full w-full overflow-hidden !rounded-none !border-0 !border-r !shadow-none relative flex flex-col",
             "bg-white border-r-zinc-200 dark:bg-zinc-900 dark:border-r-zinc-800",
             isCollapsed && "cursor-pointer"
           )}
@@ -173,7 +173,7 @@ function Sidebar(props: SidebarProps) {
             <XMarkIcon className="h-5 w-5" />
           </Button>
           <div className={cn(
-            "flex h-full flex-col py-6",
+            "flex h-full flex-col py-6 min-h-0",
             isCollapsed ? "px-2" : "px-4"
           )}>
             {/* Fixed Header - Logo */}
@@ -234,7 +234,7 @@ function Sidebar(props: SidebarProps) {
             </div>
 
             {/* Fixed Footer - Profile */}
-            <div className="flex-shrink-0 pt-4 border-t border-zinc-200 dark:border-zinc-800 mt-4">
+            <div className="flex-shrink-0 pt-4 border-t border-zinc-200 dark:border-zinc-800 mt-auto">
               <div className={cn(
                 isCollapsed ? "" : ""
               )}>

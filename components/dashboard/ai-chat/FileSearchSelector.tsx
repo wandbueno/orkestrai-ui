@@ -397,6 +397,8 @@ export default function FileSearchSelector({
                 variant="default"
                 size="sm"
                 onClick={() => setDialogOpen(false)}
+                disabled={selectedStoreIds.length === 0}
+                className={selectedStoreIds.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}
               >
                 Concluir
               </Button>
