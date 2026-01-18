@@ -17,25 +17,45 @@ export async function redirectToPath(path: string) {
 export async function SignOut(formData: FormData) {
   const cookieStore = await cookies();
 
-  // Remove auth token cookie with the correct domain
+  // Delete cookie in multiple ways to ensure it's removed regardless of how it was set
+  // Try with domain (production)
   cookieStore.delete({
     name: 'auth_token',
     path: '/',
     domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
   });
+  
+  // Try without domain (development/local)
+  cookieStore.delete({
+    name: 'auth_token',
+    path: '/',
+  });
+  
+  // Also try simple delete as fallback
+  cookieStore.delete('auth_token');
 
-  return redirect('/signin');
+  return redirect('/signin?cleared=true');
 }
 
 export async function deleteAccountLogout() {
   const cookieStore = await cookies();
 
-  // Remove auth token cookie with the correct domain
+  // Delete cookie in multiple ways to ensure it's removed regardless of how it was set
+  // Try with domain (production)
   cookieStore.delete({
     name: 'auth_token',
     path: '/',
     domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
   });
+  
+  // Try without domain (development/local)
+  cookieStore.delete({
+    name: 'auth_token',
+    path: '/',
+  });
+  
+  // Also try simple delete as fallback
+  cookieStore.delete('auth_token');
 
   return redirect('/');
 }

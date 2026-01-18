@@ -25,6 +25,8 @@ export async function GET(request: NextRequest) {
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 30, // 30 days
       path: '/',
+      // Don't set domain here - let Next.js handle it automatically
+      // Setting domain explicitly can cause issues with cookie deletion
     });
 
     // Redirect to dashboard

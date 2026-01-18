@@ -20,6 +20,7 @@ export default async function SignIn({
     status?: string;
     status_description?: string;
     token?: string;
+    cleared?: string;
   }>;
 }) {
   const { allowOauth, allowEmail, allowPassword } = getAuthTypes();
@@ -37,11 +38,39 @@ export default async function SignIn({
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 30, // 30 days
       path: '/',
+      // Don't set domain here - let Next.js handle it automatically
+      // Setting domain explicitly can cause issues with cookie deletion
     });
     return redirect('/ai-chat');
   }
 
+  // If token was just cleared, don't check user (prevents redirect loops)
+  // Just show the signin page
+  if (resolvedSearchParams.cleared === 'true') {
+    const viewProp = 'password_signin';
+    return (
+      <DefaultAuth viewProp={viewProp}>
+        <div>
+        <AuthUI
+          viewProp={viewProp}
+          user={null}
+          allowPassword={allowPassword}
+          allowEmail={allowEmail}
+          redirectMethod={redirectMethod}
+          disableButton={resolvedSearchParams.disable_button}
+          allowOauth={allowOauth}
+          error={resolvedSearchParams.error}
+          errorDescription={resolvedSearchParams.error_description}
+          status={resolvedSearchParams.status}
+          statusDescription={resolvedSearchParams.status_description}
+        />
+        </div>
+      </DefaultAuth>
+    );
+  }
+
   // Check if the user is already logged in and redirect to ai-chat if so
+  // Only check if we're not in a cleared state
   const user = await getUser();
 
   if (user) {

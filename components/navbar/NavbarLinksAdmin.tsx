@@ -59,26 +59,33 @@ export default function HeaderLinks(props: { [x: string]: any }) {
   const handleSignOut = async (e) => {
     e.preventDefault();
     try {
+      // Remove token from localStorage FIRST (client-side cleanup)
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('auth_token');
+      }
+      
       // Call logout API to clear server-side cookie
-      await fetch('/api/auth/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',
       }).catch((fetchError) => {
         // Handle network errors (common on Safari)
+        console.warn('Logout API call failed:', fetchError);
         return null;
       });
+      
+      // If API returned a redirect, follow it (server-side redirect)
+      if (response && response.redirected) {
+        window.location.href = response.url;
+        return;
+      }
     } catch (error) {
+      console.error('Logout error:', error);
     }
-    // Remove token from localStorage
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token');
-    }
-    // Redirect to sign in
-    if (router) {
-      router.push('/signin');
-      // Refresh to clear server-side session
-      router.refresh();
-    }
+    
+    // Fallback: client-side redirect to signin with cleared flag
+    // Use window.location to ensure full page reload and cookie clearing
+    window.location.href = '/signin?cleared=true';
   };
 
   const avatarUrl = getAvatarUrl(
