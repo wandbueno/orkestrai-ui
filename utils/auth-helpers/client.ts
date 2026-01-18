@@ -22,7 +22,7 @@ export async function handleRequest(
   }
 }
 
-export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>, invitationCode?: string) {
+export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>) {
   // Prevent default form submission refresh
   e.preventDefault();
   
@@ -34,21 +34,9 @@ export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>, invit
     return;
   }
   
-  // Use invitation code from prop or try to get from URL
-  let codeToUse = invitationCode;
-  if (!codeToUse) {
-    const urlParams = new URLSearchParams(window.location.search);
-    codeToUse = urlParams.get('invitation_code') || urlParams.get('code') || undefined;
-  }
-  
   // Build OAuth URL
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
-  let oauthUrl = `${apiBaseUrl}/api/auth/oauth/${provider}`;
-  
-  // Add invitation code if present
-  if (codeToUse) {
-    oauthUrl += `?invitation_code=${encodeURIComponent(codeToUse)}`;
-  }
+  const oauthUrl = `${apiBaseUrl}/api/auth/oauth/${provider}`;
   
   // Redirect to OAuth provider
   window.location.href = oauthUrl;

@@ -20,11 +20,7 @@ type OAuthProviders = {
   icon: React.ReactElement;
 };
 
-interface OauthSignInProps {
-  invitationCode?: string;
-}
-
-export default function OauthSignIn({ invitationCode }: OauthSignInProps) {
+export default function OauthSignIn() {
   const oAuthProviders: OAuthProviders[] = [
     {
       name: 'google',
@@ -49,7 +45,7 @@ export default function OauthSignIn({ invitationCode }: OauthSignInProps) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     setIsSubmitting(true); // Disable the button while the request is being handled
-    await signInWithOAuth(e, invitationCode);
+    await signInWithOAuth(e);
     setIsSubmitting(false);
   };
 

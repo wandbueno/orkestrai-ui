@@ -245,7 +245,6 @@ export async function signUp(formData: FormData) {
   const password = String(formData.get('password')).trim();
   const passwordConfirm = String(formData.get('passwordConfirm') || formData.get('password')).trim();
   const name = String(formData.get('name') || email.split('@')[0]).trim(); // Use name from form or email prefix as default
-  const invitationCode = String(formData.get('invitationCode') || '').trim(); // Invitation code
   const dataProcessingConsent = formData.get('consent') === 'on'; // Checkbox sends 'on' if checked
 
   let redirectPath: string;
@@ -258,12 +257,6 @@ export async function signUp(formData: FormData) {
     );
     return redirectPath;
   }
-
-  // Check if invitation code is required by fetching auth config
-  // Note: This is a server-side check, so we can't use the client-side function
-  // We'll validate on the backend, but we can provide better UX by checking here too
-  // For now, we'll let the backend handle the validation
-  // If invitationCode is empty, we'll still send it to backend and let backend decide
 
   if (!dataProcessingConsent) {
     redirectPath = getErrorRedirect(
@@ -293,7 +286,6 @@ export async function signUp(formData: FormData) {
         email,
         password,
         password_confirm: passwordConfirm,
-        invitation_code: invitationCode,
         data_processing_consent: dataProcessingConsent,
       }),
     });

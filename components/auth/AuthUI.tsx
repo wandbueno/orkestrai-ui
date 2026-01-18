@@ -93,7 +93,7 @@ export default function AuthUI(props: any) {
       {/* OAuth Sign In - Render if allowOauth is true and not update_password view */}
       {props.viewProp !== 'update_password' && props.allowOauth ? (
         <>
-          <OauthSignIn invitationCode={props.invitationCode} />
+          <OauthSignIn />
           {props.viewProp !== 'signup' && <Separator />}
         </>
       ) : (
@@ -131,8 +131,6 @@ export default function AuthUI(props: any) {
         <SignUp
           allowEmail={props.allowEmail}
           redirectMethod={props.redirectMethod}
-          invitationCode={props.invitationCode || ''}
-          requireInvitationCode={props.requireInvitationCode ?? true}
         />
       )}
     </div>
