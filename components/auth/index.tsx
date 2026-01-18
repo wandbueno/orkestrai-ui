@@ -40,9 +40,6 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
       {/* Right Column: Branding (Hidden on smaller screens) */}
       <div className="hidden xl:flex xl:w-[50vw] 2xl:w-[44vw] h-screen sticky top-0 bg-zinc-950 dark:bg-zinc-900 flex-col items-center justify-center overflow-hidden">
         <div className="mb-12 flex items-center justify-center">
-          <div className="mr-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-white text-zinc-950 shadow-2xl">
-            <BoltIcon className="h-10 w-10" />
-          </div>
           <h5 className="text-5xl font-black tracking-tighter text-white">
             OrkestrAI
           </h5>

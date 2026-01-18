@@ -22,8 +22,34 @@ export async function handleRequest(
   }
 }
 
-export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>) {
+export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>, invitationCode?: string) {
   // Prevent default form submission refresh
   e.preventDefault();
-  alert('OAuth sign-in não está disponível no momento.');
+  
+  const formData = new FormData(e.currentTarget);
+  const provider = formData.get('provider') as string;
+  
+  if (!provider) {
+    alert('Provedor OAuth não especificado.');
+    return;
+  }
+  
+  // Use invitation code from prop or try to get from URL
+  let codeToUse = invitationCode;
+  if (!codeToUse) {
+    const urlParams = new URLSearchParams(window.location.search);
+    codeToUse = urlParams.get('invitation_code') || urlParams.get('code') || undefined;
+  }
+  
+  // Build OAuth URL
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+  let oauthUrl = `${apiBaseUrl}/api/auth/oauth/${provider}`;
+  
+  // Add invitation code if present
+  if (codeToUse) {
+    oauthUrl += `?invitation_code=${encodeURIComponent(codeToUse)}`;
+  }
+  
+  // Redirect to OAuth provider
+  window.location.href = oauthUrl;
 }

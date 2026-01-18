@@ -19,6 +19,7 @@ export default async function SignIn({
     error_description?: string;
     status?: string;
     status_description?: string;
+    token?: string;
   }>;
 }) {
   const { allowOauth, allowEmail, allowPassword } = getAuthTypes();
@@ -26,6 +27,19 @@ export default async function SignIn({
 
   // Await searchParams in Next.js 15
   const resolvedSearchParams = await searchParams;
+
+  // Handle OAuth callback token
+  if (resolvedSearchParams.token && resolvedSearchParams.status === 'success') {
+    const cookieStore = await cookies();
+    cookieStore.set('auth_token', resolvedSearchParams.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 30, // 30 days
+      path: '/',
+    });
+    return redirect('/ai-chat');
+  }
 
   // Check if the user is already logged in and redirect to ai-chat if so
   const user = await getUser();

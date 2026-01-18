@@ -82,11 +82,10 @@ export default function AuthUI(props: any) {
                 : 'Digite seu email e senha para entrar!'}
       </p>
       {props.viewProp !== 'update_password' &&
-        props.viewProp !== 'signup' &&
         props.allowOauth && (
           <>
-            {/* <OauthSignIn />
-            <Separator /> */}
+            <OauthSignIn invitationCode={props.invitationCode} />
+            {props.viewProp !== 'signup' && <Separator />}
           </>
         )}
       {props.viewProp === 'password_signin' && (
