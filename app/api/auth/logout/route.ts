@@ -5,27 +5,21 @@ import { NextResponse } from 'next/server';
  * API route to logout and clear auth token
  * Supports both POST (from forms/buttons) and GET (direct navigation)
  * 
- * IMPORTANT: Deletes cookie in ALL possible ways to ensure complete removal
+ * IMPORTANT: Cookie was set without explicit domain, so must be deleted WITHOUT domain
  */
 async function logout() {
   const cookieStore = await cookies();
 
-  // Delete cookie in multiple ways to ensure it's removed regardless of how it was set
-  // Try with domain (production) - for cookies set with domain
-  cookieStore.delete({
-    name: 'auth_token',
+  // Delete the cookie - must match how it was set (without explicit domain)
+  // The cookie was set with: path: '/', no domain (Next.js uses current host)
+  cookieStore.set('auth_token', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 0, // Expire immediately
     path: '/',
-    domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
+    expires: new Date(0), // Also set to past date for extra compatibility
   });
-  
-  // Try without domain (development/local) - for cookies set without domain
-  cookieStore.delete({
-    name: 'auth_token',
-    path: '/',
-  });
-  
-  // Also try simple delete as fallback
-  cookieStore.delete('auth_token');
 
   // Redirect to sign-in page with cleared flag to prevent loops
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://orkestrai.com.br';

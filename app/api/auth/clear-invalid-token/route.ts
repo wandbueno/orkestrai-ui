@@ -6,27 +6,21 @@ import { getURL } from '@/utils/helpers';
  * API route to clear invalid auth token and redirect to signin
  * This is called when a token is detected as invalid
  * 
- * IMPORTANT: This route must clear the cookie in ALL possible ways to prevent loops
+ * IMPORTANT: Cookie was set without explicit domain, so must be deleted WITHOUT domain
  */
 export async function GET(request: Request) {
   const cookieStore = await cookies();
   
-  // Delete cookie in multiple ways to ensure it's removed regardless of how it was set
-  // Try with domain (production)
-  cookieStore.delete({
-    name: 'auth_token',
+  // Clear the cookie by setting it to empty with maxAge: 0
+  // Must match how it was set (without explicit domain)
+  cookieStore.set('auth_token', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 0,
     path: '/',
-    domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
+    expires: new Date(0),
   });
-  
-  // Try without domain (development/local)
-  cookieStore.delete({
-    name: 'auth_token',
-    path: '/',
-  });
-  
-  // Also try simple delete as fallback
-  cookieStore.delete('auth_token');
 
   // Get the redirect URL from query params or use default
   const { searchParams } = new URL(request.url);
