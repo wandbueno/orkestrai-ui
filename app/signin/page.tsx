@@ -25,6 +25,16 @@ export default async function SignIn({
 }) {
   const { allowOauth, allowEmail, allowPassword } = getAuthTypes();
   const redirectMethod = getRedirectMethod();
+  
+  // Debug: Log auth types in production (will be visible in server logs)
+  if (process.env.NODE_ENV === 'production') {
+    console.log('[SignIn] Auth types:', { allowOauth, allowEmail, allowPassword });
+  }
+  
+  // Debug: Log auth types in production (will appear in server logs)
+  if (process.env.NODE_ENV === 'production') {
+    console.log('[SignIn] Auth types:', { allowOauth, allowEmail, allowPassword });
+  }
 
   // Await searchParams in Next.js 15
   const resolvedSearchParams = await searchParams;

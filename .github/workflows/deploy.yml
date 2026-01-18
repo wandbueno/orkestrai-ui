@@ -216,6 +216,25 @@ jobs:
                         proxy_set_header X-Forwarded-Proto $scheme;
                     }
 
+                    # Não fazer cache de páginas de autenticação
+                    location ~ ^/(signin|signup|api/auth) {
+                        proxy_pass http://nextjs_upstream;
+                        proxy_http_version 1.1;
+                        proxy_set_header Upgrade $http_upgrade;
+                        proxy_set_header Connection 'upgrade';
+                        proxy_set_header Host $host;
+                        
+                        # Headers para evitar cache
+                        add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0";
+                        add_header Pragma "no-cache";
+                        add_header Expires "0";
+                        
+                        # Forward real IP
+                        proxy_set_header X-Real-IP $remote_addr;
+                        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto $scheme;
+                    }
+
                     # Health check
                     location /health {
                         access_log off;
@@ -352,17 +371,44 @@ jobs:
                 exit 1
             fi
 
-            # Cleanup old resources to avoid conflicts
-            echo "Cleaning up old resources..."
+            # Cleanup old resources to avoid conflicts and clear cache
+            echo "🧹 Limpando recursos antigos e cache..."
             docker stop orkestrai-ui || true
             docker rm orkestrai-ui || true
-            docker network rm orkestrai-network || true
-
+            
+            # Remove imagem antiga local para forçar pull da nova
+            docker rmi "$IMAGE" || true
+            
+            # Limpar cache do Docker (opcional, mas garante limpeza completa)
+            docker system prune -f || true
+            
             # Setup SSL (idempotent)
             ./scripts/setup_letsencrypt.sh
 
-            # Start containers
-            $COMPOSE_CMD -f docker-compose.prod.yml up -d --remove-orphans
+            # Pull da imagem mais recente (garantir que temos a versão atualizada)
+            echo "⬇️  Fazendo pull da imagem mais recente..."
+            docker pull "$IMAGE"
+
+            # Start containers com force recreate para garantir limpeza de cache
+            echo "🚀 Iniciando containers com limpeza de cache..."
+            $COMPOSE_CMD -f docker-compose.prod.yml up -d --force-recreate --no-deps --pull always ui
+
+            # Recarregar Nginx para aplicar novas configurações de cache
+            echo "🔄 Recarregando Nginx para aplicar configurações de cache..."
+            $COMPOSE_CMD -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
+            
+            # Aguardar container ficar saudável
+            echo "⏳ Aguardando container ficar pronto..."
+            sleep 10
+            
+            # Verificar se container está rodando
+            if ! docker ps | grep -q orkestrai-ui; then
+                echo "❌ Erro: Container não está rodando após deploy"
+                docker logs orkestrai-ui || true
+                exit 1
+            fi
+            
+            echo "✅ Deploy concluído com limpeza de cache"
 
       - name: Verify HTTP
         uses: appleboy/ssh-action@v1.0.3

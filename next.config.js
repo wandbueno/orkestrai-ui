@@ -7,6 +7,64 @@ const nextConfig = {
   // Habilitar output standalone para Docker
   output: 'standalone',
 
+  // Configurações de cache para evitar problemas em produção
+  onDemandEntries: {
+    // Período em ms que uma página permanece em cache
+    maxInactiveAge: 25 * 1000,
+    // Número de páginas que devem ser mantidas simultaneamente
+    pagesBufferLength: 2,
+  },
+
+  // Headers de segurança e cache para produção
+  async headers() {
+    return [
+      {
+        // Aplicar headers de no-cache para todas as rotas de autenticação
+        source: '/signin/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+          },
+          {
+            key: 'Pragma',
+            value: 'no-cache',
+          },
+          {
+            key: 'Expires',
+            value: '0',
+          },
+        ],
+      },
+      {
+        source: '/signup/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+          },
+          {
+            key: 'Pragma',
+            value: 'no-cache',
+          },
+          {
+            key: 'Expires',
+            value: '0',
+          },
+        ],
+      },
+      {
+        source: '/api/auth/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+          },
+        ],
+      },
+    ];
+  },
+
   allowedDevOrigins: [
     '192.168.1.6:3000',
     'localhost:3000',

@@ -14,6 +14,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 export default function AuthUI(props: any) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  
+  // Debug: Log props (client-side only)
+  useEffect(() => {
+    console.log('[AuthUI] Component mounted with props:', { 
+      allowOauth: props.allowOauth, 
+      viewProp: props.viewProp,
+      willRenderOAuth: props.viewProp !== 'update_password' && props.allowOauth
+    });
+  }, [props.allowOauth, props.viewProp]);
 
   // Get error/status messages from URL params
   const error = props.error || searchParams?.get('error');
@@ -81,13 +90,20 @@ export default function AuthUI(props: any) {
                 ? 'Digite seu email para receber um link mágico!'
                 : 'Digite seu email e senha para entrar!'}
       </p>
-      {props.viewProp !== 'update_password' &&
-        props.allowOauth && (
-          <>
-            <OauthSignIn invitationCode={props.invitationCode} />
-            {props.viewProp !== 'signup' && <Separator />}
-          </>
-        )}
+      {/* OAuth Sign In - Render if allowOauth is true and not update_password view */}
+      {props.viewProp !== 'update_password' && props.allowOauth ? (
+        <>
+          <OauthSignIn invitationCode={props.invitationCode} />
+          {props.viewProp !== 'signup' && <Separator />}
+        </>
+      ) : (
+        // Debug: Show why OAuth is not rendering (only in development)
+        process.env.NODE_ENV === 'development' && (
+          <div className="text-xs text-red-500 mt-2 p-2 bg-red-50 border border-red-200 rounded">
+            OAuth não renderizado: viewProp={props.viewProp}, allowOauth={String(props.allowOauth)}
+          </div>
+        )
+      )}
       {props.viewProp === 'password_signin' && (
         <PasswordSignIn
           allowEmail={props.allowEmail}
