@@ -5,7 +5,8 @@ import { cookies } from 'next/headers';
 import { getUser } from '@/utils/auth/queries';
 import {
   getAuthTypes,
-  getRedirectMethod
+  getRedirectMethod,
+  getAuthConfig
 } from '@/utils/auth-helpers/settings';
 
 export default async function SignUp({
@@ -26,9 +27,12 @@ export default async function SignUp({
   // Await searchParams in Next.js 15
   const resolvedSearchParams = await searchParams;
 
-  // Check for invitation code - redirect to signin if not provided
+  // Get auth configuration from backend
+  const authConfig = await getAuthConfig();
   const invitationCode = resolvedSearchParams.code;
-  if (!invitationCode) {
+
+  // Check for invitation code - redirect to signin if required but not provided
+  if (authConfig.requireInvitationCode && !invitationCode) {
     return redirect('/signin?error=Código de convite obrigatório&error_description=Você precisa de um código de convite válido para criar uma conta.');
   }
 
@@ -58,6 +62,7 @@ export default async function SignUp({
           status={resolvedSearchParams.status}
           statusDescription={resolvedSearchParams.status_description}
           invitationCode={invitationCode}
+          requireInvitationCode={authConfig.requireInvitationCode}
         />
       </div>
     </DefaultAuth>

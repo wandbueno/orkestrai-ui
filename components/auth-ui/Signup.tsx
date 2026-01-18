@@ -13,10 +13,11 @@ import { Input } from '../ui/input';
 interface SignUpProps {
   allowEmail: boolean;
   redirectMethod: string;
-  invitationCode: string;  // Required invitation code
+  invitationCode: string;  // Invitation code (optional if requireInvitationCode is false)
+  requireInvitationCode?: boolean;  // Whether invitation code is required
 }
 
-export default function SignUp({ allowEmail, redirectMethod, invitationCode }: SignUpProps) {
+export default function SignUp({ allowEmail, redirectMethod, invitationCode, requireInvitationCode = true }: SignUpProps) {
   const routerHook = useRouter();
   const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,12 +36,31 @@ export default function SignUp({ allowEmail, redirectMethod, invitationCode }: S
         className="mb-4"
         onSubmit={(e) => handleSubmit(e)}
       >
-        {/* Hidden invitation code field */}
-        <input
-          type="hidden"
-          name="invitationCode"
-          value={invitationCode}
-        />
+        {/* Hidden invitation code field (only if provided) */}
+        {invitationCode && (
+          <input
+            type="hidden"
+            name="invitationCode"
+            value={invitationCode}
+          />
+        )}
+        {/* Optional invitation code input field (if required but not provided via URL) */}
+        {requireInvitationCode && !invitationCode && (
+          <div className="grid gap-1">
+            <label className="text-zinc-950 dark:text-white" htmlFor="invitationCode">
+              Código de Convite
+            </label>
+            <Input
+              className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
+              id="invitationCode"
+              placeholder="Digite seu código de convite"
+              type="text"
+              name="invitationCode"
+              autoComplete="off"
+              required
+            />
+          </div>
+        )}
         <div className="grid gap-2">
           <div className="grid gap-1">
             <label className="text-zinc-950 dark:text-white" htmlFor="name">

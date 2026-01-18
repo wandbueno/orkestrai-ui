@@ -131,7 +131,8 @@ export default function AuthUI(props: any) {
         <SignUp
           allowEmail={props.allowEmail}
           redirectMethod={props.redirectMethod}
-          invitationCode={props.invitationCode}
+          invitationCode={props.invitationCode || ''}
+          requireInvitationCode={props.requireInvitationCode ?? true}
         />
       )}
     </div>

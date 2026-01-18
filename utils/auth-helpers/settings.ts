@@ -47,3 +47,27 @@ export const getDefaultSignInView = (preferredSignInView: string | null) => {
 export const getRedirectMethod = () => {
   return allowServerRedirect ? 'server' : 'client';
 };
+
+/**
+ * Get authentication configuration from backend
+ * Returns whether invitation code is required for registration
+ */
+export async function getAuthConfig(): Promise<{ requireInvitationCode: boolean }> {
+  try {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
+    const response = await fetch(`${API_BASE_URL}/api/auth/config`, {
+      cache: 'no-store',
+    });
+    
+    if (!response.ok) {
+      // Default to requiring invitation code if API fails
+      return { requireInvitationCode: true };
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching auth config:', error);
+    // Default to requiring invitation code on error
+    return { requireInvitationCode: true };
+  }
+}

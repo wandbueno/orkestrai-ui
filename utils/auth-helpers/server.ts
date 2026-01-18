@@ -259,14 +259,11 @@ export async function signUp(formData: FormData) {
     return redirectPath;
   }
 
-  if (!invitationCode) {
-    redirectPath = getErrorRedirect(
-      '/signup',
-      'Código de convite obrigatório.',
-      'Você precisa de um código de convite válido para criar uma conta.'
-    );
-    return redirectPath;
-  }
+  // Check if invitation code is required by fetching auth config
+  // Note: This is a server-side check, so we can't use the client-side function
+  // We'll validate on the backend, but we can provide better UX by checking here too
+  // For now, we'll let the backend handle the validation
+  // If invitationCode is empty, we'll still send it to backend and let backend decide
 
   if (!dataProcessingConsent) {
     redirectPath = getErrorRedirect(
