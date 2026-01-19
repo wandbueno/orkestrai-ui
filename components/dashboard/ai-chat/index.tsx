@@ -262,6 +262,18 @@ export default function Chat(props: Props) {
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
+  
+  // AbortController for cancelling streaming requests
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Function to stop/cancel the current generation
+  const handleStopGeneration = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setLoading(false);
+  }, []);
 
   // Agents state
   interface Agent {
@@ -698,12 +710,16 @@ export default function Chat(props: Props) {
       let sessionMetadataProcessed = false;
       let shouldStopProcessing = false; // Flag to stop processing when redirecting to new session
 
+      // Create AbortController for this request
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       // Use streaming API
       await apiClient.postStream(
         '/api/agents/chat/stream',
         requestBody,
         (chunk: string) => {
-          if (shouldStopProcessing) return;
+          if (shouldStopProcessing || controller.signal.aborted) return;
 
           chunkCount++;
 
@@ -806,8 +822,12 @@ export default function Chat(props: Props) {
           processContentChunk(chunk);
         },
         true,
-        filesToSend.length > 0 ? filesToSend : undefined
+        filesToSend.length > 0 ? filesToSend : undefined,
+        controller.signal
       );
+
+      // Clear abort controller reference
+      abortControllerRef.current = null;
 
       // Mark streaming as complete
       isDisplaying = false;
@@ -818,6 +838,17 @@ export default function Chat(props: Props) {
       });
 
     } catch (error: any) {
+      // Clear abort controller reference
+      abortControllerRef.current = null;
+      
+      // Check if request was cancelled by user
+      if (error.message === 'CANCELLED') {
+        // User cancelled - just remove the placeholder assistant message, keep user message
+        setMessages(prev => prev.slice(0, -1));
+        toast.info('Geração cancelada');
+        return;
+      }
+      
       // Check if it's a token limit error
       const isTokenError = error.message?.includes('Token limit exceeded') ||
         error.message?.includes('limite de tokens') ||
@@ -1011,6 +1042,7 @@ export default function Chat(props: Props) {
                   <div className="mt-12 w-full max-w-4xl pb-6 md:pb-8">
                     <ChatInput
                       onSendMessage={handleSendMessage}
+                      onStopGeneration={handleStopGeneration}
                       isLoading={loading}
                       placeholder="Pergunte algo..."
                     />
@@ -1141,9 +1173,10 @@ export default function Chat(props: Props) {
             <div className="mx-auto max-w-4xl w-full">
               <ChatInput
                 onSendMessage={handleSendMessage}
+                onStopGeneration={handleStopGeneration}
                 isLoading={loading}
                 placeholder="Pergunte algo..."
-                disabled={loading || loadingHistory}
+                disabled={loadingHistory}
               />
             </div>
           </div>

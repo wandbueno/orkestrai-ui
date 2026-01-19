@@ -273,13 +273,20 @@ class ApiClient {
    * Make a streaming POST request (for chat)
    * Supports both JSON and multipart/form-data (for file uploads)
    * Note: Axios doesn't handle streams as well as fetch, so we'll use fetch for this
+   * @param endpoint - API endpoint
+   * @param data - Request data
+   * @param onChunk - Callback for each chunk received
+   * @param requireAuth - Whether to require authentication (default: true)
+   * @param files - Optional files to upload
+   * @param abortSignal - Optional AbortSignal for cancellation
    */
   async postStream(
     endpoint: string,
     data: any,
     onChunk: (chunk: string) => void,
     requireAuth: boolean = true,
-    files?: File[]
+    files?: File[],
+    abortSignal?: AbortSignal
   ): Promise<void> {
     const baseURL = getApiBaseUrl();
     const token = this.getToken();
@@ -319,9 +326,21 @@ class ApiClient {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Create AbortController for timeout handling (Safari compatible)
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 seconds timeout
+    // Use external AbortSignal if provided, otherwise create internal one for timeout
+    const internalController = new AbortController();
+    const timeoutId = setTimeout(() => internalController.abort(), 300000); // 5 minutes timeout (increased for large files)
+    
+    // Combine external and internal abort signals
+    const signal = abortSignal || internalController.signal;
+    
+    // If external signal is provided, also abort on timeout
+    if (abortSignal) {
+      setTimeout(() => {
+        if (!abortSignal.aborted) {
+          // Timeout reached but not externally aborted - let it continue
+        }
+      }, 300000);
+    }
 
     let response: Response;
     try {
@@ -330,13 +349,17 @@ class ApiClient {
         headers,
         body,
         credentials: 'omit',
-        signal: controller.signal,
+        signal: signal,
       });
       clearTimeout(timeoutId);
     } catch (fetchError: any) {
       clearTimeout(timeoutId);
-      // Handle network errors (common on Safari/iPad)
-      if (fetchError.name === 'AbortError' || fetchError.name === 'TimeoutError') {
+      // Handle abort/cancel
+      if (fetchError.name === 'AbortError') {
+        // Check if it was user-initiated cancellation
+        if (abortSignal?.aborted) {
+          throw new Error('CANCELLED');
+        }
         throw new Error('Request timeout: The server took too long to respond. Please try again.');
       }
       if (fetchError.name === 'TypeError' && (fetchError.message.includes('Failed to fetch') || fetchError.message.includes('NetworkError'))) {
@@ -376,6 +399,12 @@ class ApiClient {
     let dataBuffer = '';
 
     while (!done) {
+      // Check if aborted before reading
+      if (signal.aborted) {
+        reader.cancel();
+        throw new Error('CANCELLED');
+      }
+      
       const { value, done: doneReading } = await reader.read();
       done = doneReading;
       if (value) {

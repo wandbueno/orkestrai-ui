@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
+    onStopGeneration?: () => void;
     isLoading: boolean;
     placeholder?: string;
     disabled?: boolean;
@@ -11,6 +12,7 @@ interface ChatInputProps {
 
 export function ChatInput({
     onSendMessage,
+    onStopGeneration,
     isLoading,
     placeholder = "Pergunte algo...",
     disabled = false
@@ -465,23 +467,30 @@ export function ChatInput({
                                     >
                                         <MicrophoneIcon className="h-5 w-5" />
                                     </button>
-                                    <button
-                                        type="button"
-                                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
-                                            hasContent
-                                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
-                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
-                                        }`}
-                                        onClick={handleSendMessage}
-                                        disabled={isLoading || disabled || !hasContent}
-                                        title="Enviar mensagem"
-                                    >
-                                        {isLoading ? (
+                                    {isLoading ? (
+                                        <button
+                                            type="button"
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-all duration-200"
+                                            onClick={onStopGeneration}
+                                            title="Parar geração"
+                                        >
                                             <StopIcon className="h-5 w-5" />
-                                        ) : (
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                                                hasContent
+                                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
+                                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
+                                            }`}
+                                            onClick={handleSendMessage}
+                                            disabled={disabled || !hasContent}
+                                            title="Enviar mensagem"
+                                        >
                                             <ArrowUpIcon className="h-5 w-5" />
-                                        )}
-                                    </button>
+                                        </button>
+                                    )}
                                 </>
                             )}
                         </div>
@@ -541,23 +550,30 @@ export function ChatInput({
                                         >
                                             <MicrophoneIcon className="h-5 w-5" />
                                         </button>
-                                        <button
-                                            type="button"
-                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
-                                                hasContent
-                                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
-                                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
-                                            }`}
-                                            onClick={handleSendMessage}
-                                            disabled={isLoading || disabled || !hasContent}
-                                            title="Enviar mensagem"
-                                        >
-                                            {isLoading ? (
+                                        {isLoading ? (
+                                            <button
+                                                type="button"
+                                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600 transition-all duration-200"
+                                                onClick={onStopGeneration}
+                                                title="Parar geração"
+                                            >
                                                 <StopIcon className="h-5 w-5" />
-                                            ) : (
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                                                    hasContent
+                                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
+                                                        : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
+                                                }`}
+                                                onClick={handleSendMessage}
+                                                disabled={disabled || !hasContent}
+                                                title="Enviar mensagem"
+                                            >
                                                 <ArrowUpIcon className="h-5 w-5" />
-                                            )}
-                                        </button>
+                                            </button>
+                                        )}
                                     </>
                                 )}
                             </div>
