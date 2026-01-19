@@ -355,6 +355,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // Scroll to bottom when history finishes loading
+  useEffect(() => {
+    if (!loadingHistory && messages.length > 0 && messagesEndRef.current) {
+      // Use setTimeout to ensure DOM has updated
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+      }, 100);
+    }
+  }, [loadingHistory, messages.length]);
+
   // Load session history function
   const loadSessionHistory = async (sessionIdParam: string) => {
     try {
