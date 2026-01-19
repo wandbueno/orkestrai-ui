@@ -262,6 +262,7 @@ export default function Chat(props: Props) {
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   
   // AbortController for cancelling streaming requests
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -366,10 +367,13 @@ export default function Chat(props: Props) {
 
   // Scroll to bottom when history finishes loading
   useEffect(() => {
-    if (!loadingHistory && messages.length > 0 && messagesEndRef.current) {
+    if (!loadingHistory && messages.length > 0 && messagesContainerRef.current) {
       // Use setTimeout to ensure DOM has updated
       setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+        const container = messagesContainerRef.current;
+        if (container) {
+          container.scrollTop = container.scrollHeight;
+        }
       }, 100);
     }
   }, [loadingHistory, messages.length]);
@@ -922,6 +926,7 @@ export default function Chat(props: Props) {
         {/* Messages Area - uses flex-1 to fill available space above the input */}
         {/* The input bar is part of the flex layout, not fixed, so scrollbar stops before it */}
         <div 
+          ref={messagesContainerRef}
           className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden chat-page-scrollbar ${messages.length > 0 ? 'pb-4' : 'pb-0 flex items-center justify-center'}`}
         >
           {loadingHistory && (

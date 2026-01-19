@@ -488,6 +488,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [selectedStoreIds, setSelectedStoreIds] = useState<number[]>([]);
   const [selectedFileIds, setSelectedFileIds] = useState<number[]>([]);
 
@@ -606,10 +607,13 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   // Scroll to bottom when history finishes loading
   useEffect(() => {
-    if (!loadingHistory && messages.length > 0 && messagesEndRef.current) {
+    if (!loadingHistory && messages.length > 0 && messagesContainerRef.current) {
       // Use setTimeout to ensure DOM has updated
       setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+        const container = messagesContainerRef.current;
+        if (container) {
+          container.scrollTop = container.scrollHeight;
+        }
       }, 100);
     }
   }, [loadingHistory, messages.length]);
@@ -1748,7 +1752,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
         ) : null}
 
         {/* Messages Area */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain chat-page-scrollbar">
+        <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain chat-page-scrollbar">
           {loadingHistory ? (
             <div className="flex h-full items-center justify-center px-4">
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center">

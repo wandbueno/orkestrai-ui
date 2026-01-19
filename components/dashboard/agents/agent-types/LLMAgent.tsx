@@ -357,10 +357,13 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
 
   // Scroll to bottom when history finishes loading
   useEffect(() => {
-    if (!loadingHistory && messages.length > 0 && messagesEndRef.current) {
+    if (!loadingHistory && messages.length > 0 && messagesContainerRef.current) {
       // Use setTimeout to ensure DOM has updated
       setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+        const container = messagesContainerRef.current;
+        if (container) {
+          container.scrollTop = container.scrollHeight;
+        }
       }, 100);
     }
   }, [loadingHistory, messages.length]);
@@ -1335,7 +1338,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           </Collapsible>
         )}
         {/* Messages Area - Scrollable content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain chat-page-scrollbar">
+        <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain chat-page-scrollbar">
           {loadingHistory ? (
             /* Loading State */
             <div className="flex h-full items-center justify-center px-4">
