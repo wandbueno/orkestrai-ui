@@ -80,9 +80,9 @@ export async function requestPasswordUpdate(formData: FormData) {
 
   if (!isValidEmail(email)) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/forgot_password',
-      'Invalid email address.',
-      'Please try again.'
+      '/signin/forgot_password',
+      'Email inválido.',
+      'Por favor, verifique o email e tente novamente.'
     );
     return redirectPath;
   }
@@ -100,25 +100,25 @@ export async function requestPasswordUpdate(formData: FormData) {
     // Backend always returns success for security reasons
     if (response.ok) {
       redirectPath = getStatusRedirect(
-        '/dashboard/signin/forgot_password',
-        'Success!',
-        'Please check your email for a password reset link. You may now close this tab.',
+        '/signin/forgot_password',
+        'Email enviado!',
+        'Verifique sua caixa de entrada para o link de recuperação de senha.',
         true
       );
     } else {
       const error = await response.json();
-      const errorMessage = error.detail?.[0]?.msg || error.message || 'Password reset email could not be sent.';
+      const errorMessage = error.detail?.[0]?.msg || error.message || 'Não foi possível enviar o email de recuperação.';
       redirectPath = getErrorRedirect(
-        '/dashboard/signin/forgot_password',
-        'Hmm... Something went wrong.',
+        '/signin/forgot_password',
+        'Algo deu errado.',
         errorMessage
       );
     }
   } catch (error: any) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/forgot_password',
-      'Hmm... Something went wrong.',
-      error.message || 'Password reset email could not be sent.'
+      '/signin/forgot_password',
+      'Algo deu errado.',
+      error.message || 'Não foi possível enviar o email de recuperação.'
     );
   }
 
@@ -405,12 +405,27 @@ export async function updatePassword(formData: FormData) {
   const email = String(formData.get('email') || '').trim();
   let redirectPath: string;
 
+  // Build redirect URL with token and email for error cases
+  const resetPasswordUrl = token && email 
+    ? `/reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`
+    : '/signin/forgot_password';
+
+  // Validate password length
+  if (password.length < 8) {
+    redirectPath = getErrorRedirect(
+      resetPasswordUrl,
+      'Senha muito curta.',
+      'A senha deve ter pelo menos 8 caracteres.'
+    );
+    return redirectPath;
+  }
+
   // Check that the password and confirmation match
   if (password !== passwordConfirm) {
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/update_password',
-      'Your password could not be updated.',
-      'Passwords do not match.'
+      resetPasswordUrl,
+      'As senhas não coincidem.',
+      'Por favor, verifique se as senhas são iguais.'
     );
     return redirectPath;
   }
@@ -434,32 +449,50 @@ export async function updatePassword(formData: FormData) {
 
       if (!response.ok) {
         const error = await response.json();
-        const errorMessage = error.detail?.[0]?.msg || error.message || 'Your password could not be updated.';
-        redirectPath = getErrorRedirect(
-          '/dashboard/signin/update_password',
-          'Your password could not be updated.',
-          errorMessage
-        );
+        let errorMessage = error.detail || error.message || 'Não foi possível atualizar sua senha.';
+        
+        // Handle specific error cases
+        if (typeof errorMessage === 'string' && errorMessage.includes('expired')) {
+          errorMessage = 'O link de recuperação expirou. Solicite um novo link.';
+          redirectPath = getErrorRedirect(
+            '/signin/forgot_password',
+            'Link expirado.',
+            errorMessage
+          );
+        } else if (typeof errorMessage === 'string' && errorMessage.includes('Invalid')) {
+          errorMessage = 'Link inválido ou já utilizado. Solicite um novo link.';
+          redirectPath = getErrorRedirect(
+            '/signin/forgot_password',
+            'Link inválido.',
+            errorMessage
+          );
+        } else {
+          redirectPath = getErrorRedirect(
+            resetPasswordUrl,
+            'Erro ao atualizar senha.',
+            typeof errorMessage === 'string' ? errorMessage : 'Não foi possível atualizar sua senha.'
+          );
+        }
       } else {
         redirectPath = getStatusRedirect(
-          '/dashboard/signin/password_signin',
-          'Success!',
-          'Your password has been updated. Please sign in with your new password.'
+          '/signin',
+          'Senha atualizada!',
+          'Sua senha foi redefinida com sucesso. Faça login com sua nova senha.'
         );
       }
     } catch (error: any) {
       redirectPath = getErrorRedirect(
-        '/dashboard/signin/update_password',
-        'Hmm... Something went wrong.',
-        error.message || 'Your password could not be updated.'
+        resetPasswordUrl,
+        'Algo deu errado.',
+        error.message || 'Não foi possível atualizar sua senha.'
       );
     }
   } else {
-    // If no token/email, this is a regular password update (not implemented in backend yet)
+    // If no token/email, redirect to forgot password page
     redirectPath = getErrorRedirect(
-      '/dashboard/signin/update_password',
-      'Password update not available.',
-      'Please use the password reset link from your email.'
+      '/signin/forgot_password',
+      'Link inválido.',
+      'Use o link de recuperação enviado por email.'
     );
   }
 

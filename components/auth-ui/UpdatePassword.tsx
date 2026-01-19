@@ -9,17 +9,21 @@ import { Input } from '../ui/input';
 
 interface UpdatePasswordProps {
   redirectMethod: string;
+  token?: string;
+  email?: string;
 }
 
 export default function UpdatePassword({
-  redirectMethod
+  redirectMethod,
+  token,
+  email
 }: UpdatePasswordProps) {
   const routerHook = useRouter();
   const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    setIsSubmitting(true); // Disable the button while the request is being handled
+    setIsSubmitting(true);
     await handleRequest(e, updatePassword, router);
     setIsSubmitting(false);
   };
@@ -31,6 +35,10 @@ export default function UpdatePassword({
         className="mb-4"
         onSubmit={(e) => handleSubmit(e)}
       >
+        {/* Hidden fields for token and email (for password reset flow) */}
+        {token && <input type="hidden" name="token" value={token} />}
+        {email && <input type="hidden" name="email" value={email} />}
+        
         <div className="grid gap-2">
           <div className="grid gap-1">
             <label className="text-zinc-950 dark:text-white" htmlFor="password">
@@ -42,7 +50,9 @@ export default function UpdatePassword({
               placeholder="Sua nova senha"
               type="password"
               name="password"
-              autoComplete="current-password"
+              autoComplete="new-password"
+              minLength={8}
+              required
             />
             <label
               className="text-zinc-950 dark:text-white"
@@ -56,12 +66,15 @@ export default function UpdatePassword({
               placeholder="Confirme sua nova senha"
               type="password"
               name="passwordConfirm"
-              autoComplete="current-password"
+              autoComplete="new-password"
+              minLength={8}
+              required
             />
           </div>
           <Button
             type="submit"
             className="mt-2 flex h-[unset] w-full items-center justify-center rounded-lg px-4 py-4 text-sm font-medium"
+            disabled={isSubmitting}
           >
             {isSubmitting ? (
               <svg
