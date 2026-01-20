@@ -358,13 +358,20 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   // Scroll to bottom when history finishes loading
   useEffect(() => {
     if (!loadingHistory && messages.length > 0 && messagesContainerRef.current) {
-      // Use setTimeout to ensure DOM has updated
-      setTimeout(() => {
+      // Scroll multiple times to ensure content is fully rendered
+      // First scroll immediately
+      const scrollToBottom = () => {
         const container = messagesContainerRef.current;
         if (container) {
           container.scrollTop = container.scrollHeight;
         }
-      }, 100);
+      };
+      
+      // Scroll after short delays to handle async content rendering (markdown, images, etc.)
+      scrollToBottom();
+      setTimeout(scrollToBottom, 100);
+      setTimeout(scrollToBottom, 300);
+      setTimeout(scrollToBottom, 500);
     }
   }, [loadingHistory, messages.length]);
 
