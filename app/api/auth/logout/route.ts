@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * API route to logout and clear auth token
@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
  * 
  * IMPORTANT: Cookie was set without explicit domain, so must be deleted WITHOUT domain
  */
-async function logout() {
+async function logout(request: NextRequest) {
   const cookieStore = await cookies();
 
   // PROBLEMA: Cookie pode ter sido criado COM ou SEM domain dependendo do método de login
@@ -55,20 +55,24 @@ async function logout() {
   cookieStore.delete('auth_token');
 
   // Redirect to sign-in page with cleared flag to prevent loops
-  // Use relative path to avoid domain/cors issues
+  // Use the request URL to build the redirect URL (avoids issues with 0.0.0.0)
   const redirectUrl = '/signin?cleared=true';
   
+  // Build URL using request origin to avoid issues with NEXT_PUBLIC_SITE_URL being 0.0.0.0
+  const baseUrl = request.nextUrl.origin;
+  const finalUrl = new URL(redirectUrl, baseUrl);
+  
   // Use 303 See Other to ensure GET request and prevent caching
-  return NextResponse.redirect(new URL(redirectUrl, process.env.NEXT_PUBLIC_SITE_URL || 'https://orkestrai.com.br'), { 
+  return NextResponse.redirect(finalUrl, { 
     status: 303 
   });
 }
 
-export async function POST() {
-  return logout();
+export async function POST(request: NextRequest) {
+  return logout(request);
 }
 
-export async function GET() {
-  return logout();
+export async function GET(request: NextRequest) {
+  return logout(request);
 }
 
