@@ -12,14 +12,13 @@ export const getURL = (path?: string) => {
 
   // Make sure to include `https://` when not localhost.
   url = url.includes('http') ? url : `https://${url}`;
-  // Make sure to including trailing `/`.
-  url = url.endsWith('/') ? url : `${url}/`;
+  // Remove trailing slash for consistent concatenation
+  url = url.endsWith('/') ? url.slice(0, -1) : url;
 
   if (path) {
-    path = path.replace(/^\/+/, '');
-
-    // Concatenate the URL and the path.
-    return path ? `${url}/${path}` : url;
+    // Ensure path starts with /
+    path = path.startsWith('/') ? path : `/${path}`;
+    return `${url}${path}`;
   }
 
   return url;

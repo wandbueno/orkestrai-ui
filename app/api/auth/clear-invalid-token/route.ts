@@ -1,39 +1,43 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { getURL } from '@/utils/helpers';
 
 /**
  * API route to clear invalid auth token and redirect to signin
  * This is called when a token is detected as invalid
  * 
- * IMPORTANT: Cookie was set without explicit domain, so must be deleted WITHOUT domain
+ * Clears the cookie and redirects to signin with a flag to prevent loops
  */
 export async function GET(request: Request) {
   const cookieStore = await cookies();
   
   // Clear the cookie by setting it to empty with maxAge: 0
-  // Must match how it was set (without explicit domain)
-  cookieStore.set('auth_token', '', {
+  // Try multiple variations to ensure it's cleared regardless of how it was set
+  const clearOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     maxAge: 0,
     path: '/',
     expires: new Date(0),
-  });
+  };
+  
+  // Clear without domain (default)
+  cookieStore.set('auth_token', '', clearOptions);
+  
+  // Also try to delete the cookie explicitly
+  cookieStore.delete('auth_token');
 
   // Get the redirect URL from query params or use default
   const { searchParams } = new URL(request.url);
   const redirectTo = searchParams.get('redirect') || '/signin';
 
-  // Prevent redirect loops - if redirecting to signin and we're already clearing, go directly
-  // Use absolute URL to avoid any relative path issues
-  const redirectUrl = redirectTo.startsWith('http') ? redirectTo : getURL(redirectTo);
+  // Build redirect URL - use relative path to avoid domain issues
+  // The 'cleared' parameter prevents infinite loops
+  const redirectPath = redirectTo.startsWith('/') ? redirectTo : `/${redirectTo}`;
+  const separator = redirectPath.includes('?') ? '&' : '?';
+  const finalPath = `${redirectPath}${separator}cleared=true`;
   
-  // Add a query parameter to prevent loops
-  const finalUrl = new URL(redirectUrl);
-  finalUrl.searchParams.set('cleared', 'true');
-  
-  return NextResponse.redirect(finalUrl.toString());
+  // Use 303 See Other to ensure GET request and prevent caching
+  return NextResponse.redirect(new URL(finalPath, request.url), { status: 303 });
 }
 
