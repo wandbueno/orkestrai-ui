@@ -19,7 +19,6 @@ const sizeConfig = {
 
 export function Logo({ size = 'md', showIcon = false, className }: LogoProps) {
   const [lightError, setLightError] = useState(false);
-  const [darkError, setDarkError] = useState(false);
   const config = sizeConfig[size];
 
   if (showIcon) {
@@ -60,22 +59,10 @@ export function Logo({ size = 'md', showIcon = false, className }: LogoProps) {
         </span>
       )}
 
-      {/* Dark mode logo - uses light logo with invert filter */}
-      {!darkError ? (
-        <Image
-          src="/img/light/ai-chat/logo-black.png"
-          alt="OrkestrAI"
-          width={config.width}
-          height={config.height}
-          className="object-contain hidden dark:block invert"
-          onError={() => setDarkError(true)}
-          priority
-        />
-      ) : (
-        <span className={cn(config.text, "font-bold text-white hidden dark:block")}>
-          OrkestrAI
-        </span>
-      )}
+      {/* Dark mode - use text (no dark logo image available) */}
+      <span className={cn(config.text, "font-bold text-white hidden dark:block")}>
+        OrkestrAI
+      </span>
     </div>
   );
 }
