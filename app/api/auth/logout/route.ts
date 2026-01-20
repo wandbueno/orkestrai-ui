@@ -10,23 +10,34 @@ import { NextResponse } from 'next/server';
 async function logout() {
   const cookieStore = await cookies();
 
-  // Delete the cookie - must match how it was set (without explicit domain)
-  // The cookie was set with: path: '/', no domain (Next.js uses current host)
-  cookieStore.set('auth_token', '', {
+  // Delete the cookie - must match EXACTLY how it was set
+  // In production, cookie was set with domain: '.orkestrai.com.br'
+  // In development, cookie was set without domain
+  const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     maxAge: 0, // Expire immediately
     path: '/',
     expires: new Date(0), // Also set to past date for extra compatibility
-  });
+    // CRITICAL: Must include domain if it was set during login
+    ...(process.env.NODE_ENV === 'production' ? { domain: '.orkestrai.com.br' } : {}),
+  };
+  
+  // Delete with matching options
+  cookieStore.set('auth_token', '', cookieOptions);
+  
+  // Also try explicit delete as fallback
+  cookieStore.delete('auth_token');
 
   // Redirect to sign-in page with cleared flag to prevent loops
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://orkestrai.com.br';
-  const url = new URL('/signin', baseUrl);
-  url.searchParams.set('cleared', 'true');
+  // Use relative path to avoid domain/cors issues
+  const redirectUrl = '/signin?cleared=true';
   
-  return NextResponse.redirect(url.toString());
+  // Use 303 See Other to ensure GET request and prevent caching
+  return NextResponse.redirect(new URL(redirectUrl, process.env.NEXT_PUBLIC_SITE_URL || 'https://orkestrai.com.br'), { 
+    status: 303 
+  });
 }
 
 export async function POST() {

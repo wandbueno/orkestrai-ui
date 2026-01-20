@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const cookieStore = await cookies();
   
   // Clear the cookie by setting it to empty with maxAge: 0
-  // Try multiple variations to ensure it's cleared regardless of how it was set
+  // Must match EXACTLY how it was set (including domain in production)
   const clearOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -19,9 +19,11 @@ export async function GET(request: Request) {
     maxAge: 0,
     path: '/',
     expires: new Date(0),
+    // CRITICAL: Must include domain if it was set during login
+    ...(process.env.NODE_ENV === 'production' ? { domain: '.orkestrai.com.br' } : {}),
   };
   
-  // Clear without domain (default)
+  // Clear with matching options
   cookieStore.set('auth_token', '', clearOptions);
   
   // Also try to delete the cookie explicitly
