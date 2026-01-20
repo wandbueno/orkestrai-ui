@@ -22,11 +22,13 @@ export async function proxy(request: NextRequest) {
   }
   
   // If accessing auth route with valid token, redirect to ai-chat
-  // Skip redirect for update_password page and status/error redirects
+  // Skip redirect for update_password page, status/error redirects, and cleared flag
   if (isAuthRoute && authToken && !pathname.includes('update_password')) {
     const url = new URL(request.url);
-    // Don't redirect if there are status/error messages in URL (let them display first)
-    if (!url.searchParams.has('status') && !url.searchParams.has('error')) {
+    // Don't redirect if:
+    // - There are status/error messages in URL (let them display first)
+    // - cleared=true is present (user just logged out, cookie deletion in progress)
+    if (!url.searchParams.has('status') && !url.searchParams.has('error') && !url.searchParams.has('cleared')) {
       return NextResponse.redirect(new URL('/ai-chat', request.url));
     }
   }
