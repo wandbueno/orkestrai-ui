@@ -1,8 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { apiClient } from '@/lib/apiClient';
-import { getToken } from '@/lib/auth';
 
 export interface ModelOption {
   id: string;
@@ -20,188 +18,81 @@ interface ModelContextType {
 
 const ModelContext = createContext<ModelContextType | undefined>(undefined);
 
+/**
+ * FIXED MODEL LIST
+ * 
+ * This list is maintained manually to ensure all models are always available.
+ * The previous approach of fetching from API caused issues when:
+ * - Tensoria (Llama) was slow to respond
+ * - Cache invalidation happened at the wrong time
+ * - Network issues caused partial responses
+ * 
+ * To add/remove models, update this list directly.
+ * Models are displayed in the order they appear here.
+ */
+const AVAILABLE_MODELS: ModelOption[] = [
+  // OpenAI models
+  { id: 'openai/gpt-4o', name: 'Gpt 4o', provider: 'OpenAI' },
+  { id: 'openai/gpt-4o-mini', name: 'Gpt 4o Mini', provider: 'OpenAI' },
+  { id: 'openai/gpt-5.1', name: 'Gpt 5.1', provider: 'OpenAI' },
+  { id: 'openai/gpt-5.2', name: 'Gpt 5.2', provider: 'OpenAI' },
+  
+  // Google Gemini models
+  { id: 'gemini/gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'Google' },
+  { id: 'gemini/gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'Google' },
+  { id: 'gemini/gemini-3-pro-preview', name: 'Gemini 3 Pro (Preview)', provider: 'Google' },
+  
+  // Meta Llama models (via Tensoria)
+  { id: 'tensoria/llama3.2:latest', name: 'Llama3.2:latest', provider: 'Meta' },
+];
+
 export function ModelProvider({ children }: { children: React.ReactNode }) {
-  // Load model from localStorage on mount, fallback to empty string
+  // Load model from localStorage on mount, fallback to first available model
   const [model, setModelState] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('selectedModel');
-      return saved || '';
+      // Validate saved model exists in available models
+      if (saved && AVAILABLE_MODELS.find(m => m.id === saved)) {
+        return saved;
+      }
     }
-    return '';
+    // Default to first model
+    return AVAILABLE_MODELS[0]?.id || '';
   });
-  const [models, setModels] = useState<ModelOption[]>([]);
-  const [loadingModels, setLoadingModels] = useState<boolean>(false);
+  
+  // Use fixed model list - no loading needed
+  const [models] = useState<ModelOption[]>(AVAILABLE_MODELS);
+  const [loadingModels] = useState<boolean>(false);
 
   // Wrapper for setModel that also persists to localStorage
   const setModel = useCallback((newModel: string) => {
     setModelState(newModel);
     if (typeof window !== 'undefined') {
       localStorage.setItem('selectedModel', newModel);
-      localStorage.setItem('selectedModel', newModel);
     }
   }, []);
 
-  // Helper function to format model name
-  const formatModelName = (modelId: string): string => {
-    const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
-
-    if (modelName === 'gemini-3-pro-preview') {
-      return 'Gemini 3 Pro (Preview)';
-    }
-
-    if (modelName === 'gemini-2.0-flash-thinking-exp') {
-      return 'Gemini 2.0 Flash Thinking';
-    }
-
-    if (modelName === 'deepseek-reasoner') {
-      return 'DeepSeek R1';
-    }
-
-    if (modelName === 'deepseek-chat') {
-      return 'DeepSeek V3';
-    }
-
-    if (modelName === 'o1-preview') {
-      return 'o1 Preview';
-    }
-
-    if (modelName === 'o1-mini') {
-      return 'o1 Mini';
-    }
-
-    return modelName
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
-  };
-
-  // Helper function to get provider name
-  const getProviderName = (modelId: string): string => {
-    if (modelId.includes('gemini')) return 'Google';
-    if (modelId.includes('gpt') || modelId.includes('openai') || modelId.includes('o1')) return 'OpenAI';
-    if (modelId.includes('claude')) return 'Anthropic';
-    if (modelId.includes('llama')) return 'Meta';
-    if (modelId.includes('mistral')) return 'Mistral';
-    if (modelId.includes('deepseek')) return 'DeepSeek';
-    return 'AI';
-  };
-
-  // Load models from API
-  const loadModels = useCallback(async () => {
-    try {
-      setLoadingModels(true);
-      // Endpoint doesn't require authentication, so we pass requireAuth: false
-      const response = await apiClient.get<{ providers: Record<string, string[]> }>('/api/models', false);
-
-      if (response && response.providers) {
-        const modelList: ModelOption[] = [];
-
-        Object.entries(response.providers).forEach(([providerKey, modelIds]) => {
-          (modelIds as string[]).forEach((modelId: string) => {
-            modelList.push({
-              id: modelId,
-              name: formatModelName(modelId),
-              provider: getProviderName(modelId),
-            });
-          });
-        });
-
-        // Sort by provider order: OpenAI first, then Google, then others
-        // This ensures the order matches what the backend returns
-        const providerOrder: Record<string, number> = {
-          'OpenAI': 0,
-          'Google': 1,
-          'DeepSeek': 2,
-          'Anthropic': 3,
-          'Meta': 4,
-          'Mistral': 5,
-          'AI': 6,
-        };
-
-        modelList.sort((a, b) => {
-          const orderA = providerOrder[a.provider] ?? 99;
-          const orderB = providerOrder[b.provider] ?? 99;
-          if (orderA !== orderB) {
-            return orderA - orderB;
-          }
-          return a.name.localeCompare(b.name);
-        });
-
-        setModels(modelList);
-
-        // Only set default model if no model is currently selected
-        // This preserves user's selection from localStorage
-        setModelState(currentModel => {
-          if (!currentModel && modelList.length > 0) {
-            const savedModel = typeof window !== 'undefined' ? localStorage.getItem('selectedModel') : null;
-            if (savedModel && modelList.find(m => m.id === savedModel)) {
-              // Use saved model if it's still available
-              // Use saved model if it's still available
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('selectedModel', savedModel);
-              }
-              return savedModel;
-            } else {
-              // Use first available model as default
-              // Use first available model as default
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('selectedModel', modelList[0].id);
-              }
-              return modelList[0].id;
-            }
-          }
-          return currentModel;
-        });
-      }
-    } catch (error: any) {
-      // Silently handle errors - don't break the app if models can't be loaded
-      // Only log if it's not a timeout or network error (those are expected when backend is down)
-      const errorMessage = error?.message || String(error);
-      const isNetworkError = errorMessage.includes('timeout') ||
-        errorMessage.includes('Network error') ||
-        errorMessage.includes('Failed to fetch') ||
-        errorMessage.includes('ECONNABORTED');
-
-      if (!isNetworkError) {
-        // Only log unexpected errors
-        console.warn('⚠️ Could not load models from API:', errorMessage);
-      }
-
-      // Set empty models array so UI doesn't break
-      setModels([]);
-    } finally {
-      setLoadingModels(false);
-    }
-  }, []);
-
-  // Load models on mount
+  // Sync token on mount (for API calls, not for model loading)
   useEffect(() => {
-    const syncAndLoad = async () => {
+    const syncToken = async () => {
       try {
-        // Try to sync token first (non-blocking)
-        try {
-          const tokenResponse = await fetch('/api/auth/token');
-          if (tokenResponse.ok) {
-            const { token } = await tokenResponse.json();
-            if (token) {
-              apiClient.setToken(token);
-            }
+        const tokenResponse = await fetch('/api/auth/token');
+        if (tokenResponse.ok) {
+          const { token } = await tokenResponse.json();
+          if (token) {
+            // Import apiClient dynamically to avoid circular dependencies
+            const { apiClient } = await import('@/lib/apiClient');
+            apiClient.setToken(token);
           }
-        } catch (tokenError) {
-          // Silently handle token sync errors - not critical for model loading
-          console.warn('⚠️ Could not sync auth token:', tokenError);
         }
-
-        // Load models (this endpoint doesn't require auth, so it can run independently)
-        await loadModels();
-      } catch (error) {
-        // Error already handled in loadModels
-        console.warn('⚠️ Error in syncAndLoad:', error);
+      } catch (tokenError) {
+        // Silently handle token sync errors
+        console.warn('⚠️ Could not sync auth token:', tokenError);
       }
     };
 
-    syncAndLoad();
-  }, [loadModels]);
+    syncToken();
+  }, []);
 
   const currentModel = models.find(m => m.id === model) || models[0];
 
