@@ -10,24 +10,48 @@ import { NextResponse } from 'next/server';
 async function logout() {
   const cookieStore = await cookies();
 
-  // Delete the cookie - must match EXACTLY how it was set
-  // In production, cookie was set with domain: '.orkestrai.com.br'
-  // In development, cookie was set without domain
-  const cookieOptions = {
+  // PROBLEMA: Cookie pode ter sido criado COM ou SEM domain dependendo do método de login
+  // - signInWithPassword/signUp: COM domain em produção
+  // - OAuth callbacks: SEM domain (comentário diz "Don't set domain")
+  // 
+  // SOLUÇÃO: Tentar deletar de TODAS as formas possíveis
+  
+  const baseOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
-    maxAge: 0, // Expire immediately
+    maxAge: 0,
     path: '/',
-    expires: new Date(0), // Also set to past date for extra compatibility
-    // CRITICAL: Must include domain if it was set during login
-    ...(process.env.NODE_ENV === 'production' ? { domain: '.orkestrai.com.br' } : {}),
+    expires: new Date(0),
   };
-  
-  // Delete with matching options
-  cookieStore.set('auth_token', '', cookieOptions);
-  
-  // Also try explicit delete as fallback
+
+  // 1. Tentar deletar COM domain (para cookies criados via signInWithPassword/signUp)
+  if (process.env.NODE_ENV === 'production') {
+    cookieStore.set('auth_token', '', {
+      ...baseOptions,
+      domain: '.orkestrai.com.br',
+    });
+  }
+
+  // 2. Tentar deletar SEM domain (para cookies criados via OAuth)
+  cookieStore.set('auth_token', '', baseOptions);
+
+  // 3. Tentar delete() com domain
+  if (process.env.NODE_ENV === 'production') {
+    cookieStore.delete({
+      name: 'auth_token',
+      path: '/',
+      domain: '.orkestrai.com.br',
+    });
+  }
+
+  // 4. Tentar delete() sem domain
+  cookieStore.delete({
+    name: 'auth_token',
+    path: '/',
+  });
+
+  // 5. Último recurso: delete simples
   cookieStore.delete('auth_token');
 
   // Redirect to sign-in page with cleared flag to prevent loops
