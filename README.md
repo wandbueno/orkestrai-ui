@@ -4,7 +4,7 @@ Interface web da **OrkestrAI Saúde**, uma plataforma de orquestração de agent
 
 Este repositório contém o frontend responsável por autenticação, navegação, gestão de agentes, conversas com streaming e gerenciamento de documentos.
 
-## 🎯 O que é a OrkestrAI UI
+## O que é a OrkestrAI UI
 
 A OrkestrAI UI fornece uma interface moderna e segura para:
 
@@ -16,7 +16,7 @@ A OrkestrAI UI fornece uma interface moderna e segura para:
 
 A plataforma opera com acesso controlado por login e senha, seguindo boas práticas de segurança e privacidade, especialmente para o contexto de saúde.
 
-## 🏛️ Arquitetura do Sistema
+## Arquitetura do Sistema
 
 ### Diagrama de Fluxo de Dados
 
@@ -128,7 +128,7 @@ graph TB
 - **Motivo:** Segurança contra XSS e melhor controle de sessão
 - **Impacto:** Aplicação mais segura para dados sensíveis de saúde
 
-## 🧠 Papel na Arquitetura
+## Papel na Arquitetura
 
 Na arquitetura da OrkestrAI Saúde, o frontend é responsável por:
 
@@ -140,7 +140,7 @@ Na arquitetura da OrkestrAI Saúde, o frontend é responsável por:
   - Upload e organização de arquivos (base para RAG)
 - Oferecer uma **experiência de uso clara** para rotinas operacionais em saúde
 
-## 🔐 Segurança e Privacidade
+## Segurança e Privacidade
 
 A OrkestrAI UI foi desenhada para apoiar princípios de segurança e LGPD:
 
@@ -149,7 +149,7 @@ A OrkestrAI UI foi desenhada para apoiar princípios de segurança e LGPD:
 - **Interface pensada** para ambientes com dados sensíveis
 - **Apoio à rastreabilidade** via logs e histórico de interações (gerenciado no backend)
 
-## 🚀 Execução Rápida
+## Execução Rápida
 
 ### Pré-requisitos
 
@@ -174,7 +174,7 @@ npm run dev
 
 http://localhost:3000
 
-## ⚙️ Configuração
+## Configuração
 
 ### Variáveis de Ambiente
 
@@ -188,7 +188,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8001
 curl http://localhost:8001/health
 ```
 
-## 🏗️ Estrutura do Projeto (Visão Geral)
+## Estrutura do Projeto (Visão Geral)
 
 ```
 orkestrai-ui/
@@ -199,23 +199,23 @@ orkestrai-ui/
 └── public/         # Assets estáticos
 ```
 
-## 🧱 Stack Tecnológica
+## Stack Tecnológica
 
 **Next.js** • **React** • **TypeScript** • **TailwindCSS** • **shadcn/ui**
 
-## 🔗 Repositórios Relacionados
+## Repositórios Relacionados
 
 - **Backend (OrkestrAI API):** https://github.com/EliasSantiago/orkestrai-api
 - **Modelos open source / inferência local (Tensoria):** https://github.com/EliasSantiago/tensoria
 - **Plataforma:** https://orkestrai.com.br
 
-## 📌 Observação Importante
+## Observação Importante
 
 A OrkestrAI Saúde pode operar com acesso restrito por convites em fases iniciais, para garantir controle de uso, segurança e qualidade da experiência.
 
 Para fins de avaliação institucional ou demonstração, acessos controlados podem ser fornecidos mediante solicitação.
 
-## 🧪 Scripts
+## Scripts
 
 ```bash
 npm run dev      # Inicia servidor de desenvolvimento
