@@ -62,10 +62,17 @@ async function logout(request: NextRequest) {
   const baseUrl = request.nextUrl.origin;
   const finalUrl = new URL(redirectUrl, baseUrl);
   
-  // Use 303 See Other to ensure GET request and prevent caching
-  return NextResponse.redirect(finalUrl, { 
+  // Create response with redirect and headers to prevent caching
+  const response = NextResponse.redirect(finalUrl, { 
     status: 303 
   });
+  
+  // Add headers to prevent browser caching and ensure cookie deletion
+  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  response.headers.set('Pragma', 'no-cache');
+  response.headers.set('Expires', '0');
+  
+  return response;
 }
 
 export async function POST(request: NextRequest) {

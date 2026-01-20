@@ -61,6 +61,25 @@ export default async function SignIn({
     return (
       <DefaultAuth viewProp={viewProp}>
         <div>
+        {/* Script to clear all auth data when cleared=true - runs before React hydration */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                // Clear all auth-related data from localStorage
+                try {
+                  localStorage.removeItem('auth_token');
+                  localStorage.removeItem('orkestrai_sessions_cache');
+                  localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+                  localStorage.removeItem('selectedModel');
+                  console.log('[SignIn] All auth data cleared from localStorage (cleared=true script)');
+                } catch (e) {
+                  console.error('[SignIn] Error clearing localStorage:', e);
+                }
+              })();
+            `,
+          }}
+        />
         <AuthUI
           viewProp={viewProp}
           user={null}

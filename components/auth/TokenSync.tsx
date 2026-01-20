@@ -41,11 +41,14 @@ export default function TokenSync() {
               console.debug('[TokenSync] Token synchronized from cookie to localStorage');
             }
           } else {
-            // Cookie doesn't have token
+            // Cookie doesn't have token - CRITICAL: Clear ALL auth data
             if (localToken) {
               // Clear stale token from localStorage
               apiClient.removeToken();
-              console.debug('[TokenSync] Stale token cleared from localStorage');
+              // Also clear sessions cache
+              localStorage.removeItem('orkestrai_sessions_cache');
+              localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+              console.debug('[TokenSync] All auth data cleared from localStorage (no cookie token)');
             }
           }
         } else if (response.status === 401) {

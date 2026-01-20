@@ -83,6 +83,22 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
             // Import apiClient dynamically to avoid circular dependencies
             const { apiClient } = await import('@/lib/apiClient');
             apiClient.setToken(token);
+          } else {
+            // No token in cookie - clear localStorage to be safe
+            if (typeof window !== 'undefined') {
+              const { apiClient } = await import('@/lib/apiClient');
+              apiClient.removeToken();
+              localStorage.removeItem('orkestrai_sessions_cache');
+              localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+            }
+          }
+        } else if (tokenResponse.status === 401) {
+          // No valid cookie token - clear localStorage
+          if (typeof window !== 'undefined') {
+            const { apiClient } = await import('@/lib/apiClient');
+            apiClient.removeToken();
+            localStorage.removeItem('orkestrai_sessions_cache');
+            localStorage.removeItem('orkestrai_sessions_cache_timestamp');
           }
         }
       } catch (tokenError) {

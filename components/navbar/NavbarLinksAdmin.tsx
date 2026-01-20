@@ -59,15 +59,20 @@ export default function HeaderLinks(props: { [x: string]: any }) {
   const handleSignOut = async (e) => {
     e.preventDefault();
     try {
-      // Remove token from localStorage FIRST (client-side cleanup)
+      // CRITICAL: Clear ALL auth-related data from localStorage FIRST
       if (typeof window !== 'undefined') {
         localStorage.removeItem('auth_token');
+        localStorage.removeItem('orkestrai_sessions_cache');
+        localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+        // Clear any other auth-related data
+        localStorage.removeItem('selectedModel'); // Optional: clear model preference too
       }
       
       // Call logout API to clear server-side cookie
       const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',
+        cache: 'no-store', // Prevent caching
       }).catch((fetchError) => {
         // Handle network errors (common on Safari)
         console.warn('Logout API call failed:', fetchError);
@@ -76,7 +81,8 @@ export default function HeaderLinks(props: { [x: string]: any }) {
       
       // If API returned a redirect, follow it (server-side redirect)
       if (response && response.redirected) {
-        window.location.href = response.url;
+        // Force hard reload to clear all state
+        window.location.replace(response.url);
         return;
       }
     } catch (error) {
@@ -84,8 +90,8 @@ export default function HeaderLinks(props: { [x: string]: any }) {
     }
     
     // Fallback: client-side redirect to signin with cleared flag
-    // Use window.location to ensure full page reload and cookie clearing
-    window.location.href = '/signin?cleared=true';
+    // Use window.location.replace to prevent back button from restoring state
+    window.location.replace('/signin?cleared=true');
   };
 
   const avatarUrl = getAvatarUrl(
