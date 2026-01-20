@@ -60,14 +60,14 @@ export function Logo({ size = 'md', showIcon = false, className }: LogoProps) {
         </span>
       )}
 
-      {/* Dark mode logo */}
+      {/* Dark mode logo - uses light logo with invert filter */}
       {!darkError ? (
         <Image
-          src="/img/dark/ai-chat/logo-white.png"
+          src="/img/light/ai-chat/logo-black.png"
           alt="OrkestrAI"
           width={config.width}
           height={config.height}
-          className="object-contain hidden dark:block"
+          className="object-contain hidden dark:block invert"
           onError={() => setDarkError(true)}
           priority
         />
