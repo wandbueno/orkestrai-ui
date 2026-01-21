@@ -9,16 +9,22 @@ export async function proxy(request: NextRequest) {
   }
   
   // Protected routes that require authentication
-  const protectedRoutes = ['/dashboard'];
+  const protectedRoutes = ['/dashboard', '/ai-chat'];
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
   const isAuthRoute = pathname.startsWith('/signin') || pathname.startsWith('/auth');
   
   // Check for auth token in cookies
   const authToken = request.cookies.get('auth_token')?.value;
   
-  // If accessing protected route without token, redirect to login
+  // CRITICAL: If accessing protected route without token, redirect to login
+  // This includes /ai-chat which should require authentication
   if (isProtectedRoute && !isAuthRoute && !authToken) {
-    return NextResponse.redirect(new URL('/signin', request.url));
+    const response = NextResponse.redirect(new URL('/signin', request.url));
+    // Add no-cache headers to prevent browser from caching the redirect
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    return response;
   }
   
   // If accessing auth route with valid token, redirect to ai-chat
@@ -29,8 +35,22 @@ export async function proxy(request: NextRequest) {
     // - There are status/error messages in URL (let them display first)
     // - cleared=true is present (user just logged out, cookie deletion in progress)
     if (!url.searchParams.has('status') && !url.searchParams.has('error') && !url.searchParams.has('cleared')) {
-      return NextResponse.redirect(new URL('/ai-chat', request.url));
+      const response = NextResponse.redirect(new URL('/ai-chat', request.url));
+      // Add no-cache headers
+      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      response.headers.set('Pragma', 'no-cache');
+      response.headers.set('Expires', '0');
+      return response;
     }
+  }
+  
+  // Add no-cache headers for protected routes to prevent stale authentication state
+  if (isProtectedRoute) {
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    return response;
   }
   
   return NextResponse.next();

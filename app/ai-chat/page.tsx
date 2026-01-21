@@ -8,7 +8,8 @@ export default async function AiChat() {
   const cookieStore = await cookies();
   const authToken = cookieStore.get('auth_token')?.value;
   
-  // If no token, redirect to signin
+  // CRITICAL: If no token, redirect to signin immediately
+  // This prevents access to cached pages
   if (!authToken) {
     redirect('/signin');
   }
@@ -16,7 +17,8 @@ export default async function AiChat() {
   // Get user (single call)
   const user = await getUser();
 
-  // If user is null, token is invalid - redirect to API route to clear cookie
+  // CRITICAL: If user is null, token is invalid or expired
+  // Redirect to API route to clear cookie and prevent stale authentication
   if (!user) {
     redirect(`/api/auth/clear-invalid-token?redirect=/signin`);
   }
