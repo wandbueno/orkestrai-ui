@@ -41,39 +41,9 @@ export default async function SignIn({
 
   // CRITICAL: If token was just cleared, don't process any tokens or check user
   // This prevents cookie recreation after logout
+  // NOTE: Cookie deletion is handled by the logout API route via Set-Cookie headers
+  // We don't delete cookies here to avoid server-side errors
   if (resolvedSearchParams.cleared === 'true') {
-    // Explicitly delete any existing cookie to ensure cleanup
-    const cookieStore = await cookies();
-    const baseOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
-      maxAge: 0,
-      path: '/',
-      expires: new Date(0),
-    };
-    
-    // Try deleting with domain (production)
-    if (process.env.NODE_ENV === 'production') {
-      cookieStore.set('auth_token', '', {
-        ...baseOptions,
-        domain: '.orkestrai.com.br',
-      });
-      cookieStore.delete({
-        name: 'auth_token',
-        path: '/',
-        domain: '.orkestrai.com.br',
-      });
-    }
-    
-    // Try deleting without domain
-    cookieStore.set('auth_token', '', baseOptions);
-    cookieStore.delete({
-      name: 'auth_token',
-      path: '/',
-    });
-    cookieStore.delete('auth_token');
-    
     const viewProp = 'password_signin';
     return (
       <DefaultAuth viewProp={viewProp}>
@@ -90,8 +60,15 @@ export default async function SignIn({
                   localStorage.removeItem('orkestrai_sessions_cache_timestamp');
                   localStorage.removeItem('selectedModel');
                   console.log('[SignIn] All auth data cleared from localStorage (cleared=true script)');
+                  
+                  // Also try to delete cookie via document.cookie (for non-HttpOnly cookies)
+                  // This is a fallback, but HttpOnly cookies can only be deleted server-side
+                  document.cookie = 'auth_token=; Path=/; Domain=.orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+                  document.cookie = 'auth_token=; Path=/; Domain=www.orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+                  document.cookie = 'auth_token=; Path=/; Domain=orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+                  document.cookie = 'auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
                 } catch (e) {
-                  console.error('[SignIn] Error clearing localStorage:', e);
+                  console.error('[SignIn] Error clearing auth data:', e);
                 }
               })();
             `,
