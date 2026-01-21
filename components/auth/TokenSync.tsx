@@ -20,11 +20,34 @@ export default function TokenSync() {
   useEffect(() => {
     const syncToken = async () => {
       try {
+        // CRITICAL: Check if logout was performed recently (within last 5 seconds)
+        // This prevents token restoration when user uses browser back button
+        if (typeof window !== 'undefined') {
+          const logoutTimestamp = sessionStorage.getItem('logout_timestamp');
+          if (logoutTimestamp) {
+            const timeSinceLogout = Date.now() - parseInt(logoutTimestamp, 10);
+            // If logout was less than 5 seconds ago, don't sync
+            if (timeSinceLogout < 5000) {
+              console.debug('[TokenSync] Skipping sync - recent logout detected');
+              // Clear any existing token
+              apiClient.removeToken();
+              localStorage.removeItem('orkestrai_sessions_cache');
+              localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+              return;
+            } else {
+              // Clear old logout timestamp
+              sessionStorage.removeItem('logout_timestamp');
+            }
+          }
+        }
+        
         // CRITICAL: Don't sync if we're on signin page with cleared=true (after logout)
         if (typeof window !== 'undefined') {
           const urlParams = new URLSearchParams(window.location.search);
           if (urlParams.get('cleared') === 'true') {
             console.debug('[TokenSync] Skipping sync - logout in progress (cleared=true)');
+            // Set logout timestamp to prevent sync on back button
+            sessionStorage.setItem('logout_timestamp', Date.now().toString());
             return;
           }
         }
@@ -36,6 +59,7 @@ export default function TokenSync() {
         const response = await fetch('/api/auth/token', {
           method: 'GET',
           credentials: 'same-origin',
+          cache: 'no-store', // Prevent caching
         });
         
         if (response.ok) {
@@ -53,7 +77,27 @@ export default function TokenSync() {
                 localStorage.removeItem('orkestrai_sessions_cache_timestamp');
                 console.debug('[TokenSync] Cleared token - on signin page');
               }
+              // Set logout timestamp
+              sessionStorage.setItem('logout_timestamp', Date.now().toString());
               return;
+            }
+          }
+          
+          // CRITICAL: If cookie has token but we just logged out, don't restore
+          if (cookieToken && typeof window !== 'undefined') {
+            const logoutTimestamp = sessionStorage.getItem('logout_timestamp');
+            if (logoutTimestamp) {
+              const timeSinceLogout = Date.now() - parseInt(logoutTimestamp, 10);
+              if (timeSinceLogout < 10000) { // 10 seconds grace period
+                console.debug('[TokenSync] Skipping sync - recent logout, cookie may be stale');
+                // Clear token from localStorage if exists
+                if (localToken) {
+                  apiClient.removeToken();
+                  localStorage.removeItem('orkestrai_sessions_cache');
+                  localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+                }
+                return;
+              }
             }
           }
           

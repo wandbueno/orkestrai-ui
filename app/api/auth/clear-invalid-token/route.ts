@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * API route to clear invalid auth token and redirect to signin
@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
  * 
  * Clears the cookie and redirects to signin with a flag to prevent loops
  */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
   
   // PROBLEMA: Cookie pode ter sido criado COM ou SEM domain dependendo do método de login
@@ -64,7 +64,20 @@ export async function GET(request: Request) {
   const separator = redirectPath.includes('?') ? '&' : '?';
   const finalPath = `${redirectPath}${separator}cleared=true`;
   
+  // CRITICAL: Use Host header instead of request.url to avoid 0.0.0.0 issues
+  const host = request.headers.get('host') || request.headers.get('x-forwarded-host') || 'www.orkestrai.com.br';
+  const protocol = request.headers.get('x-forwarded-proto') || 'https';
+  const baseUrl = `${protocol}://${host}`;
+  const finalUrl = new URL(finalPath, baseUrl);
+  
   // Use 303 See Other to ensure GET request and prevent caching
-  return NextResponse.redirect(new URL(finalPath, request.url), { status: 303 });
+  const response = NextResponse.redirect(finalUrl, { status: 303 });
+  
+  // Add no-cache headers
+  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  response.headers.set('Pragma', 'no-cache');
+  response.headers.set('Expires', '0');
+  
+  return response;
 }
 

@@ -55,11 +55,15 @@ async function logout(request: NextRequest) {
   cookieStore.delete('auth_token');
 
   // Redirect to sign-in page with cleared flag to prevent loops
-  // Use the request URL to build the redirect URL (avoids issues with 0.0.0.0)
+  // CRITICAL: Use Host header instead of origin to avoid 0.0.0.0 issues
   const redirectUrl = '/signin?cleared=true';
   
-  // Build URL using request origin to avoid issues with NEXT_PUBLIC_SITE_URL being 0.0.0.0
-  const baseUrl = request.nextUrl.origin;
+  // Get the host from the request headers (more reliable than nextUrl.origin)
+  const host = request.headers.get('host') || request.headers.get('x-forwarded-host') || 'www.orkestrai.com.br';
+  const protocol = request.headers.get('x-forwarded-proto') || 'https';
+  
+  // Build URL using host header to avoid issues with 0.0.0.0
+  const baseUrl = `${protocol}://${host}`;
   const finalUrl = new URL(redirectUrl, baseUrl);
   
   // Create response with redirect and headers to prevent caching

@@ -59,6 +59,11 @@ export default function HeaderLinks(props: { [x: string]: any }) {
   const handleSignOut = async (e) => {
     e.preventDefault();
     try {
+      // CRITICAL: Set logout timestamp FIRST to prevent token sync
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('logout_timestamp', Date.now().toString());
+      }
+      
       // CRITICAL: Clear ALL auth-related data from localStorage FIRST
       if (typeof window !== 'undefined') {
         localStorage.removeItem('auth_token');

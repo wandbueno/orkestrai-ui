@@ -53,6 +53,13 @@ export default async function SignIn({
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                // CRITICAL: Set logout timestamp to prevent token sync on back button
+                try {
+                  sessionStorage.setItem('logout_timestamp', Date.now().toString());
+                } catch (e) {
+                  console.error('[SignIn] Error setting logout timestamp:', e);
+                }
+                
                 // Clear all auth-related data from localStorage
                 try {
                   localStorage.removeItem('auth_token');
