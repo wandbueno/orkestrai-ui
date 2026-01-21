@@ -39,7 +39,83 @@ export default async function SignIn({
   // Await searchParams in Next.js 15
   const resolvedSearchParams = await searchParams;
 
-  // Handle OAuth callback token
+  // CRITICAL: If token was just cleared, don't process any tokens or check user
+  // This prevents cookie recreation after logout
+  if (resolvedSearchParams.cleared === 'true') {
+    // Explicitly delete any existing cookie to ensure cleanup
+    const cookieStore = await cookies();
+    const baseOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+      maxAge: 0,
+      path: '/',
+      expires: new Date(0),
+    };
+    
+    // Try deleting with domain (production)
+    if (process.env.NODE_ENV === 'production') {
+      cookieStore.set('auth_token', '', {
+        ...baseOptions,
+        domain: '.orkestrai.com.br',
+      });
+      cookieStore.delete({
+        name: 'auth_token',
+        path: '/',
+        domain: '.orkestrai.com.br',
+      });
+    }
+    
+    // Try deleting without domain
+    cookieStore.set('auth_token', '', baseOptions);
+    cookieStore.delete({
+      name: 'auth_token',
+      path: '/',
+    });
+    cookieStore.delete('auth_token');
+    
+    const viewProp = 'password_signin';
+    return (
+      <DefaultAuth viewProp={viewProp}>
+        <div>
+        {/* Script to clear all auth data when cleared=true - runs before React hydration */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                // Clear all auth-related data from localStorage
+                try {
+                  localStorage.removeItem('auth_token');
+                  localStorage.removeItem('orkestrai_sessions_cache');
+                  localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+                  localStorage.removeItem('selectedModel');
+                  console.log('[SignIn] All auth data cleared from localStorage (cleared=true script)');
+                } catch (e) {
+                  console.error('[SignIn] Error clearing localStorage:', e);
+                }
+              })();
+            `,
+          }}
+        />
+        <AuthUI
+          viewProp={viewProp}
+          user={null}
+          allowPassword={allowPassword}
+          allowEmail={allowEmail}
+          redirectMethod={redirectMethod}
+          disableButton={resolvedSearchParams.disable_button}
+          allowOauth={allowOauth}
+          error={resolvedSearchParams.error}
+          errorDescription={resolvedSearchParams.error_description}
+          status={resolvedSearchParams.status}
+          statusDescription={resolvedSearchParams.status_description}
+        />
+        </div>
+      </DefaultAuth>
+    );
+  }
+
+  // Handle OAuth callback token (only if NOT cleared)
   if (resolvedSearchParams.token && resolvedSearchParams.status === 'success') {
     const cookieStore = await cookies();
     cookieStore.set('auth_token', resolvedSearchParams.token, {
@@ -53,10 +129,6 @@ export default async function SignIn({
     });
     return redirect('/ai-chat');
   }
-
-  // If token was just cleared, don't check user (prevents redirect loops)
-  // Just show the signin page
-  if (resolvedSearchParams.cleared === 'true') {
     const viewProp = 'password_signin';
     return (
       <DefaultAuth viewProp={viewProp}>

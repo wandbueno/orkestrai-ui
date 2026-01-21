@@ -16,8 +16,44 @@ export async function GET(request: NextRequest) {
   const token = searchParams.get('token');
   const error = searchParams.get('error');
   const status = searchParams.get('status');
+  const cleared = searchParams.get('cleared');
 
   const baseUrl = getBaseUrl();
+
+  // CRITICAL: If cleared=true, don't create any cookies - just redirect to signin
+  if (cleared === 'true') {
+    // Explicitly delete any existing cookie
+    const cookieStore = await cookies();
+    const baseOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+      maxAge: 0,
+      path: '/',
+      expires: new Date(0),
+    };
+    
+    if (process.env.NODE_ENV === 'production') {
+      cookieStore.set('auth_token', '', {
+        ...baseOptions,
+        domain: '.orkestrai.com.br',
+      });
+      cookieStore.delete({
+        name: 'auth_token',
+        path: '/',
+        domain: '.orkestrai.com.br',
+      });
+    }
+    
+    cookieStore.set('auth_token', '', baseOptions);
+    cookieStore.delete({
+      name: 'auth_token',
+      path: '/',
+    });
+    cookieStore.delete('auth_token');
+    
+    return NextResponse.redirect(new URL('/signin?cleared=true', baseUrl));
+  }
 
   // Handle OAuth errors
   if (error) {
