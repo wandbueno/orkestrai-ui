@@ -129,46 +129,6 @@ export default async function SignIn({
     });
     return redirect('/ai-chat');
   }
-    const viewProp = 'password_signin';
-    return (
-      <DefaultAuth viewProp={viewProp}>
-        <div>
-        {/* Script to clear all auth data when cleared=true - runs before React hydration */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                // Clear all auth-related data from localStorage
-                try {
-                  localStorage.removeItem('auth_token');
-                  localStorage.removeItem('orkestrai_sessions_cache');
-                  localStorage.removeItem('orkestrai_sessions_cache_timestamp');
-                  localStorage.removeItem('selectedModel');
-                  console.log('[SignIn] All auth data cleared from localStorage (cleared=true script)');
-                } catch (e) {
-                  console.error('[SignIn] Error clearing localStorage:', e);
-                }
-              })();
-            `,
-          }}
-        />
-        <AuthUI
-          viewProp={viewProp}
-          user={null}
-          allowPassword={allowPassword}
-          allowEmail={allowEmail}
-          redirectMethod={redirectMethod}
-          disableButton={resolvedSearchParams.disable_button}
-          allowOauth={allowOauth}
-          error={resolvedSearchParams.error}
-          errorDescription={resolvedSearchParams.error_description}
-          status={resolvedSearchParams.status}
-          statusDescription={resolvedSearchParams.status_description}
-        />
-        </div>
-      </DefaultAuth>
-    );
-  }
 
   // Check if the user is already logged in and redirect to ai-chat if so
   // Only check if we're not in a cleared state

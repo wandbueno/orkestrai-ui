@@ -1,9 +1,6 @@
 const nextConfig = {
   reactStrictMode: false,
 
-  // Disable Next.js Telemetry
-  telemetry: false,
-
   // Habilitar output standalone para Docker
   output: 'standalone',
 

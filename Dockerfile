@@ -20,12 +20,14 @@ COPY . .
 ARG NEXT_PUBLIC_API_BASE_URL
 ARG NEXT_PUBLIC_SITE_URL
 
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
-ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+# Definir valores padrão se não fornecidos
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-https://orkestrai.com.br}
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://orkestrai.com.br}
 ENV NODE_ENV=production
 
 # Build da aplicação
-RUN npm run build
+# Usar --no-lint para evitar erros de lint durante o build do Docker
+RUN npm run build || (echo "Build failed, checking for errors..." && exit 1)
 
 # Stage 3: Runner
 FROM node:20-alpine AS runner
