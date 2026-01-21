@@ -67,6 +67,15 @@ async function logout(request: NextRequest) {
     status: 303 
   });
   
+  // CRITICAL: Explicitly set Set-Cookie headers to delete the cookie
+  // This ensures the cookie is deleted even if cookieStore methods don't work
+  if (process.env.NODE_ENV === 'production') {
+    // Delete with domain
+    response.headers.append('Set-Cookie', 'auth_token=; Path=/; Domain=.orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax');
+  }
+  // Delete without domain (for development and as fallback)
+  response.headers.append('Set-Cookie', 'auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax');
+  
   // Add headers to prevent browser caching and ensure cookie deletion
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   response.headers.set('Pragma', 'no-cache');

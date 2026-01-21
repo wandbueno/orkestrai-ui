@@ -473,6 +473,15 @@ export function SidebarLinks(props: SidebarLinksProps) {
     // This ensures sessions load when user logs in even if component was already mounted
     useEffect(() => {
       const checkTokenAndLoad = async () => {
+        // CRITICAL: Don't sync token if we're on signin page with cleared=true (after logout)
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
+            console.debug('[Links] Skipping token sync - on signin page');
+            return;
+          }
+        }
+        
         // First, try to sync token from cookie to localStorage if needed
         // This handles the case where login was done server-side and token is only in cookie
         let token = getToken();
@@ -493,6 +502,13 @@ export function SidebarLinks(props: SidebarLinksProps) {
                 if (text) {
                   const data = JSON.parse(text);
                   if (data.token) {
+                    // Double-check: if we're on signin page, don't restore token
+                    if (typeof window !== 'undefined') {
+                      const urlParams = new URLSearchParams(window.location.search);
+                      if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
+                        return;
+                      }
+                    }
                     // Save to localStorage so getToken() can find it
                     localStorage.setItem('auth_token', data.token);
                     token = data.token;

@@ -20,6 +20,15 @@ export default function TokenSync() {
   useEffect(() => {
     const syncToken = async () => {
       try {
+        // CRITICAL: Don't sync if we're on signin page with cleared=true (after logout)
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          if (urlParams.get('cleared') === 'true') {
+            console.debug('[TokenSync] Skipping sync - logout in progress (cleared=true)');
+            return;
+          }
+        }
+        
         // Get token from localStorage
         const localToken = localStorage.getItem('auth_token');
         
@@ -32,6 +41,21 @@ export default function TokenSync() {
         if (response.ok) {
           const data = await response.json();
           const cookieToken = data.token;
+          
+          // Double-check: if we're on signin page, don't restore token
+          if (typeof window !== 'undefined') {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
+              // On signin page - don't restore token even if cookie exists
+              if (localToken) {
+                apiClient.removeToken();
+                localStorage.removeItem('orkestrai_sessions_cache');
+                localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+                console.debug('[TokenSync] Cleared token - on signin page');
+              }
+              return;
+            }
+          }
           
           if (cookieToken) {
             // Cookie has a valid token
@@ -56,6 +80,8 @@ export default function TokenSync() {
           if (localToken) {
             // Clear stale token from localStorage
             apiClient.removeToken();
+            localStorage.removeItem('orkestrai_sessions_cache');
+            localStorage.removeItem('orkestrai_sessions_cache_timestamp');
             console.debug('[TokenSync] Stale token cleared from localStorage (401)');
           }
         }

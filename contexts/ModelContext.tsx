@@ -76,10 +76,36 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const syncToken = async () => {
       try {
+        // CRITICAL: Don't sync if we're on signin page with cleared=true (after logout)
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
+            console.debug('[ModelContext] Skipping token sync - on signin page');
+            // Clear any existing token
+            const { apiClient } = await import('@/lib/apiClient');
+            apiClient.removeToken();
+            localStorage.removeItem('orkestrai_sessions_cache');
+            localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+            return;
+          }
+        }
+        
         const tokenResponse = await fetch('/api/auth/token');
         if (tokenResponse.ok) {
           const { token } = await tokenResponse.json();
           if (token) {
+            // Double-check: if we're on signin page, don't restore token
+            if (typeof window !== 'undefined') {
+              const urlParams = new URLSearchParams(window.location.search);
+              if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
+                const { apiClient } = await import('@/lib/apiClient');
+                apiClient.removeToken();
+                localStorage.removeItem('orkestrai_sessions_cache');
+                localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+                return;
+              }
+            }
+            
             // Import apiClient dynamically to avoid circular dependencies
             const { apiClient } = await import('@/lib/apiClient');
             apiClient.setToken(token);
