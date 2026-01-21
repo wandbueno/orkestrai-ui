@@ -385,6 +385,19 @@ jobs:
             # Limpar cache do Docker (opcional, mas garante limpeza completa)
             docker system prune -f || true
             
+            # CRITICAL: Limpar volumes e cache do Next.js
+            echo "🗑️  Limpando volumes e cache do Next.js..."
+            # Parar todos os containers relacionados
+            $COMPOSE_CMD -f docker-compose.prod.yml stop ui || true
+            $COMPOSE_CMD -f docker-compose.prod.yml rm -f ui || true
+            
+            # Remover volumes relacionados ao Next.js se existirem
+            docker volume ls | grep -i "orkestrai.*next" | awk '{print $2}' | xargs -r docker volume rm || true
+            docker volume ls | grep -i "next" | grep -i "cache" | awk '{print $2}' | xargs -r docker volume rm || true
+            
+            # Limpar cache do Docker BuildKit
+            docker builder prune -af || true
+            
             # Setup SSL (idempotent)
             ./scripts/setup_letsencrypt.sh
 
@@ -411,7 +424,11 @@ jobs:
                 exit 1
             fi
             
-            echo "✅ Deploy concluído com limpeza de cache"
+            # Verificar logs para garantir que não há erros
+            echo "📋 Verificando logs do container..."
+            docker logs --tail 50 orkestrai-ui || true
+            
+            echo "✅ Deploy concluído com limpeza completa de cache"
 
       - name: Verify HTTP
         uses: appleboy/ssh-action@v1.0.3
