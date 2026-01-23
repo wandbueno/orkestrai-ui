@@ -386,13 +386,26 @@ export default function CreateAgent(props: Props) {
             try {
               const response = await apiClient.get<{ tools: any[] }>(`/api/mcp/tools/${conn.provider}`, true);
               if (response && response.tools) {
-                allMcpTools.push(...response.tools.map(t => ({
-                  id: t.name, // The backend already prefixes it: provider_toolname
-                  name: t.name.split('_').slice(1).join(' ').replace(/\b\w/g, l => l.toUpperCase()),
-                  description: t.description,
-                  provider: conn.provider,
-                  icon: conn.provider === 'google_calendar' ? CalendarIcon : ChatBubbleLeftRightIcon
-                })));
+                allMcpTools.push(...response.tools.map(t => {
+                  // Remove provider prefix from tool name for display
+                  const providerPrefix = `${conn.provider}_`;
+                  const toolNameWithoutPrefix = t.name.startsWith(providerPrefix) 
+                    ? t.name.slice(providerPrefix.length)
+                    : t.name;
+                  // Format tool name: "create_event" -> "Create Event"
+                  const formattedName = toolNameWithoutPrefix
+                    .split('_')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ');
+                  
+                  return {
+                    id: t.name, // Keep full name with prefix for backend
+                    name: formattedName,
+                    description: t.description,
+                    provider: conn.provider,
+                    icon: conn.provider === 'google_calendar' ? CalendarIcon : ChatBubbleLeftRightIcon
+                  };
+                }));
               }
             } catch (err) {
               console.error(`Error fetching tools for ${conn.provider}:`, err);
@@ -894,14 +907,47 @@ export default function CreateAgent(props: Props) {
 
                             {/* Tools Selection */}
                             <div className="space-y-4">
-                              <Label className="text-lg font-semibold text-zinc-900 dark:text-white">Ferramentas</Label>
-                              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                                Selecione as ferramentas que o agente pode usar (opcional)
-                              </p>
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <Label className="text-lg font-semibold text-zinc-900 dark:text-white">Ferramentas</Label>
+                                  <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                                    Selecione as ferramentas que o agente pode usar (opcional)
+                                  </p>
+                                </div>
+                                {mcpTools.length > 0 && (
+                                  <Badge variant="outline" className="text-xs">
+                                    {mcpTools.length} ferramenta{mcpTools.length > 1 ? 's' : ''} de conectores
+                                  </Badge>
+                                )}
+                              </div>
+                              
+                              {loadingMcpTools && (
+                                <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+                                  <ArrowPathIcon className="h-4 w-4 animate-spin" />
+                                  Carregando ferramentas dos conectores...
+                                </div>
+                              )}
+                              
+                              {!loadingMcpTools && mcpTools.length === 0 && AVAILABLE_TOOLS.length === 0 && (
+                                <div className="p-4 rounded-lg border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50 text-center">
+                                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                                    Nenhuma ferramenta disponível. Conecte ferramentas em{' '}
+                                    <button
+                                      type="button"
+                                      onClick={() => router.push('/settings?tab=connectors')}
+                                      className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                    >
+                                      Configurações → Conectores
+                                    </button>
+                                  </p>
+                                </div>
+                              )}
+                              
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {[...AVAILABLE_TOOLS, ...mcpTools].map((tool) => {
                                   const Icon = tool.icon;
                                   const isSelected = selectedTools.includes(tool.id);
+                                  const isMcpTool = tool.provider !== undefined;
                                   return (
                                     <motion.button
                                       key={tool.id}
@@ -910,7 +956,9 @@ export default function CreateAgent(props: Props) {
                                       className={cn(
                                         "flex flex-col p-5 rounded-xl border-2 text-left transition-all h-full",
                                         isSelected
-                                          ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-900 shadow-md'
+                                          ? isMcpTool
+                                            ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 shadow-md'
+                                            : 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-900 shadow-md'
                                           : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-950'
                                       )}
                                       whileHover={{ y: -2 }}
@@ -920,18 +968,27 @@ export default function CreateAgent(props: Props) {
                                         <div className={cn(
                                           "p-2.5 rounded-lg",
                                           isSelected
-                                            ? 'bg-zinc-900 dark:bg-white'
+                                            ? isMcpTool
+                                              ? 'bg-blue-600 dark:bg-blue-500'
+                                              : 'bg-zinc-900 dark:bg-white'
                                             : 'bg-zinc-100 dark:bg-zinc-800'
                                         )}>
                                           <Icon className={cn(
                                             "h-5 w-5",
                                             isSelected
-                                              ? 'text-white dark:text-zinc-900'
+                                              ? isMcpTool
+                                                ? 'text-white'
+                                                : 'text-white dark:text-zinc-900'
                                               : 'text-zinc-700 dark:text-zinc-400'
                                           )} />
                                         </div>
                                         {isSelected && (
-                                          <Badge variant="secondary" className="bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-xs">
+                                          <Badge variant="secondary" className={cn(
+                                            "text-xs",
+                                            isMcpTool
+                                              ? "bg-blue-600 text-white dark:bg-blue-500"
+                                              : "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
+                                          )}>
                                             Ativo
                                           </Badge>
                                         )}
