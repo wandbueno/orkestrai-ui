@@ -315,11 +315,11 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   // Fetch token usage data when tokens tab is active
   useEffect(() => {
     if (activeTab === 'tokens' && typeof window !== 'undefined') {
-      fetchTokenUsage();
+      fetchTokenUsage(tokenPage, filterMonth, filterYear);
     }
   }, [activeTab, tokenPage, filterMonth, filterYear]);
 
-  const fetchTokenUsage = async () => {
+  const fetchTokenUsage = async (page: number, month: string, year: string) => {
     try {
       setLoadingTokens(true);
       const tokenResponse = await fetch('/api/auth/token');
@@ -332,10 +332,10 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
       // Build query params for history
       const params = new URLSearchParams();
-      params.set('page', tokenPage.toString());
+      params.set('page', page.toString());
       params.set('page_size', '20');
-      if (filterMonth) params.set('month', filterMonth);
-      if (filterYear) params.set('year', filterYear);
+      if (month) params.set('month', month);
+      if (year) params.set('year', year);
 
       const [stats, historyResponse] = await Promise.all([
         apiClient.get<any>('/api/tokens/usage'),
@@ -353,10 +353,22 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
     }
   };
 
-  // Reset page when filters change
-  useEffect(() => {
+  // Handler for filter changes - reset to page 1
+  const handleFilterMonthChange = (value: string) => {
+    setFilterMonth(value);
     setTokenPage(1);
-  }, [filterMonth, filterYear]);
+  };
+
+  const handleFilterYearChange = (value: string) => {
+    setFilterYear(value);
+    setTokenPage(1);
+  };
+
+  const handleClearFilters = () => {
+    setFilterMonth('');
+    setFilterYear('');
+    setTokenPage(1);
+  };
 
   const getUsagePercentage = () => {
     if (!tokenStats?.tokens?.used || !tokenStats?.tokens?.limit) return 0;
@@ -1112,7 +1124,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         <div className="flex flex-wrap items-center gap-2">
                           <select
                             value={filterMonth}
-                            onChange={(e) => setFilterMonth(e.target.value)}
+                            onChange={(e) => handleFilterMonthChange(e.target.value)}
                             className="px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400"
                           >
                             <option value="">Todos os meses</option>
@@ -1131,7 +1143,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                           </select>
                           <select
                             value={filterYear}
-                            onChange={(e) => setFilterYear(e.target.value)}
+                            onChange={(e) => handleFilterYearChange(e.target.value)}
                             className="px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400"
                           >
                             <option value="">Todos os anos</option>
@@ -1143,10 +1155,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => {
-                                setFilterMonth('');
-                                setFilterYear('');
-                              }}
+                              onClick={handleClearFilters}
                               className="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
                             >
                               Limpar filtros
