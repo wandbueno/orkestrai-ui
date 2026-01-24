@@ -9,9 +9,20 @@ import {
     ChatBubbleLeftRightIcon,
     CheckCircleIcon,
     ExclamationCircleIcon,
-    ArrowTopRightOnSquareIcon
+    ArrowTopRightOnSquareIcon,
+    ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface Connector {
     id: string;
@@ -47,6 +58,9 @@ export default function ConnectorsTab() {
             loading: true,
         }
     ]);
+    const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+    const [connectorToDisconnect, setConnectorToDisconnect] = useState<{ name: string; provider: string } | null>(null);
+    const [disconnecting, setDisconnecting] = useState(false);
 
     useEffect(() => {
         fetchConnectionsStatus();
@@ -107,9 +121,15 @@ export default function ConnectorsTab() {
         }
     };
 
-    const handleDisconnect = async (provider: string) => {
-        if (!confirm(`Tem certeza que deseja desconectar o ${provider}?`)) return;
+    const handleDisconnectClick = (provider: string, name: string) => {
+        setConnectorToDisconnect({ name, provider });
+        setDisconnectDialogOpen(true);
+    };
 
+    const handleDisconnect = async () => {
+        if (!connectorToDisconnect) return;
+
+        setDisconnecting(true);
         try {
             const tokenResponse = await fetch('/api/auth/token');
             if (tokenResponse.ok) {
@@ -119,11 +139,15 @@ export default function ConnectorsTab() {
                 }
             }
 
-            await apiClient.delete(`/api/mcp/disconnect/${provider}`);
-            toast.success(`${provider} desconectado com sucesso.`);
+            await apiClient.delete(`/api/mcp/disconnect/${connectorToDisconnect.provider}`);
+            toast.success(`${connectorToDisconnect.name} desconectado com sucesso.`);
+            setDisconnectDialogOpen(false);
+            setConnectorToDisconnect(null);
             fetchConnectionsStatus();
         } catch (error) {
             toast.error('Erro ao desconectar. Tente novamente.');
+        } finally {
+            setDisconnecting(false);
         }
     };
 
@@ -181,7 +205,7 @@ export default function ConnectorsTab() {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => handleDisconnect(connector.provider)}
+                                        onClick={() => handleDisconnectClick(connector.provider, connector.name)}
                                         className="w-full sm:w-auto text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 border-red-100 dark:border-red-900/30"
                                     >
                                         Desconectar
@@ -217,6 +241,43 @@ export default function ConnectorsTab() {
                     </div>
                 </div>
             </div>
+
+            {/* Disconnect Confirmation Dialog */}
+            <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
+                <AlertDialogContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                    <AlertDialogHeader>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
+                                <ExclamationTriangleIcon className="h-5 w-5 text-red-600 dark:text-red-400" />
+                            </div>
+                            <AlertDialogTitle className="text-lg font-semibold text-zinc-950 dark:text-white">
+                                Desconectar conector
+                            </AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-sm text-zinc-600 dark:text-zinc-400 pt-2">
+                            Tem certeza que deseja desconectar o conector <strong className="text-zinc-950 dark:text-white">{connectorToDisconnect?.name}</strong>?
+                            <br />
+                            <br />
+                            Seus agentes não poderão mais usar as ferramentas deste conector até que você o reconecte. Esta ação pode ser revertida a qualquer momento.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="gap-2 sm:gap-0">
+                        <AlertDialogCancel 
+                            disabled={disconnecting}
+                            className="mt-2 sm:mt-0"
+                        >
+                            Cancelar
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDisconnect}
+                            disabled={disconnecting}
+                            className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 text-white focus:ring-red-600"
+                        >
+                            {disconnecting ? 'Desconectando...' : 'Desconectar'}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
