@@ -5,7 +5,7 @@
 import { cookies } from 'next/headers';
 import { UserResponse } from '@/lib/apiClient';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
 
 /**
  * Get authentication token from cookies

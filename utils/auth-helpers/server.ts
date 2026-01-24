@@ -221,7 +221,7 @@ export async function signInWithPassword(formData: FormData) {
       errorTitle = 'Connection Error';
       errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
       console.error('[SignIn] Connection error:', {
-        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br',
+        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br',
         error: error.message,
         cause: error.cause
       });
@@ -380,7 +380,7 @@ export async function signUp(formData: FormData) {
       errorTitle = 'Connection Error';
       errorMessage = 'Unable to connect to the server. Please check if the backend is running and accessible.';
       console.error('[SignUp] Connection error:', {
-        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://orkestrai.com.br',
+        apiUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br',
         error: error.message,
         cause: error.cause
       });
