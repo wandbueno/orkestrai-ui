@@ -137,6 +137,16 @@ const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: str
         className={className}
       />
     );
+  } else if (normalizedKey === 'meta' || normalizedKey === 'llama' || normalizedKey === 'tensoria' || normalizedKey === 'ollama') {
+    return (
+      <Image
+        src="/img/meta-color.svg"
+        alt="Meta/Llama"
+        width={size}
+        height={size}
+        className={className}
+      />
+    );
   }
 
   return <SparklesIcon className={className} />;
