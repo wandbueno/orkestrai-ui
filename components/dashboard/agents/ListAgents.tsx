@@ -527,7 +527,7 @@ export default function ListAgents(props: Props) {
                               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                 Ferramentas ({agent.tools.length})
                               </p>
-                              <div className="flex flex-wrap gap-1.5 max-h-[52px] overflow-hidden">
+                              <div className="flex flex-wrap gap-1.5">
                                 {agent.tools.slice(0, 4).map((tool, idx) => (
                                   <Badge key={idx} variant="secondary" className="text-[10px] px-1.5 py-0 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
                                     {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
