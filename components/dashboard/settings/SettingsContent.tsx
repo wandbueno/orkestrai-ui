@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, Fragment, useContext } from 'react';
+import { useState, useEffect, useRef, Fragment, useContext, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
@@ -312,14 +312,17 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
     }
   }, [activeTab]);
 
+  // Ref to track if we're changing filters (to reset page)
+  const isFilterChange = useRef(false);
+
   // Fetch token usage data when tokens tab is active
   useEffect(() => {
     if (activeTab === 'tokens' && typeof window !== 'undefined') {
-      fetchTokenUsage(tokenPage, filterMonth, filterYear);
+      fetchTokenUsage();
     }
   }, [activeTab, tokenPage, filterMonth, filterYear]);
 
-  const fetchTokenUsage = async (page: number, month: string, year: string) => {
+  const fetchTokenUsage = async () => {
     try {
       setLoadingTokens(true);
       const tokenResponse = await fetch('/api/auth/token');
@@ -332,20 +335,29 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
       // Build query params for history
       const params = new URLSearchParams();
-      params.set('page', page.toString());
+      params.set('page', tokenPage.toString());
       params.set('page_size', '20');
-      if (month) params.set('month', month);
-      if (year) params.set('year', year);
+      if (filterMonth) params.set('month', filterMonth);
+      if (filterYear) params.set('year', filterYear);
 
       const [stats, historyResponse] = await Promise.all([
         apiClient.get<any>('/api/tokens/usage'),
         apiClient.get<any>(`/api/tokens/history?${params.toString()}`),
       ]);
 
+      console.log('Token history response:', historyResponse);
+
       setTokenStats(stats);
-      setTokenHistory(historyResponse.items || []);
-      setTokenTotalPages(historyResponse.total_pages || 1);
-      setTokenTotal(historyResponse.total || 0);
+      // Handle both array response and paginated response
+      if (Array.isArray(historyResponse)) {
+        setTokenHistory(historyResponse);
+        setTokenTotalPages(1);
+        setTokenTotal(historyResponse.length);
+      } else {
+        setTokenHistory(historyResponse?.items || []);
+        setTokenTotalPages(historyResponse?.total_pages || 1);
+        setTokenTotal(historyResponse?.total || 0);
+      }
     } catch (error) {
       console.error('Error fetching token usage:', error);
     } finally {
@@ -355,19 +367,25 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   // Handler for filter changes - reset to page 1
   const handleFilterMonthChange = (value: string) => {
+    if (tokenPage !== 1) {
+      setTokenPage(1);
+    }
     setFilterMonth(value);
-    setTokenPage(1);
   };
 
   const handleFilterYearChange = (value: string) => {
+    if (tokenPage !== 1) {
+      setTokenPage(1);
+    }
     setFilterYear(value);
-    setTokenPage(1);
   };
 
   const handleClearFilters = () => {
+    if (tokenPage !== 1) {
+      setTokenPage(1);
+    }
     setFilterMonth('');
     setFilterYear('');
-    setTokenPage(1);
   };
 
   const getUsagePercentage = () => {
@@ -1175,30 +1193,50 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                                       Data
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                      Tipo
+                                    </th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
                                       Modelo
                                     </th>
                                     <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
                                       Tokens
                                     </th>
+                                    <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                      Custo
+                                    </th>
                                   </tr>
                                 </thead>
                                 <tbody className="bg-white dark:bg-zinc-950 divide-y divide-zinc-200 dark:divide-zinc-800">
                                   {tokenHistory.map((item: any, index: number) => (
-                                    <tr key={index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
+                                    <tr key={item?.id || index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                                       <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white whitespace-nowrap">
                                         {item?.created_at ? new Date(item.created_at).toLocaleString('pt-BR', {
+                                          month: 'short',
                                           day: '2-digit',
-                                          month: '2-digit',
-                                          year: 'numeric',
                                           hour: '2-digit',
                                           minute: '2-digit'
-                                        }) : '-'}
+                                        }).replace('.', '') : '-'}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                                        {item?.endpoint ? (
+                                          item.endpoint.includes('stream') ? 'On-Demand' : 
+                                          item.endpoint.includes('chat') ? 'Chat' : 
+                                          item.endpoint.includes('completion') ? 'Completion' : 
+                                          'API'
+                                        ) : 'On-Demand'}
                                       </td>
                                       <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
                                         {item?.model_name || item?.model || '-'}
                                       </td>
-                                      <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium">
-                                        {getTokenValue(item?.total_tokens).toLocaleString()}
+                                      <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium whitespace-nowrap">
+                                        {getTokenValue(item?.total_tokens) >= 1000 
+                                          ? `${(getTokenValue(item?.total_tokens) / 1000).toFixed(1)} mil`
+                                          : getTokenValue(item?.total_tokens).toLocaleString()}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium whitespace-nowrap">
+                                        {item?.cost_usd != null 
+                                          ? `US$ ${parseFloat(item.cost_usd).toFixed(2)}`
+                                          : '-'}
                                       </td>
                                     </tr>
                                   ))}
