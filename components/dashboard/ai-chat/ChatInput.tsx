@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon } from '@heroicons/react/24/outline';
+import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, LinkIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { ConnectAppsModal } from './ConnectAppsModal';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
@@ -407,17 +408,28 @@ export function ChatInput({
 
                 {/* Unified Layout - Single textarea, dynamic button positioning */}
                 <div className={`flex ${isMultiline ? 'flex-col' : 'items-center gap-1'} px-2 py-2`}>
-                    {/* Single line: Attach button on left */}
+                    {/* Single line: Attach button and Connect apps button on left */}
                     {!isMultiline && !isRecording && (
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={selectedFiles.length >= 5 || isLoading || disabled}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
-                        >
-                            <PaperClipIcon className="h-5 w-5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={selectedFiles.length >= 5 || isLoading || disabled}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
+                            >
+                                <PaperClipIcon className="h-5 w-5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setConnectAppsModalOpen(true)}
+                                disabled={isLoading || disabled}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                title="Conectar aplicativos"
+                            >
+                                <LinkIcon className="h-5 w-5" />
+                            </button>
+                        </div>
                     )}
 
                     {/* Textarea */}
@@ -585,6 +597,9 @@ export function ChatInput({
             <p className="mt-2 pb-3 text-center text-xs text-zinc-400 dark:text-zinc-500">
                 A IA pode cometer erros. Considere verificar informações importantes.
             </p>
+
+            {/* Connect Apps Modal */}
+            <ConnectAppsModal open={connectAppsModalOpen} onOpenChange={setConnectAppsModalOpen} />
         </>
     );
 }

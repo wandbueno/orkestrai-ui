@@ -10,7 +10,8 @@ import {
     CheckCircleIcon,
     ExclamationCircleIcon,
     ArrowTopRightOnSquareIcon,
-    ExclamationTriangleIcon
+    ExclamationTriangleIcon,
+    CloudArrowUpIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import {
@@ -44,6 +45,16 @@ export default function ConnectorsTab() {
             description: 'Gerencie eventos e calendários do Google diretamente pelos seus agentes.',
             icon: CalendarIcon,
             color: 'text-blue-500',
+            connected: false,
+            loading: true,
+        },
+        {
+            id: 'google_drive',
+            name: 'Google Drive',
+            provider: 'google_drive',
+            description: 'Acesse seus arquivos, pesquise instantaneamente e gerencie documentos no Google Drive.',
+            icon: CloudArrowUpIcon,
+            color: 'text-green-600',
             connected: false,
             loading: true,
         },
@@ -99,6 +110,8 @@ export default function ConnectorsTab() {
 
             if (provider === 'google_calendar') {
                 authPath = '/api/mcp/google/calendar/oauth/authorize';
+            } else if (provider === 'google_drive') {
+                authPath = '/api/mcp/google/drive/oauth/authorize';
             } else if (provider === 'microsoft_teams') {
                 authPath = '/api/oauth/microsoft/login';
             }
