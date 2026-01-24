@@ -260,9 +260,18 @@ function MarkdownRenderer({ content, isStreaming = false, thoughts = [] }: { con
     };
   }, [content, isStreaming]);
 
-  // Process content - Applies intelligent Markdown normalization
+  // Process content - Applies intelligent Markdown normalization and cleans tool_call JSON
   const processContent = useCallback((text: string) => {
     let normalized = text;
+
+    // Remove tool_call and thought JSON from content (for historical messages loaded from DB)
+    // Pattern matches: {"type":"tool_call",...} or {"type":"thought",...}
+    normalized = normalized.replace(/\{"type"\s*:\s*"tool_call"[^}]*\}/g, '');
+    normalized = normalized.replace(/\{"type"\s*:\s*"thought"[^}]*\}/g, '');
+    
+    // Clean up any remaining whitespace from removed JSON
+    normalized = normalized.replace(/\n\s*\n\s*\n/g, '\n\n');
+    normalized = normalized.trim();
 
     // Fix code blocks that might be incomplete during streaming
     const codeFencePattern = /```/g;
@@ -387,7 +396,54 @@ interface MessageBoxChatProps {
 }
 
 export default function MessageBoxChat({ output, isStreaming = false, thoughts = [] }: MessageBoxChatProps) {
-  const hasThoughts = thoughts && thoughts.length > 0;
+  // Extract tool_calls from output (for historical messages loaded from DB)
+  const extractedToolCalls = useMemo(() => {
+    if (!output) return [];
+    
+    const toolCalls: string[] = [];
+    
+    // Match tool_call JSON
+    const toolCallMatches = output.match(/\{"type"\s*:\s*"tool_call"[^}]*\}/g);
+    if (toolCallMatches) {
+      toolCallMatches.forEach(match => {
+        try {
+          const data = JSON.parse(match);
+          const displayText = data.display_name || data.content || data.tool_name;
+          if (displayText && !toolCalls.includes(displayText)) {
+            toolCalls.push(displayText);
+          }
+        } catch (e) { /* ignore parse errors */ }
+      });
+    }
+    
+    // Match thought JSON
+    const thoughtMatches = output.match(/\{"type"\s*:\s*"thought"[^}]*\}/g);
+    if (thoughtMatches) {
+      thoughtMatches.forEach(match => {
+        try {
+          const data = JSON.parse(match);
+          if (data.content && !toolCalls.includes(data.content)) {
+            toolCalls.push(data.content);
+          }
+        } catch (e) { /* ignore parse errors */ }
+      });
+    }
+    
+    return toolCalls;
+  }, [output]);
+
+  // Combine extracted tool_calls with provided thoughts, avoiding duplicates
+  const allThoughts = useMemo(() => {
+    const combined = [...(thoughts || [])];
+    extractedToolCalls.forEach(tc => {
+      if (!combined.includes(tc)) {
+        combined.push(tc);
+      }
+    });
+    return combined;
+  }, [thoughts, extractedToolCalls]);
+
+  const hasThoughts = allThoughts && allThoughts.length > 0;
 
   // Show component if has output, is streaming, or has thoughts
   if (!output && !isStreaming && !hasThoughts) return null;
@@ -396,7 +452,7 @@ export default function MessageBoxChat({ output, isStreaming = false, thoughts =
     <MarkdownRenderer
       content={output}
       isStreaming={isStreaming}
-      thoughts={thoughts}
+      thoughts={allThoughts}
     />
   );
 }
