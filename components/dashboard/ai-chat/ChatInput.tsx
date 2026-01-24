@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, LinkIcon, CalendarIcon, CloudArrowUpIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
+import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, Squares2X2Icon, CalendarIcon, CloudArrowUpIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { ConnectAppsModal } from './ConnectAppsModal';
 import { Button } from '@/components/ui/button';
@@ -558,12 +558,12 @@ export function ChatInput({
                 <div className={`flex ${isMultiline ? 'flex-col' : 'items-center gap-1'} px-2 py-2`}>
                     {/* Single line: Attach button and Connect apps button on left */}
                     {!isMultiline && !isRecording && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5">
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={selectedFiles.length >= 5 || isLoading || disabled}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 title={selectedFiles.length >= 5 ? 'Máximo de 5 arquivos' : 'Anexar arquivo'}
                             >
                                 <PaperClipIcon className="h-5 w-5" />
@@ -573,11 +573,11 @@ export function ChatInput({
                                     <button
                                         type="button"
                                         disabled={isLoading || disabled}
-                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                         title="Aplicativos conectados"
                                         onClick={fetchConnectionStatus}
                                     >
-                                        <LinkIcon className="h-5 w-5" />
+                                        <Squares2X2Icon className="h-5 w-5" />
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
