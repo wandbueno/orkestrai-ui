@@ -842,13 +842,13 @@ export default function EditAgent(props: Props) {
                           </div>
 
                           {loadingModels ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {[1, 2, 3, 4].map((i) => (
-                                <div key={i} className="h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                                <div key={i} className="h-14 rounded-lg bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
                               ))}
                             </div>
                           ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                               {models.map((m) => {
                                 const providerKey = m.provider.toLowerCase();
                                 const isSelected = model === m.id;
@@ -858,42 +858,33 @@ export default function EditAgent(props: Props) {
                                     type="button"
                                     onClick={() => setModel(m.id)}
                                     className={cn(
-                                      "relative p-4 rounded-xl border-2 text-left transition-all duration-200",
+                                      "flex items-center gap-2 p-2.5 rounded-lg border text-left transition-all",
                                       isSelected
-                                        ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 shadow-md'
-                                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-900'
+                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-950'
                                     )}
-                                    whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
                                   >
-                                    <div className="flex items-center gap-4">
-                                      <div className={cn(
-                                        "p-2 rounded-lg transition-colors",
-                                        isSelected ? "bg-white dark:bg-zinc-950" : "bg-zinc-100 dark:bg-zinc-800"
-                                      )}>
-                                        <ProviderLogo providerKey={providerKey} className="h-6 w-6" />
-                                      </div>
-                                      <div className="flex-1 min-w-0">
-                                        <p className={cn(
-                                          "font-semibold text-sm truncate",
-                                          isSelected ? "text-blue-700 dark:text-blue-300" : "text-zinc-900 dark:text-zinc-100"
-                                        )}>
-                                          {formatModelName(m.id)}
-                                        </p>
-                                        <p className="text-xs text-zinc-500 dark:text-zinc-500 capitalize">
-                                          {m.provider}
-                                        </p>
-                                      </div>
-                                      {isSelected && (
-                                        <motion.div
-                                          initial={{ scale: 0 }}
-                                          animate={{ scale: 1 }}
-                                          className="w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white shadow-sm"
-                                        >
-                                          <CheckIcon className="w-3.5 h-3.5" />
-                                        </motion.div>
-                                      )}
+                                    <div className={cn(
+                                      "p-1.5 rounded-md shrink-0",
+                                      isSelected ? "bg-white dark:bg-zinc-900" : "bg-zinc-100 dark:bg-zinc-800"
+                                    )}>
+                                      <ProviderLogo providerKey={providerKey} className="h-4 w-4" />
                                     </div>
+                                    <div className="flex-1 min-w-0">
+                                      <p className={cn(
+                                        "font-medium text-xs truncate",
+                                        isSelected ? "text-blue-700 dark:text-blue-300" : "text-zinc-900 dark:text-zinc-100"
+                                      )}>
+                                        {formatModelName(m.id)}
+                                      </p>
+                                      <p className="text-[10px] text-zinc-500 dark:text-zinc-500 capitalize truncate">
+                                        {m.provider}
+                                      </p>
+                                    </div>
+                                    {isSelected && (
+                                      <CheckIcon className="w-4 h-4 shrink-0 text-blue-500" />
+                                    )}
                                   </motion.button>
                                 );
                               })}
