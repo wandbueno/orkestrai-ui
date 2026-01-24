@@ -32,7 +32,7 @@ import {
   CodeBracketIcon,
   ChatBubbleLeftRightIcon
 } from '@heroicons/react/24/outline';
-import { CalendarIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import IconPicker from './IconPicker';
 import CategorySelector from './CategorySelector';
@@ -941,7 +941,7 @@ export default function EditAgent(props: Props) {
                             </div>
                           )}
                           
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                             {[...AVAILABLE_TOOLS, ...mcpTools].map((tool) => {
                               const Icon = tool.icon;
                               const isSelected = selectedTools.includes(tool.id);
@@ -952,53 +952,43 @@ export default function EditAgent(props: Props) {
                                   type="button"
                                   onClick={() => handleToolToggle(tool.id)}
                                   className={cn(
-                                    "flex flex-col p-5 rounded-xl border-2 text-left transition-all h-full",
+                                    "flex items-center gap-2 p-2.5 rounded-lg border text-left transition-all",
                                     isSelected
                                       ? isMcpTool
-                                        ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 shadow-md'
-                                        : 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-900 shadow-md'
+                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                                        : 'border-zinc-700 dark:border-zinc-300 bg-zinc-100 dark:bg-zinc-800'
                                       : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-950'
                                   )}
-                                  whileHover={{ y: -2 }}
                                   whileTap={{ scale: 0.98 }}
                                 >
-                                  <div className="flex justify-between items-start w-full mb-3">
-                                    <div className={cn(
-                                      "p-2.5 rounded-lg",
+                                  <div className={cn(
+                                    "p-1.5 rounded-md shrink-0",
+                                    isSelected
+                                      ? isMcpTool
+                                        ? 'bg-blue-500'
+                                        : 'bg-zinc-700 dark:bg-zinc-300'
+                                      : 'bg-zinc-100 dark:bg-zinc-800'
+                                  )}>
+                                    <Icon className={cn(
+                                      "h-4 w-4",
                                       isSelected
-                                        ? isMcpTool
-                                          ? 'bg-blue-600 dark:bg-blue-500'
-                                          : 'bg-zinc-900 dark:bg-white'
-                                        : 'bg-zinc-100 dark:bg-zinc-800'
-                                    )}>
-                                      <Icon className={cn(
-                                        "h-5 w-5",
-                                        isSelected
-                                          ? isMcpTool
-                                            ? 'text-white'
-                                            : 'text-white dark:text-zinc-900'
-                                          : 'text-zinc-700 dark:text-zinc-400'
-                                      )} />
-                                    </div>
-                                    {isSelected && (
-                                      <Badge variant="secondary" className={cn(
-                                        "text-xs",
-                                        isMcpTool
-                                          ? "bg-blue-600 text-white dark:bg-blue-500"
-                                          : "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                                      )}>
-                                        Ativo
-                                      </Badge>
+                                        ? 'text-white dark:text-zinc-900'
+                                        : 'text-zinc-600 dark:text-zinc-400'
+                                    )} />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-medium text-xs text-zinc-900 dark:text-white truncate">{tool.name}</p>
+                                    {tool.provider && (
+                                      <p className="text-[10px] text-zinc-500 dark:text-zinc-500 uppercase tracking-wide truncate">
+                                        {tool.provider.replace('_', ' ')}
+                                      </p>
                                     )}
                                   </div>
-                                  <p className="font-semibold text-sm mb-1 text-zinc-900 dark:text-white">{tool.name}</p>
-                                  <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                                    {tool.description}
-                                  </p>
-                                  {tool.provider && (
-                                    <Badge variant="outline" className="mt-2 text-[10px] uppercase tracking-wider opacity-70">
-                                      {tool.provider.replace('_', ' ')}
-                                    </Badge>
+                                  {isSelected && (
+                                    <CheckCircleIcon className={cn(
+                                      "h-4 w-4 shrink-0",
+                                      isMcpTool ? "text-blue-500" : "text-zinc-700 dark:text-zinc-300"
+                                    )} />
                                   )}
                                 </motion.button>
                               );
