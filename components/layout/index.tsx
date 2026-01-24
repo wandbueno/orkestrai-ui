@@ -72,7 +72,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
                     className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 ${isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
                       }`}
                   >
-                    <div className={`mx-auto ${isScrollablePage ? 'min-h-screen' : isChatLikePage ? 'h-screen' : 'h-[calc(100vh-90px)] md:h-[calc(100vh-118px)]'} ${isChatLikePage ? 'px-2 pb-0 !pt-[70px] md:!pt-[80px]' : 'p-2 !pt-[90px] md:!pt-[118px]'} max-w-full ${isScrollablePage ? 'overflow-y-auto' : 'overflow-hidden'
+                    <div className={`mx-auto ${isChatLikePage ? 'h-screen' : isScrollablePage ? 'min-h-screen' : ''} ${isChatLikePage ? 'px-2 pb-0 !pt-[70px] md:!pt-[80px]' : 'p-2 !pt-[90px] md:!pt-[118px]'} max-w-full ${isScrollablePage ? 'overflow-y-auto' : isChatLikePage ? 'overflow-hidden' : 'overflow-y-auto'
                       }`}>
                       {props.children}
                     </div>
