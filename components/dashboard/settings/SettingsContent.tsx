@@ -336,7 +336,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
       // Build query params for history
       const params = new URLSearchParams();
       params.set('page', tokenPage.toString());
-      params.set('page_size', '20');
+      params.set('page_size', '40');
       if (filterMonth) params.set('month', filterMonth);
       if (filterYear) params.set('year', filterYear);
 
@@ -1193,16 +1193,10 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                                       Data
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
-                                      Tipo
-                                    </th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
                                       Modelo
                                     </th>
                                     <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
                                       Tokens
-                                    </th>
-                                    <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
-                                      Custo
                                     </th>
                                   </tr>
                                 </thead>
@@ -1211,32 +1205,17 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                                     <tr key={item?.id || index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                                       <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white whitespace-nowrap">
                                         {item?.created_at ? new Date(item.created_at).toLocaleString('pt-BR', {
-                                          month: 'short',
                                           day: '2-digit',
+                                          month: 'short',
                                           hour: '2-digit',
                                           minute: '2-digit'
                                         }).replace('.', '') : '-'}
-                                      </td>
-                                      <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                                        {item?.endpoint ? (
-                                          item.endpoint.includes('stream') ? 'On-Demand' : 
-                                          item.endpoint.includes('chat') ? 'Chat' : 
-                                          item.endpoint.includes('completion') ? 'Completion' : 
-                                          'API'
-                                        ) : 'On-Demand'}
                                       </td>
                                       <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
                                         {item?.model_name || item?.model || '-'}
                                       </td>
                                       <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium whitespace-nowrap">
-                                        {getTokenValue(item?.total_tokens) >= 1000 
-                                          ? `${(getTokenValue(item?.total_tokens) / 1000).toFixed(1)} mil`
-                                          : getTokenValue(item?.total_tokens).toLocaleString()}
-                                      </td>
-                                      <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium whitespace-nowrap">
-                                        {item?.cost_usd != null 
-                                          ? `US$ ${parseFloat(item.cost_usd).toFixed(2)}`
-                                          : '-'}
+                                        {getTokenValue(item?.total_tokens).toLocaleString()}
                                       </td>
                                     </tr>
                                   ))}
@@ -1248,7 +1227,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                           {/* Pagination */}
                           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
                             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                              Mostrando {((tokenPage - 1) * 20) + 1} - {Math.min(tokenPage * 20, tokenTotal)} de {tokenTotal} registros
+                              Mostrando {((tokenPage - 1) * 40) + 1} - {Math.min(tokenPage * 40, tokenTotal)} de {tokenTotal} registros
                             </p>
                             <div className="flex items-center gap-2">
                               <Button
