@@ -1165,7 +1165,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                             className="px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400"
                           >
                             <option value="">Todos os anos</option>
-                            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => (
+                            {Array.from({ length: new Date().getFullYear() - 2024 }, (_, i) => 2025 + i).map((year) => (
                               <option key={year} value={year.toString()}>{year}</option>
                             ))}
                           </select>
