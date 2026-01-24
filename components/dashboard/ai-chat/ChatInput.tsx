@@ -38,6 +38,7 @@ export function ChatInput({
     const recordingStartTimeRef = useRef<number | null>(null);
     const transcriptRef = useRef<string>('');
     const isCanceledRef = useRef<boolean>(false);
+    const [connectAppsModalOpen, setConnectAppsModalOpen] = useState<boolean>(false);
 
     // --- File Handling Logic ---
 
