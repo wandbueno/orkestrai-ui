@@ -514,6 +514,7 @@ export interface ChatRequest {
   model?: string;
   file_search_store_ids?: number[];  // IDs of File Search Stores for RAG
   file_search_file_ids?: number[];   // Specific file IDs for RAG (optional)
+  enabled_mcps?: string[];  // List of enabled MCP provider names for this conversation
 }
 
 export interface ChatResponse {
@@ -548,6 +549,7 @@ export interface ConversationMessage {
 export interface ConversationHistory {
   session_id: string;
   messages: ConversationMessage[];
+  session_metadata?: Record<string, any>;
 }
 
 export interface SessionsResponse {

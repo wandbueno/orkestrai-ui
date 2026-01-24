@@ -120,6 +120,16 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
             }
 
             if (authPath) {
+                // Get current session ID from URL if available
+                const urlParams = new URLSearchParams(window.location.search);
+                const sessionId = urlParams.get('session');
+                
+                // Save pending enable in localStorage if we have a session
+                if (sessionId) {
+                    const pendingKey = `pending_mcp_enable_${sessionId}`;
+                    localStorage.setItem(pendingKey, provider);
+                }
+
                 // Fetch with Accept: application/json to get JSON response
                 const tokenResponse = await fetch('/api/auth/token');
                 if (tokenResponse.ok) {

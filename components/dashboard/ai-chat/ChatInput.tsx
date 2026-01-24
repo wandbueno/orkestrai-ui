@@ -1,7 +1,17 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, LinkIcon } from '@heroicons/react/24/outline';
+import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, LinkIcon, CalendarIcon, CloudArrowUpIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { ConnectAppsModal } from './ConnectAppsModal';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { apiClient } from '@/lib/apiClient';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
@@ -9,14 +19,52 @@ interface ChatInputProps {
     isLoading: boolean;
     placeholder?: string;
     disabled?: boolean;
+    sessionId?: string | null;
+    enabledMcps?: Record<string, boolean>;
+    onToggleMcp?: (provider: string, enabled: boolean) => void;
 }
+
+interface AppConnector {
+    id: string;
+    name: string;
+    provider: string;
+    icon: any;
+    color: string;
+}
+
+const KNOWN_APPS: AppConnector[] = [
+    {
+        id: 'google_calendar',
+        name: 'Google Calendar',
+        provider: 'google_calendar',
+        icon: CalendarIcon,
+        color: 'text-blue-500',
+    },
+    {
+        id: 'google_drive',
+        name: 'Google Drive',
+        provider: 'google_drive',
+        icon: CloudArrowUpIcon,
+        color: 'text-green-600',
+    },
+    {
+        id: 'microsoft_teams',
+        name: 'Microsoft Teams',
+        provider: 'microsoft_teams',
+        icon: ChatBubbleLeftRightIcon,
+        color: 'text-indigo-600',
+    },
+];
 
 export function ChatInput({
     onSendMessage,
     onStopGeneration,
     isLoading,
     placeholder = "Pergunte algo...",
-    disabled = false
+    disabled = false,
+    sessionId,
+    enabledMcps = {},
+    onToggleMcp,
 }: ChatInputProps) {
     // Input States
     const [inputMessage, setInputMessage] = useState<string>('');
@@ -39,6 +87,105 @@ export function ChatInput({
     const transcriptRef = useRef<string>('');
     const isCanceledRef = useRef<boolean>(false);
     const [connectAppsModalOpen, setConnectAppsModalOpen] = useState<boolean>(false);
+    const [appConnections, setAppConnections] = useState<Record<string, boolean>>({});
+    const [loadingConnections, setLoadingConnections] = useState<boolean>(false);
+
+    // Fetch connection status for apps
+    const fetchConnectionStatus = useCallback(async () => {
+        if (loadingConnections) return;
+        
+        setLoadingConnections(true);
+        try {
+            const tokenResponse = await fetch('/api/auth/token');
+            if (tokenResponse.ok) {
+                const { token } = await tokenResponse.json();
+                if (token) {
+                    apiClient.setToken(token);
+                }
+            }
+
+            const statuses: Record<string, boolean> = {};
+            await Promise.all(
+                KNOWN_APPS.map(async (app) => {
+                    try {
+                        const status = await apiClient.get<{ connected: boolean }>(`/api/mcp/status/${app.provider}`);
+                        statuses[app.provider] = status.connected;
+                    } catch (error) {
+                        statuses[app.provider] = false;
+                    }
+                })
+            );
+            setAppConnections(statuses);
+        } catch (error) {
+            console.error('Error fetching connection status:', error);
+        } finally {
+            setLoadingConnections(false);
+        }
+    }, [loadingConnections]);
+
+    // Fetch connection status when dropdown opens
+    useEffect(() => {
+        // Initial fetch
+        fetchConnectionStatus();
+    }, []);
+
+    // Handle connect app (OAuth flow)
+    const handleConnectApp = async (provider: string) => {
+        try {
+            let authPath = '';
+
+            if (provider === 'google_calendar') {
+                authPath = '/api/mcp/google/calendar/oauth/authorize';
+            } else if (provider === 'google_drive') {
+                authPath = '/api/mcp/google/drive/oauth/authorize';
+            } else if (provider === 'microsoft_teams') {
+                authPath = '/api/oauth/microsoft/login';
+            }
+
+            if (authPath) {
+                // Get current session ID from URL if available
+                const urlParams = new URLSearchParams(window.location.search);
+                const sessionId = urlParams.get('session');
+                
+                // Save pending enable in localStorage if we have a session
+                if (sessionId) {
+                    const pendingKey = `pending_mcp_enable_${sessionId}`;
+                    localStorage.setItem(pendingKey, provider);
+                }
+
+                // Fetch with Accept: application/json to get JSON response
+                const tokenResponse = await fetch('/api/auth/token');
+                if (tokenResponse.ok) {
+                    const { token } = await tokenResponse.json();
+                    if (token) {
+                        apiClient.setToken(token);
+                    }
+                }
+
+                try {
+                    // Use apiClient with custom headers to request JSON response
+                    const response = await apiClient.get<any>(authPath, true, undefined, {
+                        'Accept': 'application/json'
+                    });
+
+                    // Handle JSON response with authorization_url
+                    if (response && (response.authorization_url || response.authorizationUrl)) {
+                        window.location.href = response.authorization_url || response.authorizationUrl;
+                    } else {
+                        toast.error('Não foi possível obter a URL de autorização.');
+                    }
+                } catch (error: any) {
+                    // If JSON request fails, the endpoint might redirect directly
+                    // In that case, construct the URL manually
+                    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
+                    window.location.href = `${apiBaseUrl}${authPath}`;
+                }
+            }
+        } catch (error) {
+            console.error('Error connecting app:', error);
+            toast.error('Erro ao conectar aplicativo');
+        }
+    };
 
     // --- File Handling Logic ---
 
@@ -421,15 +568,75 @@ export function ChatInput({
                             >
                                 <PaperClipIcon className="h-5 w-5" />
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => setConnectAppsModalOpen(true)}
-                                disabled={isLoading || disabled}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                title="Conectar aplicativos"
-                            >
-                                <LinkIcon className="h-5 w-5" />
-                            </button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        disabled={isLoading || disabled}
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        title="Aplicativos conectados"
+                                        onClick={fetchConnectionStatus}
+                                    >
+                                        <LinkIcon className="h-5 w-5" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                                    <DropdownMenuItem
+                                        onClick={() => setConnectAppsModalOpen(true)}
+                                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                    >
+                                        <span className="text-sm">Conectar aplicativos</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    {KNOWN_APPS.map((app) => {
+                                        const isConnected = appConnections[app.provider] || false;
+                                        const isEnabled = enabledMcps[app.provider] || false;
+                                        const Icon = app.icon;
+                                        
+                                        return (
+                                            <div
+                                                key={app.id}
+                                                className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                            >
+                                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                    <Icon className={`h-4 w-4 shrink-0 ${app.color}`} />
+                                                    <div className="flex flex-col min-w-0 flex-1">
+                                                        <span className="text-sm text-zinc-950 dark:text-white truncate">
+                                                            {app.name}
+                                                        </span>
+                                                        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                                            {isConnected ? 'Conectado' : 'Desconectado'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                {isConnected ? (
+                                                    <Switch
+                                                        checked={isEnabled}
+                                                        onCheckedChange={(checked) => {
+                                                            if (onToggleMcp) {
+                                                                onToggleMcp(app.provider, checked);
+                                                            }
+                                                        }}
+                                                        className="ml-2 shrink-0"
+                                                    />
+                                                ) : (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleConnectApp(app.provider);
+                                                        }}
+                                                        className="ml-2 shrink-0 h-7 px-2 text-xs"
+                                                    >
+                                                        Conectar
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     )}
 

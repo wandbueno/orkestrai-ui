@@ -269,6 +269,8 @@ export default function Chat(props: Props) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   // Loading session history state
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+  // Enabled MCP providers for this conversation
+  const [enabledMcps, setEnabledMcps] = useState<Record<string, boolean>>({});
   // File viewer state
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -532,14 +534,86 @@ export default function Chat(props: Props) {
       });
 
       setMessages(loadedMessages);
+
+      // Load session_metadata and initialize enabledMcps
+      let currentMcps: Record<string, boolean> = {};
+      if (history.session_metadata?.mcp_enabled) {
+        const mcpEnabled = history.session_metadata.mcp_enabled;
+        if (typeof mcpEnabled === 'object' && mcpEnabled !== null) {
+          currentMcps = mcpEnabled as Record<string, boolean>;
+          setEnabledMcps(currentMcps);
+        }
+      } else {
+        // Initialize empty if no metadata
+        setEnabledMcps({});
+      }
+
+      // Check for pending MCP enable after OAuth redirect
+      const pendingKey = `pending_mcp_enable_${sessionIdParam}`;
+      const pendingProvider = localStorage.getItem(pendingKey);
+      if (pendingProvider) {
+        // Check if provider is connected
+        try {
+          const status = await apiClient.get<{ connected: boolean }>(`/api/mcp/status/${pendingProvider}`);
+          if (status.connected) {
+            // Auto-enable the provider for this session
+            const updatedMcps = { ...currentMcps, [pendingProvider]: true };
+            setEnabledMcps(updatedMcps);
+            
+            // Update session metadata via API
+            const currentMetadata = { mcp_enabled: updatedMcps };
+            await apiClient.put(`/api/conversations/sessions/${sessionIdParam}`, {
+              metadata: currentMetadata,
+            });
+            
+            // Clear pending flag
+            localStorage.removeItem(pendingKey);
+          }
+        } catch (error) {
+          console.error('Error checking connection status for pending enable:', error);
+        }
+      }
     } catch (error) {
       // If session doesn't exist or error, start fresh
       setSessionId(null);
       setMessages([]);
+      setEnabledMcps({});
     } finally {
       setLoadingHistory(false);
     }
   };
+
+  // Update session MCP enabled state
+  const updateSessionMcpEnabled = useCallback(async (provider: string, enabled: boolean) => {
+    if (!sessionId) {
+      // If no session, just update local state (will be saved when session is created)
+      setEnabledMcps(prev => ({ ...prev, [provider]: enabled }));
+      return;
+    }
+
+    try {
+      // Update local state immediately for responsive UI
+      setEnabledMcps(prev => {
+        const updated = { ...prev, [provider]: enabled };
+        
+        // Update session metadata via API
+        const currentMetadata = { mcp_enabled: updated };
+        apiClient.put(`/api/conversations/sessions/${sessionId}`, {
+          metadata: currentMetadata,
+        }).catch(error => {
+          console.error('Error updating session MCP enabled state:', error);
+          toast.error('Erro ao atualizar configuração de aplicativos');
+        });
+        
+        return updated;
+      });
+    } catch (error) {
+      console.error('Error updating session MCP enabled state:', error);
+      // Revert local state on error
+      setEnabledMcps(prev => ({ ...prev, [provider]: !enabled }));
+      toast.error('Erro ao atualizar configuração de aplicativos');
+    }
+  }, [sessionId]);
 
   // Sync token on mount (models are now loaded via ModelContext)
   useEffect(() => {
@@ -680,6 +754,11 @@ export default function Chat(props: Props) {
       // Use agent_id from query params if provided (for health module)
       const agentIdToUse = agentIdFromParams || undefined;
       
+      // Build enabled_mcps array from enabledMcps state
+      const enabledMcpsArray = Object.entries(enabledMcps)
+        .filter(([_, enabled]) => enabled)
+        .map(([provider, _]) => provider);
+
       const requestBody: ChatRequest = {
         message: currentInput,
         // Use agent_id from query params if provided, otherwise undefined (backend will use default)
@@ -688,6 +767,7 @@ export default function Chat(props: Props) {
         // CRITICAL: Always send model - guaranteed to be a valid string, never undefined
         // This ensures the selected model from dropdown is sent to the API
         model: selectedModel,
+        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
       };
 
       // Debug: Log the model being sent with detailed information
@@ -1095,6 +1175,9 @@ export default function Chat(props: Props) {
                       onStopGeneration={handleStopGeneration}
                       isLoading={loading}
                       placeholder="Pergunte algo..."
+                      sessionId={sessionId}
+                      enabledMcps={enabledMcps}
+                      onToggleMcp={updateSessionMcpEnabled}
                     />
                   </div>
                 </div>
@@ -1227,6 +1310,9 @@ export default function Chat(props: Props) {
                 isLoading={loading}
                 placeholder="Pergunte algo..."
                 disabled={loadingHistory}
+                sessionId={sessionId}
+                enabledMcps={enabledMcps}
+                onToggleMcp={updateSessionMcpEnabled}
               />
             </div>
           </div>
