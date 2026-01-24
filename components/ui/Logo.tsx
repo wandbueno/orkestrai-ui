@@ -29,7 +29,7 @@ export function Logo({ size = 'md', showIcon = false, className }: LogoProps) {
           alt="OrkestrAI"
           width={40}
           height={40}
-          className="object-contain"
+          className="object-contain dark:invert dark:brightness-200"
           onError={() => setLightError(true)}
           style={{ display: lightError ? 'none' : 'block' }}
         />
