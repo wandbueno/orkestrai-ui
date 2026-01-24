@@ -131,7 +131,7 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
   );
 }
 
-// Componente para exibir o processo de pensamento (reasoning)
+// Componente para exibir o processo de pensamento e ferramentas
 function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStreaming: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [wasEverStreaming, setWasEverStreaming] = useState(false);
@@ -158,86 +158,63 @@ function ThoughtProcess({ thoughts, isStreaming }: { thoughts: string[]; isStrea
 
   const hasThoughts = thoughts && thoughts.length > 0;
 
-  // Get the latest thought for the button label
-  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : (isStreaming ? 'Processando...' : 'Processo de pensamento');
+  // Get the latest thought for display
+  const latestThought = hasThoughts ? thoughts[thoughts.length - 1] : 'Processando...';
 
   // Se não estiver transmitindo e não houver pensamentos, não exibe nada
   if (!isStreaming && !hasThoughts) return null;
 
-
   return (
     <div className="mb-4">
-      {/* Custom CSS for gradient animation */}
+      {/* Custom CSS for text animation */}
       <style dangerouslySetInnerHTML={{
         __html: `
-        @keyframes gradient-flow {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
+        @keyframes text-pulse {
+          0%, 100% { opacity: 0.6; }
+          50% { opacity: 1; }
         }
-        .thought-gradient-active {
-          background: linear-gradient(90deg, 
-            rgba(161, 161, 170, 0.2) 0%, 
-            rgba(82, 82, 91, 0.25) 25%, 
-            rgba(39, 39, 42, 0.3) 50%, 
-            rgba(82, 82, 91, 0.25) 75%, 
-            rgba(161, 161, 170, 0.2) 100%
-          );
-          background-size: 200% 200%;
-          animation: gradient-flow 2s ease infinite;
-        }
-        .dark .thought-gradient-active {
-          background: linear-gradient(90deg, 
-            rgba(63, 63, 70, 0.4) 0%, 
-            rgba(82, 82, 91, 0.5) 25%, 
-            rgba(113, 113, 122, 0.4) 50%, 
-            rgba(82, 82, 91, 0.5) 75%, 
-            rgba(63, 63, 70, 0.4) 100%
-          );
-          background-size: 200% 200%;
-          animation: gradient-flow 2s ease infinite;
-        }
-        .thought-phase-text {
-          display: inline-block;
-          min-width: 150px;
-          max-width: 250px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          text-align: left;
+        .tool-text-pulsing {
+          animation: text-pulse 1.5s ease-in-out infinite;
         }
       `}} />
 
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all group ${isStreaming
-          ? 'thought-gradient-active border-zinc-400/50 dark:border-zinc-600/50 text-zinc-700 dark:text-zinc-300'
-          : 'bg-zinc-100/50 dark:bg-zinc-900/50 border-zinc-200/50 dark:border-zinc-800/50 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
-          }`}
-      >
-        <SparklesIcon className={`w-3.5 h-3.5 flex-shrink-0 ${isStreaming ? 'text-zinc-600 dark:text-zinc-300 animate-pulse' : 'text-zinc-400'}`} />
-        <span className="thought-phase-text">
-          {isStreaming ? latestThought : 'Processo de pensamento'}
-        </span>
-        <ChevronDownIcon className={`w-3 h-3 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {isOpen && hasThoughts && (
-        <div className="mt-2 p-4 rounded-2xl bg-zinc-50/30 dark:bg-zinc-900/20 border border-zinc-100/50 dark:border-zinc-800/30 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed animate-in fade-in slide-in-from-top-1 duration-300">
-          <div className="space-y-2">
-            {displayThoughts.map((thought, index) => (
-              <div key={index} className="flex items-start gap-2 group">
-                <div className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${index === displayThoughts.length - 1 && isStreaming
-                  ? 'bg-purple-500 animate-pulse'
-                  : 'bg-zinc-300 dark:bg-zinc-700'
-                  }`} />
-                <span className={`${index === displayThoughts.length - 1 && isStreaming ? 'text-zinc-900 dark:text-zinc-100 font-medium' : ''}`}>
-                  {thought}
-                </span>
-              </div>
-            ))}
-          </div>
+      {/* Durante streaming: apenas texto em cor grafite pulsando */}
+      {isStreaming && (
+        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 tool-text-pulsing">
+          <SparklesIcon className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="italic">
+            {latestThought}
+          </span>
         </div>
+      )}
+
+      {/* Após streaming: botão para expandir histórico */}
+      {!isStreaming && hasThoughts && (
+        <>
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all 
+              bg-zinc-100/50 dark:bg-zinc-900/50 border-zinc-200/50 dark:border-zinc-800/50 
+              text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50"
+          >
+            <SparklesIcon className="w-3.5 h-3.5 flex-shrink-0 text-zinc-400" />
+            <span>Ver ferramentas utilizadas ({displayThoughts.length})</span>
+            <ChevronDownIcon className={`w-3 h-3 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {isOpen && (
+            <div className="mt-2 p-4 rounded-2xl bg-zinc-50/30 dark:bg-zinc-900/20 border border-zinc-100/50 dark:border-zinc-800/30 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed animate-in fade-in slide-in-from-top-1 duration-300">
+              <div className="space-y-2">
+                {displayThoughts.map((thought, index) => (
+                  <div key={index} className="flex items-start gap-2 group">
+                    <div className="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 bg-zinc-300 dark:bg-zinc-700" />
+                    <span>{thought}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

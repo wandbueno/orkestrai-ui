@@ -781,8 +781,8 @@ export default function Chat(props: Props) {
               } catch (e) { }
             }
 
-            // Process thoughts if present
-            if (content.includes('"type":"thought"')) {
+            // Process thoughts and tool_calls if present
+            if (content.includes('"type":"thought"') || content.includes('"type":"tool_call"')) {
               try {
                 // Find all thought matches
                 const thoughtMatches = content.match(/\{"type"\s*:\s*"thought"[^}]*"content"\s*:\s*"[^"]*"\s*\}/g);
@@ -794,6 +794,23 @@ export default function Chat(props: Props) {
                         fullThoughts.push(thoughtData.content);
                       }
                       // Remove the thought JSON from content to be displayed
+                      content = content.replace(match, '');
+                    } catch (e) { }
+                  });
+                }
+                
+                // Find all tool_call matches
+                const toolCallMatches = content.match(/\{"type"\s*:\s*"tool_call"[^}]*\}/g);
+                if (toolCallMatches) {
+                  toolCallMatches.forEach(match => {
+                    try {
+                      const toolData = JSON.parse(match);
+                      // Use display_name if available, otherwise content
+                      const displayText = toolData.display_name || toolData.content || toolData.tool_name;
+                      if (displayText && !fullThoughts.includes(displayText)) {
+                        fullThoughts.push(displayText);
+                      }
+                      // Remove the tool_call JSON from content to be displayed
                       content = content.replace(match, '');
                     } catch (e) { }
                   });

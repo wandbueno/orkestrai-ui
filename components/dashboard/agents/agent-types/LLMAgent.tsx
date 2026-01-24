@@ -548,7 +548,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       role: 'assistant',
       content: '',
       timestamp: new Date(),
-      thoughts: ['Iniciando processamento...'],  // Immediate feedback while waiting for backend
+      thoughts: [],  // Start empty, will be populated with tool names
     };
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
@@ -623,6 +623,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
       const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*\}/g;
+      const toolCallJsonPattern = /\{"type"\s*:\s*"tool_call"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
@@ -667,19 +668,24 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 2. Check for thought JSON
-            if (content.includes('"type":"thought"')) {
-              const match = content.match(thoughtJsonPattern);
+            // 2. Check for thought JSON or tool_call JSON
+            if (content.includes('"type":"thought"') || content.includes('"type":"tool_call"')) {
+              const match = content.match(thoughtJsonPattern) || content.match(toolCallJsonPattern);
               if (match) {
                 try {
-                  const thoughtData = JSON.parse(match[0]);
-                  const thoughtContent = thoughtData.content;
+                  const eventData = JSON.parse(match[0]);
+                  // Use display_name for tool_call, content for thought
+                  const displayText = eventData.display_name || eventData.content || eventData.tool_name;
 
                   setMessages(prev => {
                     const newMessages = [...prev];
                     const lastMsg = newMessages[newMessages.length - 1];
                     if (lastMsg && lastMsg.role === 'assistant') {
-                      lastMsg.thoughts = [...(lastMsg.thoughts || []), thoughtContent];
+                      // Avoid duplicates
+                      const currentThoughts = lastMsg.thoughts || [];
+                      if (!currentThoughts.includes(displayText)) {
+                        lastMsg.thoughts = [...currentThoughts, displayText];
+                      }
                     }
                     return newMessages;
                   });
@@ -823,7 +829,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       role: 'assistant',
       content: '',
       timestamp: new Date(),
-      thoughts: ['Iniciando processamento...'],  // Immediate feedback while waiting for backend
+      thoughts: [],  // Start empty, will be populated with tool names
     };
     setMessages(prev => [...prev, placeholderAssistantMessage]);
 
@@ -921,6 +927,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       const sessionJsonPattern = /\{"type"\s*:\s*"session"[^}]*"session_id"\s*:\s*"[^"]*"[^}]*"is_new"\s*:\s*(true|false)\s*\}\s*/g;
       const errorJsonPattern = /\{"type"\s*:\s*"error"[^}]*\}/g;
       const thoughtJsonPattern = /\{"type"\s*:\s*"thought"[^}]*\}/g;
+      const toolCallJsonPattern = /\{"type"\s*:\s*"tool_call"[^}]*\}/g;
 
       await apiClient.postStream(
         '/api/agents/chat/stream',
@@ -966,19 +973,24 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               }
             }
 
-            // 2. Check for thought JSON
-            if (content.includes('"type":"thought"')) {
-              const match = content.match(thoughtJsonPattern);
+            // 2. Check for thought JSON or tool_call JSON
+            if (content.includes('"type":"thought"') || content.includes('"type":"tool_call"')) {
+              const match = content.match(thoughtJsonPattern) || content.match(toolCallJsonPattern);
               if (match) {
                 try {
-                  const thoughtData = JSON.parse(match[0]);
-                  const thoughtContent = thoughtData.content;
+                  const eventData = JSON.parse(match[0]);
+                  // Use display_name for tool_call, content for thought
+                  const displayText = eventData.display_name || eventData.content || eventData.tool_name;
 
                   setMessages(prev => {
                     const newMessages = [...prev];
                     const lastMsg = newMessages[newMessages.length - 1];
                     if (lastMsg && lastMsg.role === 'assistant') {
-                      lastMsg.thoughts = [...(lastMsg.thoughts || []), thoughtContent];
+                      // Avoid duplicates
+                      const currentThoughts = lastMsg.thoughts || [];
+                      if (!currentThoughts.includes(displayText)) {
+                        lastMsg.thoughts = [...currentThoughts, displayText];
+                      }
                     }
                     return newMessages;
                   });
