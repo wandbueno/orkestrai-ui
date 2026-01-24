@@ -81,7 +81,7 @@ const ProviderLogo = ({ providerKey, className = "h-5 w-5" }: { providerKey: str
         alt="OpenAI"
         width={size}
         height={size}
-        className={className}
+        className={`${className} dark:invert dark:brightness-200`}
       />
     );
   } else if (normalizedKey === 'gemini' || normalizedKey === 'google') {
@@ -454,18 +454,23 @@ export default function ListPublicAgents(props: Props) {
                             </div>
                           )}
 
-                          {/* Tools */}
+                          {/* Tools - Limited to 4 items */}
                           {agent.tools && agent.tools.length > 0 && (
                             <div className="space-y-1.5">
                               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                 Ferramentas ({agent.tools.length})
                               </p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {agent.tools.map((tool, idx) => (
+                              <div className="flex flex-wrap gap-1.5 max-h-[52px] overflow-hidden">
+                                {agent.tools.slice(0, 4).map((tool, idx) => (
                                   <Badge key={idx} variant="secondary" className="text-[10px] px-1.5 py-0 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
                                     {tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                                   </Badge>
                                 ))}
+                                {agent.tools.length > 4 && (
+                                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400">
+                                    +{agent.tools.length - 4} mais
+                                  </Badge>
+                                )}
                               </div>
                             </div>
                           )}

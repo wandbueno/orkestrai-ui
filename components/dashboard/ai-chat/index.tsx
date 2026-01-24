@@ -135,7 +135,7 @@ const ProviderLogo = ({ providerKey, className = "h-4 w-4" }: { providerKey: str
         alt="OpenAI"
         width={size}
         height={size}
-        className={className}
+        className={`${className} dark:invert dark:brightness-200`}
         style={{ flexShrink: 0 }}
       />
     );
