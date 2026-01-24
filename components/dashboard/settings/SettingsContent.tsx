@@ -103,6 +103,11 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [tokenStats, setTokenStats] = useState<any>(null);
   const [tokenHistory, setTokenHistory] = useState<any[]>([]);
   const [loadingTokens, setLoadingTokens] = useState(false);
+  const [tokenPage, setTokenPage] = useState(1);
+  const [tokenTotalPages, setTokenTotalPages] = useState(1);
+  const [tokenTotal, setTokenTotal] = useState(0);
+  const [filterMonth, setFilterMonth] = useState<string>('');
+  const [filterYear, setFilterYear] = useState<string>('');
 
   // Subscription states
   const [subscription, setSubscription] = useState<any>(null);
@@ -312,7 +317,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
     if (activeTab === 'tokens' && typeof window !== 'undefined') {
       fetchTokenUsage();
     }
-  }, [activeTab]);
+  }, [activeTab, tokenPage, filterMonth, filterYear]);
 
   const fetchTokenUsage = async () => {
     try {
@@ -325,19 +330,33 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
         }
       }
 
-      const [stats, history] = await Promise.all([
+      // Build query params for history
+      const params = new URLSearchParams();
+      params.set('page', tokenPage.toString());
+      params.set('page_size', '20');
+      if (filterMonth) params.set('month', filterMonth);
+      if (filterYear) params.set('year', filterYear);
+
+      const [stats, historyResponse] = await Promise.all([
         apiClient.get<any>('/api/tokens/usage'),
-        apiClient.get<any[]>('/api/tokens/history?limit=10'),
+        apiClient.get<any>(`/api/tokens/history?${params.toString()}`),
       ]);
 
       setTokenStats(stats);
-      setTokenHistory(history);
+      setTokenHistory(historyResponse.items || []);
+      setTokenTotalPages(historyResponse.total_pages || 1);
+      setTokenTotal(historyResponse.total || 0);
     } catch (error) {
       console.error('Error fetching token usage:', error);
     } finally {
       setLoadingTokens(false);
     }
   };
+
+  // Reset page when filters change
+  useEffect(() => {
+    setTokenPage(1);
+  }, [filterMonth, filterYear]);
 
   const getUsagePercentage = () => {
     if (!tokenStats?.tokens?.used || !tokenStats?.tokens?.limit) return 0;
@@ -1084,55 +1103,133 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
                     {/* Usage History */}
                     <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
-                      <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-4">
-                        Histórico de Uso
-                      </h3>
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+                        <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                          Histórico de Uso
+                        </h3>
+                        
+                        {/* Filters */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={filterMonth}
+                            onChange={(e) => setFilterMonth(e.target.value)}
+                            className="px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                          >
+                            <option value="">Todos os meses</option>
+                            <option value="1">Janeiro</option>
+                            <option value="2">Fevereiro</option>
+                            <option value="3">Março</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Maio</option>
+                            <option value="6">Junho</option>
+                            <option value="7">Julho</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Setembro</option>
+                            <option value="10">Outubro</option>
+                            <option value="11">Novembro</option>
+                            <option value="12">Dezembro</option>
+                          </select>
+                          <select
+                            value={filterYear}
+                            onChange={(e) => setFilterYear(e.target.value)}
+                            className="px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                          >
+                            <option value="">Todos os anos</option>
+                            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => (
+                              <option key={year} value={year.toString()}>{year}</option>
+                            ))}
+                          </select>
+                          {(filterMonth || filterYear) && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setFilterMonth('');
+                                setFilterYear('');
+                              }}
+                              className="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+                            >
+                              Limpar filtros
+                            </Button>
+                          )}
+                        </div>
+                      </div>
 
                       {tokenHistory && tokenHistory.length > 0 ? (
-                        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-                          <div className="overflow-x-auto">
-                            <table className="w-full">
-                              <thead className="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-                                <tr>
-                                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
-                                    Data
-                                  </th>
-                                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
-                                    Modelo
-                                  </th>
-                                  <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
-                                    Tokens
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody className="bg-white dark:bg-zinc-950 divide-y divide-zinc-200 dark:divide-zinc-800">
-                                {tokenHistory.map((item: any, index: number) => (
-                                  <tr key={index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
-                                    <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white whitespace-nowrap">
-                                      {item?.created_at ? new Date(item.created_at).toLocaleString('pt-BR', {
-                                        day: '2-digit',
-                                        month: '2-digit',
-                                        year: 'numeric',
-                                        hour: '2-digit',
-                                        minute: '2-digit'
-                                      }) : '-'}
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
-                                      {item?.model_name || item?.model || '-'}
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium">
-                                      {getTokenValue(item?.total_tokens).toLocaleString()}
-                                    </td>
+                        <>
+                          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                            <div className="overflow-x-auto">
+                              <table className="w-full">
+                                <thead className="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+                                  <tr>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                      Data
+                                    </th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                      Modelo
+                                    </th>
+                                    <th className="px-4 py-3 text-right text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                                      Tokens
+                                    </th>
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody className="bg-white dark:bg-zinc-950 divide-y divide-zinc-200 dark:divide-zinc-800">
+                                  {tokenHistory.map((item: any, index: number) => (
+                                    <tr key={index} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
+                                      <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white whitespace-nowrap">
+                                        {item?.created_at ? new Date(item.created_at).toLocaleString('pt-BR', {
+                                          day: '2-digit',
+                                          month: '2-digit',
+                                          year: 'numeric',
+                                          hour: '2-digit',
+                                          minute: '2-digit'
+                                        }) : '-'}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                                        {item?.model_name || item?.model || '-'}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-zinc-950 dark:text-white text-right font-medium">
+                                        {getTokenValue(item?.total_tokens).toLocaleString()}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
-                        </div>
+
+                          {/* Pagination */}
+                          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                              Mostrando {((tokenPage - 1) * 20) + 1} - {Math.min(tokenPage * 20, tokenTotal)} de {tokenTotal} registros
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setTokenPage(p => Math.max(1, p - 1))}
+                                disabled={tokenPage <= 1}
+                              >
+                                Anterior
+                              </Button>
+                              <span className="text-sm text-zinc-600 dark:text-zinc-400 px-2">
+                                Página {tokenPage} de {tokenTotalPages}
+                              </span>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setTokenPage(p => Math.min(tokenTotalPages, p + 1))}
+                                disabled={tokenPage >= tokenTotalPages}
+                              >
+                                Próxima
+                              </Button>
+                            </div>
+                          </div>
+                        </>
                       ) : (
                         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 text-center">
                           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                            Nenhum histórico de uso ainda
+                            {filterMonth || filterYear ? 'Nenhum registro encontrado para os filtros selecionados' : 'Nenhum histórico de uso ainda'}
                           </p>
                         </div>
                       )}
