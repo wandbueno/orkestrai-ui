@@ -391,7 +391,7 @@ export default function FileSearchSelector({
           <div className="px-6 py-4 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
             <div className="flex items-center justify-between">
               <p className="text-xs text-zinc-500 dark:text-zinc-500">
-                💡 RAG só funciona com <strong>Gemini 3 Pro</strong>. O modelo será ajustado automaticamente se necessário.
+                💡 RAG só funciona com <strong>Gemini 3 Flash (Preview)</strong>. O modelo será ajustado automaticamente se necessário.
               </p>
               <Button
                 variant="default"

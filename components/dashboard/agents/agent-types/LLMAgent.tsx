@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { apiClient } from '@/lib/apiClient';
+import { apiClient, ConversationHistory } from '@/lib/apiClient';
 import { useModel } from '@/contexts/ModelContext';
 import { SidebarCollapsedContext } from '@/contexts/layout';
 import { useMounted } from '@/hooks/use-mounted';
@@ -111,9 +111,9 @@ function getFileKind(file: File | { name: string; type: string }): 'image' | 'pd
 function formatModelName(modelId: string): string {
   const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
 
-  // Special handling for Gemini 3 Pro models
-  if (modelName === 'gemini-3-pro-preview') {
-    return 'Gemini 3 Pro (Preview)';
+  // Special handling for Gemini 3 Flash Preview models
+  if (modelName === 'gemini-3-flash-preview') {
+    return 'Gemini 3 Flash (Preview)';
   }
 
   return modelName
@@ -242,6 +242,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [loading, setLoading] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+  const [enabledMcps, setEnabledMcps] = useState<Record<string, boolean>>({});
   // File viewer state
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
   const [configOpen, setConfigOpen] = useState<boolean>(false);
@@ -393,7 +394,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       setSessionId(sessionIdParam);
 
       // Load conversation history
-      const history: { session_id: string; messages: Array<{ role: string; content: string; timestamp?: string }> } = await apiClient.get(
+      const history: ConversationHistory = await apiClient.get(
         `/api/conversations/sessions/${sessionIdParam}`
       );
 
@@ -471,14 +472,75 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       });
 
       setMessages(loadedMessages);
+
+      // Load session_metadata and initialize enabledMcps
+      let currentMcps: Record<string, boolean> = {};
+      if (history.session_metadata?.mcp_enabled) {
+        const mcpEnabled = history.session_metadata.mcp_enabled;
+        if (typeof mcpEnabled === 'object' && mcpEnabled !== null) {
+          currentMcps = mcpEnabled as Record<string, boolean>;
+          setEnabledMcps(currentMcps);
+        }
+      } else {
+        // Initialize empty if no metadata
+        setEnabledMcps({});
+      }
+
+      // Check for pending MCP enable after OAuth redirect
+      const pendingKey = `pending_mcp_enable_${sessionIdParam}`;
+      const pendingProvider = localStorage.getItem(pendingKey);
+      if (pendingProvider) {
+        // Verify the provider is connected
+        try {
+          const status = await apiClient.get<{ connected: boolean }>(`/api/mcp/status/${pendingProvider}`);
+          if (status.connected) {
+            // Auto-enable the provider
+            const updatedMcps = { ...currentMcps, [pendingProvider]: true };
+            setEnabledMcps(updatedMcps);
+            
+            // Persist to session metadata
+            await apiClient.put(`/api/conversations/sessions/${sessionIdParam}`, {
+              metadata: { mcp_enabled: updatedMcps },
+            });
+            
+            // Clear the pending flag
+            localStorage.removeItem(pendingKey);
+          }
+        } catch (error) {
+          console.error('Error checking connection status:', error);
+        }
+      }
     } catch (error) {
       // If session doesn't exist or error, start fresh
       setSessionId(null);
       setMessages([]);
+      setEnabledMcps({});
     } finally {
       setLoadingHistory(false);
     }
   };
+
+  const updateSessionMcpEnabled = useCallback(async (provider: string, enabled: boolean) => {
+    // Update local state immediately for responsive UI
+    setEnabledMcps(prev => {
+      const updated = { ...prev, [provider]: enabled };
+      
+      // If we have a session, persist to backend
+      if (sessionId) {
+        const currentMetadata = { mcp_enabled: updated };
+        apiClient.put(`/api/conversations/sessions/${sessionId}`, {
+          metadata: currentMetadata,
+        }).catch(error => {
+          console.error('Error updating session MCP enabled state:', error);
+          toast.error('Erro ao atualizar configuração de aplicativos');
+          // Revert on error
+          setEnabledMcps(prev => ({ ...prev, [provider]: !enabled }));
+        });
+      }
+      
+      return updated;
+    });
+  }, [sessionId]);
 
 
 
@@ -586,6 +648,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       // Use a temporary session ID that won't be persisted
       const tempSessionId = `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
+      // Build enabled_mcps array from enabledMcps state
+      const enabledMcpsArray = Object.entries(enabledMcps)
+        .filter(([_, enabled]) => enabled)
+        .map(([provider, _]) => provider);
+
       const requestBody = {
         message: defaultMessage,
         agent_id: agent.id,
@@ -593,6 +660,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         model: selectedModel,
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
+        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
       };
 
       // Accumulated response content from API
@@ -771,7 +839,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       setLoading(false);
 
     }
-  }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models]);
+  }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models, enabledMcps]);
 
   // Handle send message
   const handleSendMessage = useCallback(async (textToSend?: string, filesToSend: File[] = []) => {
@@ -879,6 +947,11 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       // Check if we have messages but no sessionId (default message was sent)
       const isFirstRealMessage = messages.length > 0 && !sessionId;
 
+      // Build enabled_mcps array from enabledMcps state
+      const enabledMcpsArray = Object.entries(enabledMcps)
+        .filter(([_, enabled]) => enabled)
+        .map(([provider, _]) => provider);
+
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
@@ -890,6 +963,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         // Include file search stores/files if RAG is enabled and stores are selected
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
+        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
       };
 
       // Debug: Log the model being sent
@@ -1092,7 +1166,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       setLoading(false);
       // setTimeout(() => { inputRef.current?.focus(); }, 0); // Removed
     }
-  }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models]);
+  }, [sessionId, model, agent.id, agent.use_file_search, selectedStoreIds, selectedFileIds, router, models, enabledMcps]);
 
   // Update ref when function changes
 
@@ -1536,6 +1610,9 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               isLoading={loading}
               placeholder="Pergunte algo..."
               disabled={loading || loadingHistory}
+              sessionId={sessionId}
+              enabledMcps={enabledMcps}
+              onToggleMcp={updateSessionMcpEnabled}
             />
           </div>
         </div>

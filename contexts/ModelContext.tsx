@@ -40,7 +40,7 @@ const AVAILABLE_MODELS: ModelOption[] = [
   // Google Gemini models
   { id: 'gemini/gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'Google' },
   { id: 'gemini/gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'Google' },
-  { id: 'gemini/gemini-3-pro-preview', name: 'Gemini 3 Pro (Preview)', provider: 'Google' },
+  { id: 'gemini/gemini-3-flash-preview', name: 'Gemini 3 Flash (Preview)', provider: 'Google' },
   
   // Meta Llama models (via Tensoria)
   { id: 'tensoria/llama3.2:latest', name: 'Llama3.2:latest', provider: 'Meta' },

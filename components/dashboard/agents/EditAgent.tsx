@@ -156,9 +156,9 @@ function formatModelName(modelId: string): string {
   if (modelId.includes('/')) {
     const modelName = modelId.split('/')[1];
     
-    // Special handling for Gemini 3 Pro models
-    if (modelName === 'gemini-3-pro-preview') {
-      return 'Gemini 3 Pro (Preview)';
+    // Special handling for Gemini 3 Flash Preview models
+    if (modelName === 'gemini-3-flash-preview') {
+      return 'Gemini 3 Flash (Preview)';
     }
     
     return modelName.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());

@@ -83,9 +83,9 @@ function formatModelName(modelId: string): string {
   // Remove provider prefix if present (e.g., "gemini/gemini-2.5-flash" -> "gemini-2.5-flash")
   const modelName = modelId.includes('/') ? modelId.split('/')[1] : modelId;
 
-  // Special handling for Gemini 3 Pro models
-  if (modelName === 'gemini-3-pro-preview') {
-    return 'Gemini 3 Pro (Preview)';
+  // Special handling for Gemini 3 Flash Preview models
+  if (modelName === 'gemini-3-flash-preview') {
+    return 'Gemini 3 Flash (Preview)';
   }
 
   // Convert to title case and replace hyphens with spaces

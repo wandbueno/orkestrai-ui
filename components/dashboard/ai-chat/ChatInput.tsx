@@ -638,6 +638,10 @@ export function ChatInput({
                                                 <div
                                                     key={app.id}
                                                     className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                    onClick={(e) => {
+                                                        // Prevent event propagation to avoid closing dropdown
+                                                        e.stopPropagation();
+                                                    }}
                                                 >
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         {iconPath ? (
@@ -670,6 +674,10 @@ export function ChatInput({
                                                                 if (onToggleMcp) {
                                                                     onToggleMcp(app.provider, checked);
                                                                 }
+                                                            }}
+                                                            onClick={(e) => {
+                                                                // Prevent dropdown from closing when clicking switch
+                                                                e.stopPropagation();
                                                             }}
                                                             className="ml-2 shrink-0"
                                                         />
@@ -730,6 +738,10 @@ export function ChatInput({
                                                 <div
                                                     key={app.id}
                                                     className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                    onClick={(e) => {
+                                                        // Prevent event propagation to avoid closing dropdown
+                                                        e.stopPropagation();
+                                                    }}
                                                 >
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         {iconPath ? (
@@ -762,6 +774,10 @@ export function ChatInput({
                                                                 if (onToggleMcp) {
                                                                     onToggleMcp(app.provider, checked);
                                                                 }
+                                                            }}
+                                                            onClick={(e) => {
+                                                                // Prevent dropdown from closing when clicking switch
+                                                                e.stopPropagation();
                                                             }}
                                                             className="ml-2 shrink-0"
                                                         />
@@ -943,6 +959,10 @@ export function ChatInput({
                                                         <div
                                                             key={app.id}
                                                             className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                            onClick={(e) => {
+                                                                // Prevent event propagation to avoid closing dropdown
+                                                                e.stopPropagation();
+                                                            }}
                                                         >
                                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                 {iconPath ? (
@@ -975,6 +995,10 @@ export function ChatInput({
                                                                         if (onToggleMcp) {
                                                                             onToggleMcp(app.provider, checked);
                                                                         }
+                                                                    }}
+                                                                    onClick={(e) => {
+                                                                        // Prevent dropdown from closing when clicking switch
+                                                                        e.stopPropagation();
                                                                     }}
                                                                     className="ml-2 shrink-0"
                                                                 />
@@ -1027,6 +1051,10 @@ export function ChatInput({
                                                         <div
                                                             key={app.id}
                                                             className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                            onClick={(e) => {
+                                                                // Prevent event propagation to avoid closing dropdown
+                                                                e.stopPropagation();
+                                                            }}
                                                         >
                                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                 {iconPath ? (
@@ -1059,6 +1087,10 @@ export function ChatInput({
                                                                         if (onToggleMcp) {
                                                                             onToggleMcp(app.provider, checked);
                                                                         }
+                                                                    }}
+                                                                    onClick={(e) => {
+                                                                        // Prevent dropdown from closing when clicking switch
+                                                                        e.stopPropagation();
                                                                     }}
                                                                     className="ml-2 shrink-0"
                                                                 />
