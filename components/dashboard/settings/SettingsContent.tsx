@@ -715,7 +715,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                       id="timezone"
                       value={timezone}
                       onChange={(e) => setTimezone(e.target.value)}
-                      className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
+                      className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 timezone-select custom-scrollbar"
                     >
                       <option value="America/Sao_Paulo">America/Sao_Paulo (Brasil)</option>
                       <option value="America/New_York">America/New_York (EUA - Leste)</option>
