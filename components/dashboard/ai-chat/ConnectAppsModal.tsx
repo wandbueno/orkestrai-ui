@@ -6,15 +6,13 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
 import {
-    CalendarIcon,
     ChatBubbleLeftRightIcon,
     CheckCircleIcon,
     ArrowTopRightOnSquareIcon,
-    CloudArrowUpIcon,
     MagnifyingGlassIcon,
-    XMarkIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 import {
     Dialog,
     DialogContent,
@@ -28,7 +26,8 @@ interface Connector {
     name: string;
     provider: string;
     description: string;
-    icon: any;
+    icon?: any;
+    iconPath?: string;
     color: string;
     connected: boolean;
     loading: boolean;
@@ -46,7 +45,7 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
             name: 'Google Calendar',
             provider: 'google_calendar',
             description: 'Gerencie eventos e calendários do Google diretamente pelos seus agentes.',
-            icon: CalendarIcon,
+            iconPath: '/img/google_calendar_logo.svg',
             color: 'text-blue-500',
             connected: false,
             loading: true,
@@ -56,7 +55,7 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
             name: 'Google Drive',
             provider: 'google_drive',
             description: 'Acesse seus arquivos, pesquise instantaneamente e gerencie documentos no Google Drive.',
-            icon: CloudArrowUpIcon,
+            iconPath: '/img/logo-drive-google.svg',
             color: 'text-green-600',
             connected: false,
             loading: true,
@@ -195,11 +194,11 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
-                <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold text-zinc-950 dark:text-white">
+                <DialogHeader className="border-b-0 pb-0 mb-0 space-y-0">
+                    <DialogTitle className="text-xl font-semibold text-zinc-950 dark:text-white pb-0 mb-0 border-b-0">
                         Conectar Aplicativos
                     </DialogTitle>
-                    <DialogDescription className="text-sm text-zinc-600 dark:text-zinc-400">
+                    <DialogDescription className="text-sm text-zinc-600 dark:text-zinc-400 border-b-0 pb-0 mb-0 mt-1">
                         Conecte suas ferramentas externas para que seus agentes possam interagir com elas.
                     </DialogDescription>
                 </DialogHeader>
@@ -231,10 +230,22 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
                                     className="group relative flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all"
                                 >
                                     <div className={cn(
-                                        "flex h-10 w-10 items-center justify-center rounded-lg bg-white dark:bg-zinc-800/50 group-hover:scale-110 transition-transform shrink-0",
-                                        connector.color
+                                        "flex h-10 w-10 items-center justify-center rounded-lg bg-white dark:bg-zinc-800/50 group-hover:scale-110 transition-transform shrink-0 p-1.5",
+                                        !connector.iconPath && connector.color
                                     )}>
-                                        <Icon className="h-5 w-5" />
+                                        {connector.iconPath ? (
+                                            <Image
+                                                src={connector.iconPath}
+                                                alt={connector.name}
+                                                width={32}
+                                                height={32}
+                                                className="w-full h-full object-contain"
+                                                unoptimized
+                                                style={{ maxWidth: '100%', maxHeight: '100%' }}
+                                            />
+                                        ) : Icon ? (
+                                            <Icon className="h-5 w-5" />
+                                        ) : null}
                                     </div>
 
                                     <div className="flex-1 min-w-0">
@@ -274,7 +285,7 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
                                             <Button
                                                 size="sm"
                                                 onClick={() => handleConnect(connector.provider)}
-                                                className="w-full sm:w-auto bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 gap-2 text-xs"
+                                                className="w-full sm:w-auto bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:text-white gap-2 text-xs"
                                             >
                                                 Conectar
                                                 <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />

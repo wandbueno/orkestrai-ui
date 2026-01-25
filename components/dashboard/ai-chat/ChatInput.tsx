@@ -508,39 +508,6 @@ export function ChatInput({
 
     return (
         <>
-            {/* Enabled Apps Display - Similar to Manus */}
-            {enabledAppsList.length > 0 && (
-                <div className="mb-2 flex items-center gap-2 px-1">
-                    <div className="flex items-center gap-1.5">
-                        {enabledAppsList.map((app) => {
-                            const iconPath = APP_ICONS[app.provider];
-                            const Icon = app.icon;
-                            
-                            return (
-                                <div
-                                    key={app.id}
-                                    className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"
-                                    title={app.name}
-                                >
-                                    {iconPath ? (
-                                        <Image
-                                            src={iconPath}
-                                            alt={app.name}
-                                            width={20}
-                                            height={20}
-                                            className="h-5 w-5 object-contain"
-                                            style={{ flexShrink: 0 }}
-                                        />
-                                    ) : (
-                                        <Icon className={`h-4 w-4 ${app.color}`} />
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-            
             <div
                 ref={inputContainerRef}
                 className={`relative flex flex-col border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 overflow-hidden ${
@@ -602,9 +569,9 @@ export function ChatInput({
 
                 {/* Unified Layout - Single textarea, dynamic button positioning */}
                 <div className={`flex ${isMultiline ? 'flex-col' : 'items-center gap-1'} px-2 py-2`}>
-                    {/* Single line: Attach button and Connect apps button on left */}
+                    {/* Left side - Attach button and App logos - At start when single line */}
                     {!isMultiline && !isRecording && (
-                        <div className="flex items-center gap-0.5">
+                        <div className="flex items-center gap-0.5 shrink-0">
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
@@ -614,79 +581,221 @@ export function ChatInput({
                             >
                                 <PaperClipIcon className="h-5 w-5" />
                             </button>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <button
-                                        type="button"
-                                        disabled={isLoading || disabled}
-                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                        title="Aplicativos conectados"
-                                        onClick={fetchConnectionStatus}
-                                    >
-                                        <Squares2X2Icon className="h-5 w-5" />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                                    <DropdownMenuItem
-                                        onClick={() => setConnectAppsModalOpen(true)}
-                                        className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
-                                    >
-                                        <span className="text-sm">Conectar aplicativos</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    {KNOWN_APPS.map((app) => {
-                                        const isConnected = appConnections[app.provider] || false;
-                                        const isEnabled = enabledMcps[app.provider] || false;
-                                        const Icon = app.icon;
-                                        
-                                        return (
-                                            <div
-                                                key={app.id}
-                                                className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                                            >
-                                                <div className="flex items-center gap-2 flex-1 min-w-0">
-                                                    <Icon className={`h-4 w-4 shrink-0 ${app.color}`} />
-                                                    <div className="flex flex-col min-w-0 flex-1">
-                                                        <span className="text-sm text-zinc-950 dark:text-white truncate">
-                                                            {app.name}
-                                                        </span>
-                                                        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                                            {isConnected ? 'Conectado' : 'Desconectado'}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                {isConnected ? (
-                                                    <Switch
-                                                        checked={isEnabled}
-                                                        onCheckedChange={(checked) => {
-                                                            if (onToggleMcp) {
-                                                                onToggleMcp(app.provider, checked);
-                                                            }
-                                                        }}
-                                                        className="ml-2 shrink-0"
-                                                    />
-                                                ) : (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleConnectApp(app.provider);
-                                                        }}
-                                                        className="ml-2 shrink-0 h-7 px-2 text-xs"
-                                                    >
-                                                        Conectar
-                                                    </Button>
-                                                )}
+                            {enabledAppsList.length > 0 ? (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <button
+                                            type="button"
+                                            disabled={isLoading || disabled}
+                                            className="flex shrink-0 items-center justify-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors h-10 px-1.5"
+                                            title={enabledAppsList.length > 0 ? `Aplicativos habilitados: ${enabledAppsList.map(a => a.name).join(', ')}` : "Aplicativos conectados"}
+                                            onClick={fetchConnectionStatus}
+                                        >
+                                            <div className="flex items-center gap-1">
+                                                {enabledAppsList.map((app) => {
+                                                    const iconPath = APP_ICONS[app.provider];
+                                                    const Icon = app.icon;
+                                                    
+                                                    return (
+                                                        <div
+                                                            key={app.id}
+                                                            className="flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 shrink-0"
+                                                            title={app.name}
+                                                        >
+                                                            {iconPath ? (
+                                                                <Image
+                                                                    src={iconPath}
+                                                                    alt={app.name}
+                                                                    width={16}
+                                                                    height={16}
+                                                                    className="h-4 w-4 object-contain"
+                                                                    style={{ flexShrink: 0 }}
+                                                                />
+                                                            ) : (
+                                                                <Icon className={`h-3.5 w-3.5 ${app.color}`} />
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
-                                        );
-                                    })}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                                        <DropdownMenuItem
+                                            onClick={() => setConnectAppsModalOpen(true)}
+                                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                        >
+                                            <span className="text-sm">Conectar aplicativos</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                        {KNOWN_APPS.map((app) => {
+                                            const isConnected = appConnections[app.provider] || false;
+                                            const isEnabled = enabledMcps[app.provider] || false;
+                                            const Icon = app.icon;
+                                            const iconPath = APP_ICONS[app.provider];
+                                            
+                                            return (
+                                                <div
+                                                    key={app.id}
+                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                >
+                                                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                        {iconPath ? (
+                                                            <div className="flex h-4 w-4 shrink-0 items-center justify-center">
+                                                                <Image
+                                                                    src={iconPath}
+                                                                    alt={app.name}
+                                                                    width={16}
+                                                                    height={16}
+                                                                    className="h-4 w-4 object-contain"
+                                                                    unoptimized
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <Icon className={`h-4 w-4 shrink-0 ${app.color}`} />
+                                                        )}
+                                                        <div className="flex flex-col min-w-0 flex-1">
+                                                            <span className="text-sm text-zinc-950 dark:text-white truncate">
+                                                                {app.name}
+                                                            </span>
+                                                            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                                                {isConnected ? 'Conectado' : 'Desconectado'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    {isConnected ? (
+                                                        <Switch
+                                                            checked={isEnabled}
+                                                            onCheckedChange={(checked) => {
+                                                                if (onToggleMcp) {
+                                                                    onToggleMcp(app.provider, checked);
+                                                                }
+                                                            }}
+                                                            className="ml-2 shrink-0"
+                                                        />
+                                                    ) : (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleConnectApp(app.provider);
+                                                            }}
+                                                            className="ml-2 shrink-0 h-7 px-2 text-xs dark:hover:text-zinc-900 dark:hover:bg-gray-300"
+                                                        >
+                                                            Conectar
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                        <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                        <DropdownMenuItem
+                                            onClick={() => setConnectAppsModalOpen(true)}
+                                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                        >
+                                            <Squares2X2Icon className="h-4 w-4 mr-2" />
+                                            <span className="text-sm">Gerenciar Conectores</span>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            ) : (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <button
+                                            type="button"
+                                            disabled={isLoading || disabled}
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            title="Aplicativos conectados"
+                                            onClick={fetchConnectionStatus}
+                                        >
+                                            <Squares2X2Icon className="h-5 w-5" />
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                                        <DropdownMenuItem
+                                            onClick={() => setConnectAppsModalOpen(true)}
+                                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                        >
+                                            <span className="text-sm">Conectar aplicativos</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                        {KNOWN_APPS.map((app) => {
+                                            const isConnected = appConnections[app.provider] || false;
+                                            const isEnabled = enabledMcps[app.provider] || false;
+                                            const Icon = app.icon;
+                                            const iconPath = APP_ICONS[app.provider];
+                                            
+                                            return (
+                                                <div
+                                                    key={app.id}
+                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                >
+                                                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                        {iconPath ? (
+                                                            <div className="flex h-4 w-4 shrink-0 items-center justify-center">
+                                                                <Image
+                                                                    src={iconPath}
+                                                                    alt={app.name}
+                                                                    width={16}
+                                                                    height={16}
+                                                                    className="h-4 w-4 object-contain"
+                                                                    unoptimized
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <Icon className={`h-4 w-4 shrink-0 ${app.color}`} />
+                                                        )}
+                                                        <div className="flex flex-col min-w-0 flex-1">
+                                                            <span className="text-sm text-zinc-950 dark:text-white truncate">
+                                                                {app.name}
+                                                            </span>
+                                                            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                                                {isConnected ? 'Conectado' : 'Desconectado'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    {isConnected ? (
+                                                        <Switch
+                                                            checked={isEnabled}
+                                                            onCheckedChange={(checked) => {
+                                                                if (onToggleMcp) {
+                                                                    onToggleMcp(app.provider, checked);
+                                                                }
+                                                            }}
+                                                            className="ml-2 shrink-0"
+                                                        />
+                                                    ) : (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleConnectApp(app.provider);
+                                                            }}
+                                                            className="ml-2 shrink-0 h-7 px-2 text-xs dark:hover:text-zinc-900 dark:hover:bg-gray-300"
+                                                        >
+                                                            Conectar
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                        <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                        <DropdownMenuItem
+                                            onClick={() => setConnectAppsModalOpen(true)}
+                                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                        >
+                                            <Squares2X2Icon className="h-4 w-4 mr-2" />
+                                            <span className="text-sm">Gerenciar Conectores</span>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )}
                         </div>
                     )}
 
-                    {/* Textarea */}
+                    {/* Textarea - After left buttons when single line */}
                     <div className={`flex-1 flex items-center ${isMultiline ? 'px-2 pt-1' : ''}`}>
                         <textarea
                             ref={textareaRef}
@@ -696,7 +805,7 @@ export function ChatInput({
                         />
                     </div>
 
-                    {/* Single line: Buttons on right */}
+                    {/* Right side - Mic + Send */}
                     {!isMultiline && (
                         <div className="flex items-center gap-1">
                             {isRecording ? (
@@ -765,9 +874,9 @@ export function ChatInput({
                     {/* Multiline: Buttons on bottom row */}
                     {isMultiline && (
                         <div className="flex items-center justify-between px-0 pt-1">
-                            {/* Left side - Attach button */}
-                            <div className="flex items-center gap-1">
-                                {!isRecording && (
+                            {/* Left side - Attach button and App logos */}
+                            {!isRecording && (
+                                <div className="flex items-center gap-0.5">
                                     <button
                                         type="button"
                                         onClick={() => fileInputRef.current?.click()}
@@ -777,9 +886,212 @@ export function ChatInput({
                                     >
                                         <PaperClipIcon className="h-5 w-5" />
                                     </button>
-                                )}
-                            </div>
-
+                                    {enabledAppsList.length > 0 ? (
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    disabled={isLoading || disabled}
+                                                    className="flex shrink-0 items-center justify-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors h-10 px-1.5"
+                                                    title={enabledAppsList.length > 0 ? `Aplicativos habilitados: ${enabledAppsList.map(a => a.name).join(', ')}` : "Aplicativos conectados"}
+                                                    onClick={fetchConnectionStatus}
+                                                >
+                                                    <div className="flex items-center gap-1">
+                                                        {enabledAppsList.map((app) => {
+                                                            const iconPath = APP_ICONS[app.provider];
+                                                            const Icon = app.icon;
+                                                            
+                                                            return (
+                                                                <div
+                                                                    key={app.id}
+                                                                    className="flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 shrink-0"
+                                                                    title={app.name}
+                                                                >
+                                                                    {iconPath ? (
+                                                                        <Image
+                                                                            src={iconPath}
+                                                                            alt={app.name}
+                                                                            width={16}
+                                                                            height={16}
+                                                                            className="h-4 w-4 object-contain"
+                                                                            style={{ flexShrink: 0 }}
+                                                                        />
+                                                                    ) : (
+                                                                        <Icon className={`h-3.5 w-3.5 ${app.color}`} />
+                                                                    )}
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                                                <DropdownMenuItem
+                                                    onClick={() => setConnectAppsModalOpen(true)}
+                                                    className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                                >
+                                                    <span className="text-sm">Conectar aplicativos</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                                {KNOWN_APPS.map((app) => {
+                                                    const isConnected = appConnections[app.provider] || false;
+                                                    const isEnabled = enabledMcps[app.provider] || false;
+                                                    const Icon = app.icon;
+                                                    const iconPath = APP_ICONS[app.provider];
+                                                    
+                                                    return (
+                                                        <div
+                                                            key={app.id}
+                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                        >
+                                                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                                {iconPath ? (
+                                                                    <div className="flex h-4 w-4 shrink-0 items-center justify-center">
+                                                                        <Image
+                                                                            src={iconPath}
+                                                                            alt={app.name}
+                                                                            width={16}
+                                                                            height={16}
+                                                                            className="h-4 w-4 object-contain"
+                                                                            unoptimized
+                                                                        />
+                                                                    </div>
+                                                                ) : (
+                                                                    <Icon className={`h-4 w-4 shrink-0 ${app.color}`} />
+                                                                )}
+                                                                <div className="flex flex-col min-w-0 flex-1">
+                                                                    <span className="text-sm text-zinc-950 dark:text-white truncate">
+                                                                        {app.name}
+                                                                    </span>
+                                                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                                                        {isConnected ? 'Conectado' : 'Desconectado'}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            {isConnected ? (
+                                                                <Switch
+                                                                    checked={isEnabled}
+                                                                    onCheckedChange={(checked) => {
+                                                                        if (onToggleMcp) {
+                                                                            onToggleMcp(app.provider, checked);
+                                                                        }
+                                                                    }}
+                                                                    className="ml-2 shrink-0"
+                                                                />
+                                                            ) : (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleConnectApp(app.provider);
+                                                                    }}
+                                                                    className="ml-2 shrink-0 h-7 px-2 text-xs dark:hover:text-zinc-900 dark:hover:bg-gray-300"
+                                                                >
+                                                                    Conectar
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    ) : (
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    disabled={isLoading || disabled}
+                                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                    title="Aplicativos conectados"
+                                                    onClick={fetchConnectionStatus}
+                                                >
+                                                    <Squares2X2Icon className="h-5 w-5" />
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                                                <DropdownMenuItem
+                                                    onClick={() => setConnectAppsModalOpen(true)}
+                                                    className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                                >
+                                                    <span className="text-sm">Conectar aplicativos</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                                {KNOWN_APPS.map((app) => {
+                                                    const isConnected = appConnections[app.provider] || false;
+                                                    const isEnabled = enabledMcps[app.provider] || false;
+                                                    const Icon = app.icon;
+                                                    const iconPath = APP_ICONS[app.provider];
+                                                    
+                                                    return (
+                                                        <div
+                                                            key={app.id}
+                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                        >
+                                                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                                {iconPath ? (
+                                                                    <div className="flex h-4 w-4 shrink-0 items-center justify-center">
+                                                                        <Image
+                                                                            src={iconPath}
+                                                                            alt={app.name}
+                                                                            width={16}
+                                                                            height={16}
+                                                                            className="h-4 w-4 object-contain"
+                                                                            unoptimized
+                                                                        />
+                                                                    </div>
+                                                                ) : (
+                                                                    <Icon className={`h-4 w-4 shrink-0 ${app.color}`} />
+                                                                )}
+                                                                <div className="flex flex-col min-w-0 flex-1">
+                                                                    <span className="text-sm text-zinc-950 dark:text-white truncate">
+                                                                        {app.name}
+                                                                    </span>
+                                                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                                                        {isConnected ? 'Conectado' : 'Desconectado'}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            {isConnected ? (
+                                                                <Switch
+                                                                    checked={isEnabled}
+                                                                    onCheckedChange={(checked) => {
+                                                                        if (onToggleMcp) {
+                                                                            onToggleMcp(app.provider, checked);
+                                                                        }
+                                                                    }}
+                                                                    className="ml-2 shrink-0"
+                                                                />
+                                                            ) : (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleConnectApp(app.provider);
+                                                                    }}
+                                                                    className="ml-2 shrink-0 h-7 px-2 text-xs dark:hover:text-zinc-900 dark:hover:bg-gray-300"
+                                                                >
+                                                                    Conectar
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                                <DropdownMenuSeparator className="dark:bg-zinc-700" />
+                                        <DropdownMenuItem
+                                            onClick={() => setConnectAppsModalOpen(true)}
+                                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                        >
+                                            <Squares2X2Icon className="h-4 w-4 mr-2" />
+                                            <span className="text-sm">Gerenciar Conectores</span>
+                                        </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    )}
+                                </div>
+                            )}
+                            
                             {/* Right side - Mic + Send */}
                             <div className="flex items-center gap-1">
                                 {isRecording ? (
