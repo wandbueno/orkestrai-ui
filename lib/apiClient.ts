@@ -165,6 +165,8 @@ class ApiClient {
   setToken(token: string): void {
     if (typeof window === 'undefined') return;
     localStorage.setItem('auth_token', token);
+    // Dispatch custom event to notify components that token is now available
+    window.dispatchEvent(new CustomEvent('tokenSet', { detail: { token } }));
   }
 
   /**

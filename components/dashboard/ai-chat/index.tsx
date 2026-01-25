@@ -347,12 +347,80 @@ export default function Chat(props: Props) {
     }
   }, []);
 
-  // Load agents on mount
+  // Track if we've attempted to load agents
+  const agentsLoadAttemptedRef = useRef(false);
+  
+  // Load agents on mount and when token becomes available
   useEffect(() => {
-    if (mounted && getToken()) {
+    if (!mounted) return;
+    
+    // Try to load agents immediately if token is available
+    const token = getToken();
+    if (token && !agentsLoadAttemptedRef.current) {
+      agentsLoadAttemptedRef.current = true;
       loadAgents();
+      return;
+    }
+    
+    // If no token, wait for it to become available (e.g., after login)
+    // Poll for token availability for up to 5 seconds after mount
+    if (!token && !agentsLoadAttemptedRef.current) {
+      let attempts = 0;
+      const maxAttempts = 50; // 50 attempts * 100ms = 5 seconds
+      const checkTokenInterval = setInterval(() => {
+        attempts++;
+        const currentToken = getToken();
+        if (currentToken && !agentsLoadAttemptedRef.current) {
+          clearInterval(checkTokenInterval);
+          agentsLoadAttemptedRef.current = true;
+          loadAgents();
+        } else if (attempts >= maxAttempts) {
+          clearInterval(checkTokenInterval);
+        }
+      }, 100);
+      
+      return () => clearInterval(checkTokenInterval);
     }
   }, [mounted, loadAgents]);
+  
+  // Listen for storage events (when token is synced from cookie after login)
+  useEffect(() => {
+    if (!mounted) return;
+    
+    const handleStorageChange = (e: StorageEvent) => {
+      // When auth_token is added to localStorage (after login/token sync)
+      if (e.key === 'auth_token' && e.newValue && !agentsLoadAttemptedRef.current && !loadingAgents) {
+        agentsLoadAttemptedRef.current = true;
+        loadAgents();
+      }
+    };
+    
+    // Also listen for custom event that might be dispatched when token is set
+    const handleTokenSet = () => {
+      if (getToken() && !agentsLoadAttemptedRef.current && !loadingAgents) {
+        agentsLoadAttemptedRef.current = true;
+        loadAgents();
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('tokenSet', handleTokenSet);
+    
+    // Also check periodically for token availability (fallback for same-tab token sync)
+    // This handles cases where TokenSync sets token in same tab (no storage event)
+    const checkTokenInterval = setInterval(() => {
+      if (getToken() && !agentsLoadAttemptedRef.current && !loadingAgents) {
+        agentsLoadAttemptedRef.current = true;
+        loadAgents();
+      }
+    }, 500);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('tokenSet', handleTokenSet);
+      clearInterval(checkTokenInterval);
+    };
+  }, [mounted, loadingAgents, loadAgents]);
 
   // Load session history if sessionId is provided in query params, or clear if not
   useEffect(() => {
