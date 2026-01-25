@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
+import Image from 'next/image';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
@@ -63,16 +64,6 @@ const APP_ICONS: Record<string, string> = {
     'google_calendar': '/img/google_calendar_logo.svg',
     'google_drive': '/img/logo-drive-google.svg',
     'microsoft_teams': '', // No SVG provided yet, will use default icon
-};
-
-// Helper to ensure correct path (handles both dev and production)
-const getIconSrc = (path: string): string => {
-    if (!path) return '';
-    // Ensure path starts with / for absolute path from root
-    if (path.startsWith('/')) {
-        return path;
-    }
-    return `/${path}`;
 };
 
 export function ChatInput({
@@ -520,10 +511,9 @@ export function ChatInput({
             {/* Enabled Apps Display - Similar to Manus */}
             {enabledAppsList.length > 0 && (
                 <div className="mb-2 flex items-center gap-2 px-1">
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">Apps habilitados:</span>
                     <div className="flex items-center gap-1.5">
                         {enabledAppsList.map((app) => {
-                            const iconPath = getIconSrc(APP_ICONS[app.provider]);
+                            const iconPath = APP_ICONS[app.provider];
                             const Icon = app.icon;
                             
                             return (
@@ -533,19 +523,13 @@ export function ChatInput({
                                     title={app.name}
                                 >
                                     {iconPath ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img
+                                        <Image
                                             src={iconPath}
                                             alt={app.name}
+                                            width={20}
+                                            height={20}
                                             className="h-5 w-5 object-contain"
-                                            style={{ display: 'block' }}
-                                            loading="lazy"
-                                            onError={(e) => {
-                                                // Fallback to icon if image fails to load
-                                                console.error(`Failed to load icon for ${app.name} from path: ${iconPath}`);
-                                                const target = e.target as HTMLImageElement;
-                                                target.style.display = 'none';
-                                            }}
+                                            style={{ flexShrink: 0 }}
                                         />
                                     ) : (
                                         <Icon className={`h-4 w-4 ${app.color}`} />
