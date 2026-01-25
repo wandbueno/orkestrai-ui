@@ -844,7 +844,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       } else if (models && models.length > 0) {
         selectedModel = models[0].id;
       } else {
-        selectedModel = 'openai/gpt-4o';
+        selectedModel = 'openai/gpt-4o-mini';
       }
 
       const tempSessionId = `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -1242,7 +1242,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       } else if (models && models.length > 0) {
         selectedModel = models[0].id;
       } else {
-        selectedModel = 'openai/gpt-4o';
+        selectedModel = 'openai/gpt-4o-mini';
       }
 
       const isFirstRealMessage = messages.length > 0 && !sessionId;

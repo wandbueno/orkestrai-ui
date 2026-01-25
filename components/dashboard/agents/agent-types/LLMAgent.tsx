@@ -640,7 +640,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       } else if (models && models.length > 0) {
         selectedModel = models[0].id;
       } else {
-        selectedModel = 'openai/gpt-4o';
+        selectedModel = 'openai/gpt-4o-mini';
       }
 
       // IMPORTANT: Don't pass session_id for default message to prevent it from being used as title
@@ -936,10 +936,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         selectedModel = agent.model;
       } else if (models && models.length > 0) {
         selectedModel = models[0].id;
-        selectedModel = models[0].id;
       } else {
-        selectedModel = 'openai/gpt-4o';
-        selectedModel = 'openai/gpt-4o';
+        selectedModel = 'openai/gpt-4o-mini';
       }
 
       // IMPORTANT: If this is the first real user message (after default message),

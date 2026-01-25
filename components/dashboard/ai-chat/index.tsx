@@ -748,7 +748,7 @@ export default function Chat(props: Props) {
         selectedModel = latestModels[0].id;
       } else {
         // Final fallback to default - now using OpenAI as primary
-        selectedModel = 'openai/gpt-4o';
+        selectedModel = 'openai/gpt-4o-mini';
       }
 
       // Use agent_id from query params if provided (for health module)

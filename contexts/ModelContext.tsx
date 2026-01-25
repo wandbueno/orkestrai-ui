@@ -32,7 +32,6 @@ const ModelContext = createContext<ModelContextType | undefined>(undefined);
  */
 const AVAILABLE_MODELS: ModelOption[] = [
   // OpenAI models
-  { id: 'openai/gpt-4o', name: 'Gpt 4o', provider: 'OpenAI' },
   { id: 'openai/gpt-4o-mini', name: 'Gpt 4o Mini', provider: 'OpenAI' },
   { id: 'openai/gpt-5.1', name: 'Gpt 5.1', provider: 'OpenAI' },
   { id: 'openai/gpt-5.2', name: 'Gpt 5.2', provider: 'OpenAI' },
