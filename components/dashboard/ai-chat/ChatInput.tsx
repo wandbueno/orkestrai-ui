@@ -595,11 +595,16 @@ export function ChatInput({
                                                 {enabledAppsList.map((app) => {
                                                     const iconPath = APP_ICONS[app.provider];
                                                     const Icon = app.icon;
+                                                    const isEnabled = enabledMcps[app.provider] === true;
                                                     
                                                     return (
                                                         <div
                                                             key={app.id}
-                                                            className="flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 shrink-0"
+                                                            className={`flex h-6 w-6 items-center justify-center rounded-md shrink-0 transition-colors ${
+                                                                isEnabled 
+                                                                    ? 'bg-green-50 dark:bg-green-950/30 border-2 border-green-500 dark:border-green-400' 
+                                                                    : 'bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600'
+                                                            }`}
                                                             title={app.name}
                                                         >
                                                             {iconPath ? (
@@ -916,11 +921,16 @@ export function ChatInput({
                                                         {enabledAppsList.map((app) => {
                                                             const iconPath = APP_ICONS[app.provider];
                                                             const Icon = app.icon;
+                                                            const isEnabled = enabledMcps[app.provider] === true;
                                                             
                                                             return (
                                                                 <div
                                                                     key={app.id}
-                                                                    className="flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 shrink-0"
+                                                                    className={`flex h-6 w-6 items-center justify-center rounded-md shrink-0 transition-colors ${
+                                                                        isEnabled 
+                                                                            ? 'bg-green-50 dark:bg-green-950/30 border-2 border-green-500 dark:border-green-400' 
+                                                                            : 'bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600'
+                                                                    }`}
                                                                     title={app.name}
                                                                 >
                                                                     {iconPath ? (
