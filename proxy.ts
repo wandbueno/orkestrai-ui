@@ -4,7 +4,10 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
   // Skip proxy for API routes (except auth routes that need special handling)
-  if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/clear-invalid-token')) {
+  // CRITICAL: Also skip OAuth callback routes to avoid interfering with OAuth flow
+  if (pathname.startsWith('/api/') && 
+      !pathname.startsWith('/api/auth/clear-invalid-token') &&
+      !pathname.startsWith('/api/auth/callback/')) {
     return NextResponse.next();
   }
   
@@ -28,13 +31,17 @@ export async function proxy(request: NextRequest) {
   }
   
   // If accessing auth route with valid token, redirect to ai-chat
-  // Skip redirect for update_password page, status/error redirects, and cleared flag
-  if (isAuthRoute && authToken && !pathname.includes('update_password')) {
+  // Skip redirect for update_password page, status/error redirects, cleared flag, and OAuth callbacks
+  if (isAuthRoute && authToken && !pathname.includes('update_password') && !pathname.startsWith('/api/auth/callback/')) {
     const url = new URL(request.url);
     // Don't redirect if:
     // - There are status/error messages in URL (let them display first)
     // - cleared=true is present (user just logged out, cookie deletion in progress)
-    if (!url.searchParams.has('status') && !url.searchParams.has('error') && !url.searchParams.has('cleared')) {
+    // - token parameter is present (OAuth callback in progress)
+    if (!url.searchParams.has('status') && 
+        !url.searchParams.has('error') && 
+        !url.searchParams.has('cleared') &&
+        !url.searchParams.has('token')) {
       const response = NextResponse.redirect(new URL('/ai-chat', request.url));
       // Add no-cache headers
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');

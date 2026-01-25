@@ -15,20 +15,8 @@ export default function AuthUI(props: any) {
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  // CRITICAL: Clear all auth data when cleared=true (after logout)
-  useEffect(() => {
-    const cleared = searchParams?.get('cleared');
-    if (cleared === 'true') {
-      // Clear ALL auth-related data from localStorage
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('orkestrai_sessions_cache');
-        localStorage.removeItem('orkestrai_sessions_cache_timestamp');
-        localStorage.removeItem('selectedModel');
-        console.log('[AuthUI] All auth data cleared from localStorage (cleared=true)');
-      }
-    }
-  }, [searchParams]);
+  // Note: Auth data clearing is now handled by ClearAuthData component
+  // to avoid serialization issues with inline scripts
 
   // Debug: Log props (client-side only)
   useEffect(() => {

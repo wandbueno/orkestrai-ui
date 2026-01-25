@@ -20,8 +20,37 @@ export async function GET(request: NextRequest) {
 
   const baseUrl = getBaseUrl();
 
-  // CRITICAL: If cleared=true, don't create any cookies - just redirect to signin
-  if (cleared === 'true') {
+  // Handle OAuth errors FIRST (before checking cleared flag)
+  if (error) {
+    const errorDescription = searchParams.get('error_description') || error;
+    return NextResponse.redirect(
+      new URL(`/signin?error=${encodeURIComponent(error)}&error_description=${encodeURIComponent(errorDescription)}`, baseUrl)
+    );
+  }
+
+  // Handle successful OAuth callback
+  // CRITICAL: Only check cleared flag if we DON'T have a valid token
+  // If we have token+status=success, this is a legitimate OAuth callback and should proceed
+  if (token && status === 'success') {
+    // Set token in HTTP-only cookie
+    const cookieStore = await cookies();
+    cookieStore.set('auth_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 30, // 30 days
+      path: '/',
+      // Use same domain as other login methods for consistency
+      domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
+    });
+
+    // Redirect to dashboard using production URL
+    return NextResponse.redirect(new URL('/ai-chat', baseUrl));
+  }
+
+  // CRITICAL: Only handle cleared=true if we DON'T have a valid OAuth callback
+  // This prevents blocking legitimate OAuth flows
+  if (cleared === 'true' && !token) {
     // Explicitly delete any existing cookie
     const cookieStore = await cookies();
     const baseOptions = {
@@ -53,32 +82,6 @@ export async function GET(request: NextRequest) {
     cookieStore.delete('auth_token');
     
     return NextResponse.redirect(new URL('/signin?cleared=true', baseUrl));
-  }
-
-  // Handle OAuth errors
-  if (error) {
-    const errorDescription = searchParams.get('error_description') || error;
-    return NextResponse.redirect(
-      new URL(`/signin?error=${encodeURIComponent(error)}&error_description=${encodeURIComponent(errorDescription)}`, baseUrl)
-    );
-  }
-
-  // Handle successful OAuth callback
-  if (token && status === 'success') {
-    // Set token in HTTP-only cookie
-    const cookieStore = await cookies();
-    cookieStore.set('auth_token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-      path: '/',
-      // Use same domain as other login methods for consistency
-      domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
-    });
-
-    // Redirect to dashboard using production URL
-    return NextResponse.redirect(new URL('/ai-chat', baseUrl));
   }
 
   // Default redirect to signin

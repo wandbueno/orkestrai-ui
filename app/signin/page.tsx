@@ -1,5 +1,6 @@
 import DefaultAuth from '@/components/auth';
 import AuthUI from '@/components/auth/AuthUI';
+import ClearAuthData from '@/components/auth/ClearAuthData';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getUser } from '@/utils/auth/queries';
@@ -39,48 +40,34 @@ export default async function SignIn({
   // Await searchParams in Next.js 15
   const resolvedSearchParams = await searchParams;
 
+  // CRITICAL: Handle OAuth callback token FIRST (before checking cleared flag)
+  // This ensures legitimate OAuth flows are not blocked by cleared=true
+  if (resolvedSearchParams.token && resolvedSearchParams.status === 'success') {
+    const cookieStore = await cookies();
+    cookieStore.set('auth_token', resolvedSearchParams.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 30, // 30 days
+      path: '/',
+      // Use same domain as other login methods for consistency
+      domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
+    });
+    return redirect('/ai-chat');
+  }
+
   // CRITICAL: If token was just cleared, don't process any tokens or check user
   // This prevents cookie recreation after logout
   // NOTE: Cookie deletion is handled by the logout API route via Set-Cookie headers
   // We don't delete cookies here to avoid server-side errors
-  if (resolvedSearchParams.cleared === 'true') {
+  // Only check cleared if we DON'T have a valid OAuth token
+  if (resolvedSearchParams.cleared === 'true' && !resolvedSearchParams.token) {
     const viewProp = 'password_signin';
     return (
       <DefaultAuth viewProp={viewProp}>
         <div>
-        {/* Script to clear all auth data when cleared=true - runs before React hydration */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                // CRITICAL: Set logout timestamp to prevent token sync on back button
-                try {
-                  sessionStorage.setItem('logout_timestamp', Date.now().toString());
-                } catch (e) {
-                  console.error('[SignIn] Error setting logout timestamp:', e);
-                }
-                
-                // Clear all auth-related data from localStorage
-                try {
-                  localStorage.removeItem('auth_token');
-                  localStorage.removeItem('orkestrai_sessions_cache');
-                  localStorage.removeItem('orkestrai_sessions_cache_timestamp');
-                  localStorage.removeItem('selectedModel');
-                  console.log('[SignIn] All auth data cleared from localStorage (cleared=true script)');
-                  
-                  // Also try to delete cookie via document.cookie (for non-HttpOnly cookies)
-                  // This is a fallback, but HttpOnly cookies can only be deleted server-side
-                  document.cookie = 'auth_token=; Path=/; Domain=.orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-                  document.cookie = 'auth_token=; Path=/; Domain=www.orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-                  document.cookie = 'auth_token=; Path=/; Domain=orkestrai.com.br; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-                  document.cookie = 'auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-                } catch (e) {
-                  console.error('[SignIn] Error clearing auth data:', e);
-                }
-              })();
-            `,
-          }}
-        />
+        {/* Client-side component to clear auth data when cleared=true */}
+        <ClearAuthData />
         <AuthUI
           viewProp={viewProp}
           user={null}
@@ -97,21 +84,6 @@ export default async function SignIn({
         </div>
       </DefaultAuth>
     );
-  }
-
-  // Handle OAuth callback token (only if NOT cleared)
-  if (resolvedSearchParams.token && resolvedSearchParams.status === 'success') {
-    const cookieStore = await cookies();
-    cookieStore.set('auth_token', resolvedSearchParams.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-      path: '/',
-      // Use same domain as other login methods for consistency
-      domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
-    });
-    return redirect('/ai-chat');
   }
 
   // Check if the user is already logged in and redirect to ai-chat if so
