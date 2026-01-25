@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
+import Image from 'next/image';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
@@ -521,11 +522,13 @@ export function ChatInput({
                                     title={app.name}
                                 >
                                     {iconPath ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img
+                                        <Image
                                             src={iconPath}
                                             alt={app.name}
+                                            width={20}
+                                            height={20}
                                             className="h-5 w-5 object-contain"
+                                            unoptimized
                                         />
                                     ) : (
                                         <Icon className={`h-4 w-4 ${app.color}`} />
