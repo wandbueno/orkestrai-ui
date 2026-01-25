@@ -243,19 +243,20 @@ export default function FileSearchSelector({
       <Button
         variant="outline"
         size="sm"
-        className="gap-2 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        className="gap-1.5 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 h-9 px-2.5 md:px-3 text-xs md:text-sm"
         disabled={loading}
         onClick={() => setDialogOpen(true)}
       >
-        <FolderIcon className="h-4 w-4" />
+        <FolderIcon className="h-3.5 w-3.5 md:h-4 md:w-4 flex-shrink-0" />
         {loading ? (
-          'Carregando...'
+          <span className="hidden md:inline">Carregando...</span>
         ) : totalSelected > 0 ? (
           <>
-            RAG: {totalSelected} store{totalSelected !== 1 ? 's' : ''}
+            <span className="hidden md:inline">RAG: </span>
+            <span>{totalSelected} store{totalSelected !== 1 ? 's' : ''}</span>
           </>
         ) : (
-          'Selecionar Stores para RAG'
+          <span className="hidden md:inline">Selecionar Stores para RAG</span>
         )}
       </Button>
 

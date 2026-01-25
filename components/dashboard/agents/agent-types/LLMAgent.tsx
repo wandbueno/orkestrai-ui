@@ -1199,139 +1199,61 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       userDetails={userDetails}
       title={agent.name}
       description={agent.description || 'Agente LLM'}
+      agentInfo={{
+        agent: {
+          id: agent.id,
+          name: agent.name,
+          icon: agent.icon,
+          model: agent.model,
+          use_file_search: agent.use_file_search,
+          user_id: agent.user_id,
+        },
+        fileSearchProps: {
+          selectedStoreIds,
+          selectedFileIds,
+          onStoreSelectionChange: setSelectedStoreIds,
+          onFileSelectionChange: setSelectedFileIds,
+        },
+        configActions: agent.user_id && user && agent.user_id === user.id ? {
+          onConfigToggle: () => setConfigOpen(!configOpen),
+          onEdit: () => router.push(`/agents/${agent.id}/edit`),
+          onDelete: () => setDeleteDialogOpen(true),
+        } : null,
+      }}
     >
       <div className="flex h-full w-full flex-col">
-        {/* Header with Back Button and Agent Info */}
-        {/* Mobile: Hidden when messages exist | Desktop: Always visible */}
-        <div className={`sticky top-0 z-50 bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80 transition-all duration-300 ${messages.length === 0 ? '' : 'hidden md:block'}`}>
-          <div className="mx-auto max-w-4xl px-4 py-3 md:py-4">
-            {/* Mobile Layout - Stacked - Only visible when no messages */}
-            {messages.length === 0 && (
-              <div className="flex flex-col md:hidden gap-3">
-                {/* Top Row: Back Button and Agent Name */}
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.back()}
-                    className="h-9 w-9 flex-shrink-0"
-                  >
-                    <ArrowLeftIcon className="h-5 w-5" />
-                  </Button>
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
-                      {(() => {
-                        const AgentIcon = getAgentIcon(agent.icon);
-                        return (
-                          <AnimatedGradientIcon
-                            Icon={AgentIcon}
-                            className="h-4 w-4"
-                            uniqueId={`header-${agent.id}`}
-                            key={agent.icon || 'default'}
-                          />
-                        );
-                      })()}
-                    </div>
-                    <h1 className="text-base font-bold text-zinc-950 dark:text-white truncate">
-                      {agent.name}
-                    </h1>
-                  </div>
+        {/* Mobile-only: Agent info and actions when no messages */}
+        {messages.length === 0 && (
+          <div className="md:hidden px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800 flex-shrink-0">
+                  {(() => {
+                    const AgentIcon = getAgentIcon(agent.icon);
+                    return (
+                      <AnimatedGradientIcon
+                        Icon={AgentIcon}
+                        className="h-4 w-4"
+                        uniqueId={`mobile-${agent.id}`}
+                        key={agent.icon || 'default'}
+                      />
+                    );
+                  })()}
                 </div>
-
-                {/* Bottom Row: Model Info and Actions */}
-                <div className="flex items-center justify-between gap-2 pl-12">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <ProviderLogo providerKey={providerKey} className="h-3 w-3 flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-sm font-semibold text-zinc-950 dark:text-white truncate">
+                    {agent.name}
+                  </h1>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <ProviderLogo providerKey={providerKey} className="h-2.5 w-2.5" />
                     <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
                       {formatModelName(agent.model)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {/* File Search RAG Selector - Show when agent has RAG enabled */}
-                    {agent.use_file_search && (
-                      <FileSearchSelector
-                        selectedStoreIds={selectedStoreIds}
-                        selectedFileIds={selectedFileIds}
-                        onStoreSelectionChange={setSelectedStoreIds}
-                        onFileSelectionChange={setSelectedFileIds}
-                        enabled={agent.use_file_search || false}
-                      />
-                    )}
-                    {/* Config Menu - Only show if agent is owned by user */}
-                    {agent.user_id && user && agent.user_id === user.id && mounted && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                          >
-                            <Cog6ToothIcon className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
-                          <DropdownMenuItem
-                            onClick={() => setConfigOpen(!configOpen)}
-                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
-                          >
-                            <span className="text-sm">Ver Configurações</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => router.push(`/agents/${agent.id}/edit`)}
-                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
-                          >
-                            <span className="text-sm">Editar Agente</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setDeleteDialogOpen(true)}
-                            className="text-red-600 dark:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/20 cursor-pointer"
-                          >
-                            <span className="text-sm">Deletar Agente</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
                 </div>
               </div>
-            )}
-
-            {/* Desktop Layout - Horizontal - Always visible */}
-            <div className="hidden md:flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => router.back()}
-                  className="h-9 w-9"
-                >
-                  <ArrowLeftIcon className="h-5 w-5" />
-                </Button>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-800">
-                    {(() => {
-                      const AgentIcon = getAgentIcon(agent.icon);
-                      return (
-                        <AgentIcon className="h-5 w-5 text-zinc-900 dark:text-zinc-100" />
-                      );
-                    })()}
-                  </div>
-                  <div>
-                    <h1 className="text-lg font-bold text-zinc-950 dark:text-white">
-                      {agent.name}
-                    </h1>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <ProviderLogo providerKey={providerKey} className="h-3 w-3" />
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {formatModelName(agent.model)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* File Search RAG Selector - Show when agent has RAG enabled */}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {/* File Search RAG Selector - Mobile */}
                 {agent.use_file_search && (
                   <FileSearchSelector
                     selectedStoreIds={selectedStoreIds}
@@ -1341,16 +1263,16 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                     enabled={agent.use_file_search || false}
                   />
                 )}
-                {/* Config Menu - Only show if agent is owned by user */}
+                {/* Config Menu - Mobile */}
                 {agent.user_id && user && agent.user_id === user.id && mounted && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9"
+                        className="h-8 w-8"
                       >
-                        <Cog6ToothIcon className="h-5 w-5" />
+                        <Cog6ToothIcon className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
@@ -1378,7 +1300,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Agent Configuration Panel - Only render on client to avoid hydration mismatch */}
         {mounted && (

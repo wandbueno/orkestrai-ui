@@ -8,7 +8,8 @@ import {
   OpenContext,
   UserContext,
   UserDetailsContext,
-  SidebarCollapsedContext
+  SidebarCollapsedContext,
+  AgentContext
 } from '@/contexts/layout';
 import React from 'react';
 
@@ -18,6 +19,27 @@ interface Props {
   description: string;
   user: any | null | undefined;
   userDetails: any | null | undefined;
+  agentInfo?: {
+    agent: {
+      id: string;
+      name: string;
+      icon?: string | null;
+      model: string;
+      use_file_search?: boolean;
+      user_id?: number;
+    } | null;
+    fileSearchProps: {
+      selectedStoreIds: number[];
+      selectedFileIds: number[];
+      onStoreSelectionChange: (storeIds: number[]) => void;
+      onFileSelectionChange: (fileIds: number[]) => void;
+    } | null;
+    configActions?: {
+      onConfigToggle: () => void;
+      onEdit: () => void;
+      onDelete: () => void;
+    } | null;
+  };
 }
 
 const DashboardLayout: React.FC<Props> = (props: Props) => {
@@ -63,7 +85,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
       <UserDetailsContext.Provider value={props.userDetails}>
         <OpenContext.Provider value={{ open, setOpen }}>
           <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
-            <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
+            <AgentContext.Provider value={props.agentInfo || { agent: null, fileSearchProps: null }}>
               <div className="dark:bg-background-900 flex h-full w-full bg-white">
                 <Toaster />
                 <Sidebar routes={routes} open={open} setOpen={setOpen} />
@@ -80,7 +102,7 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
                   </main>
                 </div>
               </div>
-            </SidebarCollapsedContext.Provider>
+            </AgentContext.Provider>
           </SidebarCollapsedContext.Provider>
         </OpenContext.Provider>
       </UserDetailsContext.Provider>
