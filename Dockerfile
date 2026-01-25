@@ -40,9 +40,15 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 # Copiar arquivos necessários
+# IMPORTANTE: Para standalone mode, o Next.js precisa que public e .next/static
+# estejam no mesmo nível que server.js
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+
+# Garantir que os arquivos estáticos estão acessíveis
+# O Next.js standalone serve arquivos de /public automaticamente quando estão no caminho correto
+RUN ls -la /app/public/img/ || echo "Public directory check"
 
 # Ajustar permissões
 RUN chown -R nextjs:nodejs /app
