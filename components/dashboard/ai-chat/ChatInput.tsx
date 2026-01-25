@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
+import Image from 'next/image';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
@@ -55,6 +56,13 @@ const KNOWN_APPS: AppConnector[] = [
         color: 'text-indigo-600',
     },
 ];
+
+// Map providers to their icon SVG paths
+const APP_ICONS: Record<string, string> = {
+    'google_calendar': '/img/google_calendar_logo.svg',
+    'google_drive': '/img/logo-drive-google.svg',
+    'microsoft_teams': '', // No SVG provided yet, will use default icon
+};
 
 export function ChatInput({
     onSendMessage,
@@ -493,8 +501,44 @@ export function ChatInput({
         style: { lineHeight: '1.5rem' } as React.CSSProperties,
     };
 
+    // Get enabled apps with their icons
+    const enabledAppsList = KNOWN_APPS.filter(app => enabledMcps[app.provider] === true);
+
     return (
         <>
+            {/* Enabled Apps Display - Similar to Manus */}
+            {enabledAppsList.length > 0 && (
+                <div className="mb-2 flex items-center gap-2 px-1">
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">Apps habilitados:</span>
+                    <div className="flex items-center gap-1.5">
+                        {enabledAppsList.map((app) => {
+                            const iconPath = APP_ICONS[app.provider];
+                            const Icon = app.icon;
+                            
+                            return (
+                                <div
+                                    key={app.id}
+                                    className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"
+                                    title={app.name}
+                                >
+                                    {iconPath ? (
+                                        <Image
+                                            src={iconPath}
+                                            alt={app.name}
+                                            width={20}
+                                            height={20}
+                                            className="h-5 w-5"
+                                        />
+                                    ) : (
+                                        <Icon className={`h-4 w-4 ${app.color}`} />
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+            
             <div
                 ref={inputContainerRef}
                 className={`relative flex flex-col border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 overflow-hidden ${
