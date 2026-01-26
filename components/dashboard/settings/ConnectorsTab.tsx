@@ -11,7 +11,8 @@ import {
     ExclamationCircleIcon,
     ArrowTopRightOnSquareIcon,
     ExclamationTriangleIcon,
-    CloudArrowUpIcon
+    CloudArrowUpIcon,
+    CodeBracketIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import {
@@ -67,6 +68,16 @@ export default function ConnectorsTab() {
             color: 'text-indigo-600',
             connected: false,
             loading: true,
+        },
+        {
+            id: 'github',
+            name: 'GitHub',
+            provider: 'github',
+            description: 'Execute ações no GitHub como criar PRs, commits, push e gerenciar issues diretamente pelos seus agentes.',
+            icon: CodeBracketIcon,
+            color: 'text-gray-900 dark:text-gray-100',
+            connected: false,
+            loading: true,
         }
     ]);
     const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
@@ -114,6 +125,8 @@ export default function ConnectorsTab() {
                 authPath = '/api/mcp/google/drive/oauth/authorize';
             } else if (provider === 'microsoft_teams') {
                 authPath = '/api/oauth/microsoft/login';
+            } else if (provider === 'github') {
+                authPath = '/api/mcp/github/oauth/authorize';
             }
 
             if (authPath) {

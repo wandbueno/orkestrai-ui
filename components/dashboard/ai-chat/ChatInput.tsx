@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, Squares2X2Icon, CalendarIcon, CloudArrowUpIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
+import { PaperClipIcon, MicrophoneIcon, ArrowUpIcon, XMarkIcon, CheckIcon, DocumentTextIcon, DocumentIcon, XCircleIcon, StopIcon, Squares2X2Icon, CalendarIcon, CloudArrowUpIcon, ChatBubbleLeftRightIcon, CodeBracketIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { ConnectAppsModal } from './ConnectAppsModal';
 import { Button } from '@/components/ui/button';
@@ -54,6 +54,13 @@ const KNOWN_APPS: AppConnector[] = [
         provider: 'microsoft_teams',
         icon: ChatBubbleLeftRightIcon,
         color: 'text-indigo-600',
+    },
+    {
+        id: 'github',
+        name: 'GitHub',
+        provider: 'github',
+        icon: CodeBracketIcon,
+        color: 'text-gray-900 dark:text-gray-100',
     },
 ];
 
@@ -150,6 +157,8 @@ export function ChatInput({
                 authPath = '/api/mcp/google/drive/oauth/authorize';
             } else if (provider === 'microsoft_teams') {
                 authPath = '/api/oauth/microsoft/login';
+            } else if (provider === 'github') {
+                authPath = '/api/mcp/github/oauth/authorize';
             }
 
             if (authPath) {
