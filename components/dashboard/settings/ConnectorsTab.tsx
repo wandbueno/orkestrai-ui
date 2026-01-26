@@ -31,7 +31,8 @@ interface Connector {
     name: string;
     provider: string;
     description: string;
-    icon: any;
+    icon?: any;
+    iconPath?: string;
     color: string;
     connected: boolean;
     loading: boolean;
