@@ -71,6 +71,7 @@ const APP_ICONS: Record<string, string> = {
     'google_calendar': '/img/google_calendar_logo.svg',
     'google_drive': '/img/logo-drive-google.svg',
     'microsoft_teams': '', // No SVG provided yet, will use default icon
+    'github': '/img/github.svg',
 };
 
 export function ChatInput({

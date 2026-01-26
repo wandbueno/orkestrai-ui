@@ -69,6 +69,16 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
             color: 'text-indigo-600',
             connected: false,
             loading: true,
+        },
+        {
+            id: 'github',
+            name: 'GitHub',
+            provider: 'github',
+            description: 'Execute ações no GitHub como criar PRs, commits, push e gerenciar issues diretamente pelos seus agentes.',
+            iconPath: '/img/github.svg',
+            color: 'text-gray-900 dark:text-gray-100',
+            connected: false,
+            loading: true,
         }
     ]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -116,6 +126,8 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
                 authPath = '/api/mcp/google/drive/oauth/authorize';
             } else if (provider === 'microsoft_teams') {
                 authPath = '/api/oauth/microsoft/login';
+            } else if (provider === 'github') {
+                authPath = '/api/mcp/github/oauth/authorize';
             }
 
             if (authPath) {

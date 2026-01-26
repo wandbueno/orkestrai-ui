@@ -12,9 +12,9 @@ import {
     ArrowTopRightOnSquareIcon,
     ExclamationTriangleIcon,
     CloudArrowUpIcon,
-    CodeBracketIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -74,7 +74,7 @@ export default function ConnectorsTab() {
             name: 'GitHub',
             provider: 'github',
             description: 'Execute ações no GitHub como criar PRs, commits, push e gerenciar issues diretamente pelos seus agentes.',
-            icon: CodeBracketIcon,
+            iconPath: '/img/github.svg',
             color: 'text-gray-900 dark:text-gray-100',
             connected: false,
             loading: true,
@@ -197,10 +197,22 @@ export default function ConnectorsTab() {
                             className="group relative flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all"
                         >
                             <div className={cn(
-                                "flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-50 dark:bg-zinc-800/50 group-hover:scale-110 transition-transform",
-                                connector.color
+                                "flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-50 dark:bg-zinc-800/50 group-hover:scale-110 transition-transform p-2",
+                                !connector.iconPath && connector.color
                             )}>
-                                <Icon className="h-6 w-6" />
+                                {connector.iconPath ? (
+                                    <Image
+                                        src={connector.iconPath}
+                                        alt={connector.name}
+                                        width={32}
+                                        height={32}
+                                        className="w-full h-full object-contain"
+                                        unoptimized
+                                        style={{ maxWidth: '100%', maxHeight: '100%' }}
+                                    />
+                                ) : Icon ? (
+                                    <Icon className="h-6 w-6" />
+                                ) : null}
                             </div>
 
                             <div className="flex-1 min-w-0">
