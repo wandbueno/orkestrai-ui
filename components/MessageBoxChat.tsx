@@ -46,6 +46,26 @@ function detectLanguage(code: string, specifiedLang?: string): string {
 // Aceita isStreaming para decidir se mostra syntax highlighting ou texto simples
 function CodeBlock({ language, children, isStreaming = false }: { language: string; children: string; isStreaming?: boolean }) {
   const [copied, setCopied] = useState(false);
+  const [isDark, setIsDark] = useState(true); // Default to dark for SSR
+
+  // Effect to detect and track theme changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const checkDark = () => {
+      const hasDarkClass = document.documentElement.classList.contains('dark');
+      setIsDark(hasDarkClass);
+    };
+
+    // Initial check
+    checkDark();
+
+    // Listen for theme changes via class mutations on html element
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    return () => observer.disconnect();
+  }, []);
 
   const handleCopy = async () => {
     try {
@@ -64,11 +84,7 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
   // Usar o conteúdo original exatamente como vem da API
   const codeContent = children;
 
-  // Detecta o tema atual (dark/light)
-  const isDark = typeof window !== 'undefined' &&
-    (document.documentElement.classList.contains('dark') ||
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
-
+  // Use appropriate syntax highlighting style based on theme
   const codeStyle = isDark ? vscDarkPlus : vs;
 
   return (
@@ -101,15 +117,16 @@ function CodeBlock({ language, children, isStreaming = false }: { language: stri
       <div className="overflow-x-auto">
         {isStreaming ? (
           // Durante streaming: texto simples com estilo de código
+          // Use text-zinc-900 for light mode and text-zinc-200 for dark mode
           <pre
-            className="m-0 p-4 bg-transparent text-sm leading-relaxed font-mono text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap break-words"
+            className="m-0 p-4 bg-transparent text-sm leading-relaxed font-mono text-zinc-900 dark:text-zinc-200 whitespace-pre-wrap break-words"
           >
             {codeContent}
           </pre>
         ) : (
           // Após streaming: syntax highlighting completo
           <SyntaxHighlighter
-            key={`syntax-${codeContent.length}-${detectedLang}`}
+            key={`syntax-${codeContent.length}-${detectedLang}-${isDark ? 'dark' : 'light'}`}
             language={detectedLang}
             style={codeStyle}
             customStyle={{
