@@ -111,7 +111,7 @@ export function ChatInput({
     // Fetch connection status for apps
     const fetchConnectionStatus = useCallback(async () => {
         if (loadingConnections) return;
-        
+
         setLoadingConnections(true);
         try {
             const tokenResponse = await fetch('/api/auth/token');
@@ -166,7 +166,7 @@ export function ChatInput({
                 // Get current session ID from URL if available
                 const urlParams = new URLSearchParams(window.location.search);
                 const sessionId = urlParams.get('session');
-                
+
                 // Save pending enable in localStorage if we have a session
                 if (sessionId) {
                     const pendingKey = `pending_mcp_enable_${sessionId}`;
@@ -347,7 +347,7 @@ export function ChatInput({
         // - Has line breaks in text
         // - OR scrollHeight exceeds single line threshold (48px)
         const shouldBeMultiline = inputMessage.includes('\n') || scrollHeight > 48;
-        
+
         // Use hysteresis: once multiline, stay multiline until text is very short
         // This prevents flickering between layouts
         if (!isMultiline && shouldBeMultiline) {
@@ -520,9 +520,8 @@ export function ChatInput({
         <>
             <div
                 ref={inputContainerRef}
-                className={`relative flex flex-col border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 overflow-hidden ${
-                    isMultiline || selectedFiles.length > 0 ? 'rounded-2xl' : 'rounded-3xl'
-                }`}
+                className={`relative flex flex-col border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 focus-within:dark:border-zinc-700 overflow-hidden ${isMultiline || selectedFiles.length > 0 ? 'rounded-2xl' : 'rounded-3xl'
+                    }`}
             >
                 <input
                     ref={fileInputRef}
@@ -606,15 +605,14 @@ export function ChatInput({
                                                     const iconPath = APP_ICONS[app.provider];
                                                     const Icon = app.icon;
                                                     const isEnabled = enabledMcps[app.provider] === true;
-                                                    
+
                                                     return (
                                                         <div
                                                             key={app.id}
-                                                            className={`flex h-6 w-6 items-center justify-center rounded-md shrink-0 transition-colors ${
-                                                                isEnabled 
-                                                                    ? 'bg-green-50 dark:bg-green-950/30 border-2 border-green-500 dark:border-green-400' 
-                                                                    : 'bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600'
-                                                            }`}
+                                                            className={`flex h-6 w-6 items-center justify-center rounded-md shrink-0 transition-colors ${isEnabled
+                                                                ? 'bg-green-50 dark:bg-green-950/30 border-2 border-green-500 dark:border-green-400'
+                                                                : 'bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600'
+                                                                }`}
                                                             title={app.name}
                                                         >
                                                             {iconPath ? (
@@ -648,7 +646,7 @@ export function ChatInput({
                                             const isEnabled = enabledMcps[app.provider] || false;
                                             const Icon = app.icon;
                                             const iconPath = APP_ICONS[app.provider];
-                                            
+
                                             return (
                                                 <div
                                                     key={app.id}
@@ -691,7 +689,13 @@ export function ChatInput({
                                                                 }
                                                             }}
                                                             onClick={(e) => {
-                                                                // Prevent dropdown from closing when clicking switch
+                                                                e.stopPropagation();
+                                                                e.preventDefault();
+                                                            }}
+                                                            onPointerDown={(e) => {
+                                                                e.stopPropagation();
+                                                            }}
+                                                            onMouseDown={(e) => {
                                                                 e.stopPropagation();
                                                             }}
                                                             className="ml-2 shrink-0"
@@ -748,7 +752,7 @@ export function ChatInput({
                                             const isEnabled = enabledMcps[app.provider] || false;
                                             const Icon = app.icon;
                                             const iconPath = APP_ICONS[app.provider];
-                                            
+
                                             return (
                                                 <div
                                                     key={app.id}
@@ -791,7 +795,13 @@ export function ChatInput({
                                                                 }
                                                             }}
                                                             onClick={(e) => {
-                                                                // Prevent dropdown from closing when clicking switch
+                                                                e.stopPropagation();
+                                                                e.preventDefault();
+                                                            }}
+                                                            onPointerDown={(e) => {
+                                                                e.stopPropagation();
+                                                            }}
+                                                            onMouseDown={(e) => {
                                                                 e.stopPropagation();
                                                             }}
                                                             className="ml-2 shrink-0"
@@ -885,11 +895,10 @@ export function ChatInput({
                                     ) : (
                                         <button
                                             type="button"
-                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
-                                                hasContent
-                                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
-                                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
-                                            }`}
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${hasContent
+                                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
+                                                : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
+                                                }`}
                                             onClick={handleSendMessage}
                                             disabled={disabled || !hasContent}
                                             title="Enviar mensagem"
@@ -932,15 +941,14 @@ export function ChatInput({
                                                             const iconPath = APP_ICONS[app.provider];
                                                             const Icon = app.icon;
                                                             const isEnabled = enabledMcps[app.provider] === true;
-                                                            
+
                                                             return (
                                                                 <div
                                                                     key={app.id}
-                                                                    className={`flex h-6 w-6 items-center justify-center rounded-md shrink-0 transition-colors ${
-                                                                        isEnabled 
-                                                                            ? 'bg-green-50 dark:bg-green-950/30 border-2 border-green-500 dark:border-green-400' 
-                                                                            : 'bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600'
-                                                                    }`}
+                                                                    className={`flex h-6 w-6 items-center justify-center rounded-md shrink-0 transition-colors ${isEnabled
+                                                                        ? 'bg-green-50 dark:bg-green-950/30 border-2 border-green-500 dark:border-green-400'
+                                                                        : 'bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600'
+                                                                        }`}
                                                                     title={app.name}
                                                                 >
                                                                     {iconPath ? (
@@ -974,7 +982,7 @@ export function ChatInput({
                                                     const isEnabled = enabledMcps[app.provider] || false;
                                                     const Icon = app.icon;
                                                     const iconPath = APP_ICONS[app.provider];
-                                                    
+
                                                     return (
                                                         <div
                                                             key={app.id}
@@ -1017,7 +1025,13 @@ export function ChatInput({
                                                                         }
                                                                     }}
                                                                     onClick={(e) => {
-                                                                        // Prevent dropdown from closing when clicking switch
+                                                                        e.stopPropagation();
+                                                                        e.preventDefault();
+                                                                    }}
+                                                                    onPointerDown={(e) => {
+                                                                        e.stopPropagation();
+                                                                    }}
+                                                                    onMouseDown={(e) => {
                                                                         e.stopPropagation();
                                                                     }}
                                                                     className="ml-2 shrink-0"
@@ -1066,7 +1080,7 @@ export function ChatInput({
                                                     const isEnabled = enabledMcps[app.provider] || false;
                                                     const Icon = app.icon;
                                                     const iconPath = APP_ICONS[app.provider];
-                                                    
+
                                                     return (
                                                         <div
                                                             key={app.id}
@@ -1109,7 +1123,13 @@ export function ChatInput({
                                                                         }
                                                                     }}
                                                                     onClick={(e) => {
-                                                                        // Prevent dropdown from closing when clicking switch
+                                                                        e.stopPropagation();
+                                                                        e.preventDefault();
+                                                                    }}
+                                                                    onPointerDown={(e) => {
+                                                                        e.stopPropagation();
+                                                                    }}
+                                                                    onMouseDown={(e) => {
                                                                         e.stopPropagation();
                                                                     }}
                                                                     className="ml-2 shrink-0"
@@ -1131,19 +1151,19 @@ export function ChatInput({
                                                     );
                                                 })}
                                                 <DropdownMenuSeparator className="dark:bg-zinc-700" />
-                                        <DropdownMenuItem
-                                            onClick={() => setConnectAppsModalOpen(true)}
-                                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
-                                        >
-                                            <Squares2X2Icon className="h-4 w-4 mr-2" />
-                                            <span className="text-sm">Gerenciar Conectores</span>
-                                        </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() => setConnectAppsModalOpen(true)}
+                                                    className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                                                >
+                                                    <Squares2X2Icon className="h-4 w-4 mr-2" />
+                                                    <span className="text-sm">Gerenciar Conectores</span>
+                                                </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     )}
                                 </div>
                             )}
-                            
+
                             {/* Right side - Mic + Send */}
                             <div className="flex items-center gap-1">
                                 {isRecording ? (
@@ -1192,11 +1212,10 @@ export function ChatInput({
                                         ) : (
                                             <button
                                                 type="button"
-                                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
-                                                    hasContent
-                                                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
-                                                        : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
-                                                }`}
+                                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${hasContent
+                                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:opacity-90'
+                                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
+                                                    }`}
                                                 onClick={handleSendMessage}
                                                 disabled={disabled || !hasContent}
                                                 title="Enviar mensagem"
@@ -1211,7 +1230,7 @@ export function ChatInput({
                     )}
                 </div>
             </div>
-            
+
             <p className="mt-2 pb-3 text-center text-xs text-zinc-400 dark:text-zinc-500">
                 A IA pode cometer erros. Considere verificar informações importantes.
             </p>
