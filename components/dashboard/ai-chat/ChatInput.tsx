@@ -648,28 +648,16 @@ export function ChatInput({
                                             const iconPath = APP_ICONS[app.provider];
 
                                             return (
-                                                <div
+                                                <DropdownMenuItem
                                                     key={app.id}
-                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
-                                                    role="menuitem"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
+                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm cursor-default focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                                                    onSelect={(e) => {
+                                                        // Prevent the dropdown from closing when clicking the Switch
                                                         e.preventDefault();
-                                                    }}
-                                                    onPointerDown={(e) => {
-                                                        // Crucial: Stop pointer events from reaching the dropdown
-                                                        e.stopPropagation();
-                                                    }}
-                                                    onTouchStart={(e) => {
-                                                        e.stopPropagation();
-                                                    }}
-                                                    onMouseDown={(e) => {
-                                                        e.stopPropagation();
                                                     }}
                                                 >
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         {iconPath ? (
-
                                                             <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                 <Image
                                                                     src={iconPath}
@@ -700,16 +688,6 @@ export function ChatInput({
                                                                     onToggleMcp(app.provider, checked);
                                                                 }
                                                             }}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                e.preventDefault();
-                                                            }}
-                                                            onPointerDown={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
-                                                            onMouseDown={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
                                                             className="ml-2 shrink-0"
                                                         />
                                                     ) : (
@@ -725,9 +703,10 @@ export function ChatInput({
                                                             Conectar
                                                         </Button>
                                                     )}
-                                                </div>
+                                                </DropdownMenuItem>
                                             );
                                         })}
+
                                         <DropdownMenuSeparator className="dark:bg-zinc-700" />
                                         <DropdownMenuItem
                                             onClick={() => setConnectAppsModalOpen(true)}
@@ -766,27 +745,15 @@ export function ChatInput({
                                             const iconPath = APP_ICONS[app.provider];
 
                                             return (
-                                                <div
+                                                <DropdownMenuItem
                                                     key={app.id}
-                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
-                                                    role="menuitem"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
+                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm cursor-default focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                                                    onSelect={(e) => {
                                                         e.preventDefault();
-                                                    }}
-                                                    onPointerDown={(e) => {
-                                                        e.stopPropagation();
-                                                    }}
-                                                    onTouchStart={(e) => {
-                                                        e.stopPropagation();
-                                                    }}
-                                                    onMouseDown={(e) => {
-                                                        e.stopPropagation();
                                                     }}
                                                 >
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         {iconPath ? (
-
                                                             <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                 <Image
                                                                     src={iconPath}
@@ -817,16 +784,6 @@ export function ChatInput({
                                                                     onToggleMcp(app.provider, checked);
                                                                 }
                                                             }}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                e.preventDefault();
-                                                            }}
-                                                            onPointerDown={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
-                                                            onMouseDown={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
                                                             className="ml-2 shrink-0"
                                                         />
                                                     ) : (
@@ -842,9 +799,10 @@ export function ChatInput({
                                                             Conectar
                                                         </Button>
                                                     )}
-                                                </div>
+                                                </DropdownMenuItem>
                                             );
                                         })}
+
                                         <DropdownMenuSeparator className="dark:bg-zinc-700" />
                                         <DropdownMenuItem
                                             onClick={() => setConnectAppsModalOpen(true)}
@@ -1007,27 +965,15 @@ export function ChatInput({
                                                     const iconPath = APP_ICONS[app.provider];
 
                                                     return (
-                                                        <div
+                                                        <DropdownMenuItem
                                                             key={app.id}
-                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
-                                                            role="menuitem"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
+                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm cursor-default focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                                                            onSelect={(e) => {
                                                                 e.preventDefault();
-                                                            }}
-                                                            onPointerDown={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
-                                                            onTouchStart={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
-                                                            onMouseDown={(e) => {
-                                                                e.stopPropagation();
                                                             }}
                                                         >
                                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                 {iconPath ? (
-
                                                                     <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                         <Image
                                                                             src={iconPath}
@@ -1058,16 +1004,6 @@ export function ChatInput({
                                                                             onToggleMcp(app.provider, checked);
                                                                         }
                                                                     }}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        e.preventDefault();
-                                                                    }}
-                                                                    onPointerDown={(e) => {
-                                                                        e.stopPropagation();
-                                                                    }}
-                                                                    onMouseDown={(e) => {
-                                                                        e.stopPropagation();
-                                                                    }}
                                                                     className="ml-2 shrink-0"
                                                                 />
                                                             ) : (
@@ -1083,9 +1019,10 @@ export function ChatInput({
                                                                     Conectar
                                                                 </Button>
                                                             )}
-                                                        </div>
+                                                        </DropdownMenuItem>
                                                     );
                                                 })}
+
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     ) : (
@@ -1116,27 +1053,15 @@ export function ChatInput({
                                                     const iconPath = APP_ICONS[app.provider];
 
                                                     return (
-                                                        <div
+                                                        <DropdownMenuItem
                                                             key={app.id}
-                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
-                                                            role="menuitem"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
+                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm cursor-default focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                                                            onSelect={(e) => {
                                                                 e.preventDefault();
-                                                            }}
-                                                            onPointerDown={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
-                                                            onTouchStart={(e) => {
-                                                                e.stopPropagation();
-                                                            }}
-                                                            onMouseDown={(e) => {
-                                                                e.stopPropagation();
                                                             }}
                                                         >
                                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                 {iconPath ? (
-
                                                                     <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                         <Image
                                                                             src={iconPath}
@@ -1167,16 +1092,6 @@ export function ChatInput({
                                                                             onToggleMcp(app.provider, checked);
                                                                         }
                                                                     }}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        e.preventDefault();
-                                                                    }}
-                                                                    onPointerDown={(e) => {
-                                                                        e.stopPropagation();
-                                                                    }}
-                                                                    onMouseDown={(e) => {
-                                                                        e.stopPropagation();
-                                                                    }}
                                                                     className="ml-2 shrink-0"
                                                                 />
                                                             ) : (
@@ -1192,9 +1107,10 @@ export function ChatInput({
                                                                     Conectar
                                                                 </Button>
                                                             )}
-                                                        </div>
+                                                        </DropdownMenuItem>
                                                     );
                                                 })}
+
                                                 <DropdownMenuSeparator className="dark:bg-zinc-700" />
                                                 <DropdownMenuItem
                                                     onClick={() => setConnectAppsModalOpen(true)}
