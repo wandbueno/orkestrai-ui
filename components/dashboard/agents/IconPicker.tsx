@@ -19,6 +19,11 @@ import { OpenContext } from '@/contexts/layout';
 
 // Heroicons categories with curated selection
 const ICON_CATEGORIES = {
+  'Saúde': [
+    'HeartIcon', 'PlusIcon', 'ShieldCheckIcon', 'IdentificationIcon', 'UserIcon',
+    'ClipboardDocumentListIcon', 'BeakerIcon', 'LifebuoyIcon', 'HandThumbUpIcon',
+    'FaceSmileIcon', 'SparklesIcon', 'AcademicCapIcon'
+  ],
   'IA & Tecnologia': [
     'CpuChipIcon', 'SparklesIcon', 'BoltIcon', 'CodeBracketIcon', 'CommandLineIcon',
     'CircleStackIcon', 'ServerIcon', 'CloudIcon', 'GlobeAltIcon', 'WifiIcon',
@@ -216,7 +221,7 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const { setOpen: setSidebarOpen } = useContext(OpenContext) || { setOpen: () => {} };
+  const { setOpen: setSidebarOpen } = useContext(OpenContext) || { setOpen: () => { } };
 
   // Close sidebar on mobile when icon picker opens
   useEffect(() => {

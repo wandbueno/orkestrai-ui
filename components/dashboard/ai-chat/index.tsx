@@ -2,6 +2,7 @@
 /*eslint-disable*/
 
 import MessageBoxChat from '@/components/MessageBoxChat';
+import AudioSummaryPlayer from '@/components/AudioSummaryPlayer';
 import { ChatInput } from './ChatInput';
 import DashboardLayout from '@/components/layout';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ import {
   XCircleIcon,
   PhotoIcon,
   DocumentIcon,
+  SpeakerWaveIcon,
 } from '@heroicons/react/24/outline';
 import * as HeroIcons from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
@@ -216,7 +218,7 @@ export default function Chat(props: Props) {
 
   // Check if there's an active session (URL has session param)
   const hasActiveSession = !!searchParams?.get('session');
-  
+
   // Get health module context from query params
   const triageSessionId = searchParams?.get('triage_session_id');
   const intakeSessionId = searchParams?.get('intake_session_id');
@@ -273,10 +275,12 @@ export default function Chat(props: Props) {
   const [enabledMcps, setEnabledMcps] = useState<Record<string, boolean>>({});
   // File viewer state
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
+  const [generatingSummary, setGeneratingSummary] = useState<boolean>(false);
+  const [audioBase64, setAudioBase64] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-  
+
   // AbortController for cancelling streaming requests
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -349,11 +353,11 @@ export default function Chat(props: Props) {
 
   // Track if we've attempted to load agents
   const agentsLoadAttemptedRef = useRef(false);
-  
+
   // Load agents on mount and when token becomes available
   useEffect(() => {
     if (!mounted) return;
-    
+
     // Try to load agents immediately if token is available
     const token = getToken();
     if (token && !agentsLoadAttemptedRef.current) {
@@ -361,7 +365,7 @@ export default function Chat(props: Props) {
       loadAgents();
       return;
     }
-    
+
     // If no token, wait for it to become available (e.g., after login)
     // Poll for token availability for up to 5 seconds after mount
     if (!token && !agentsLoadAttemptedRef.current) {
@@ -378,15 +382,15 @@ export default function Chat(props: Props) {
           clearInterval(checkTokenInterval);
         }
       }, 100);
-      
+
       return () => clearInterval(checkTokenInterval);
     }
   }, [mounted, loadAgents]);
-  
+
   // Listen for storage events (when token is synced from cookie after login)
   useEffect(() => {
     if (!mounted) return;
-    
+
     const handleStorageChange = (e: StorageEvent) => {
       // When auth_token is added to localStorage (after login/token sync)
       if (e.key === 'auth_token' && e.newValue && !agentsLoadAttemptedRef.current && !loadingAgents) {
@@ -394,7 +398,7 @@ export default function Chat(props: Props) {
         loadAgents();
       }
     };
-    
+
     // Also listen for custom event that might be dispatched when token is set
     const handleTokenSet = () => {
       if (getToken() && !agentsLoadAttemptedRef.current && !loadingAgents) {
@@ -402,10 +406,10 @@ export default function Chat(props: Props) {
         loadAgents();
       }
     };
-    
+
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('tokenSet', handleTokenSet);
-    
+
     // Also check periodically for token availability (fallback for same-tab token sync)
     // This handles cases where TokenSync sets token in same tab (no storage event)
     const checkTokenInterval = setInterval(() => {
@@ -414,7 +418,7 @@ export default function Chat(props: Props) {
         loadAgents();
       }
     }, 500);
-    
+
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('tokenSet', handleTokenSet);
@@ -457,7 +461,7 @@ export default function Chat(props: Props) {
           container.scrollTop = container.scrollHeight;
         }
       };
-      
+
       // Scroll after short delays to handle async content rendering (markdown, images, etc.)
       scrollToBottom();
       setTimeout(scrollToBottom, 100);
@@ -627,13 +631,13 @@ export default function Chat(props: Props) {
             // Auto-enable the provider for this session
             const updatedMcps = { ...currentMcps, [pendingProvider]: true };
             setEnabledMcps(updatedMcps);
-            
+
             // Update session metadata via API
             const currentMetadata = { mcp_enabled: updatedMcps };
             await apiClient.put(`/api/conversations/sessions/${sessionIdParam}`, {
               metadata: currentMetadata,
             });
-            
+
             // Clear pending flag
             localStorage.removeItem(pendingKey);
           }
@@ -651,6 +655,27 @@ export default function Chat(props: Props) {
     }
   };
 
+  const handleGenerateAudioSummary = async () => {
+    if (!sessionId) return;
+
+    try {
+      setGeneratingSummary(true);
+      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(`/api/conversations/sessions/${sessionId}/summary`);
+
+      if (response.audio) {
+        setAudioBase64(response.audio);
+        toast.success('Resumo em áudio gerado com sucesso!');
+      } else {
+        toast.error('Não foi possível gerar o áudio');
+      }
+    } catch (error) {
+      console.error('Error generating audio summary:', error);
+      toast.error('Erro ao gerar resumo em áudio');
+    } finally {
+      setGeneratingSummary(false);
+    }
+  };
+
   // Update session MCP enabled state
   const updateSessionMcpEnabled = useCallback(async (provider: string, enabled: boolean) => {
     if (!sessionId) {
@@ -663,7 +688,7 @@ export default function Chat(props: Props) {
       // Update local state immediately for responsive UI
       setEnabledMcps(prev => {
         const updated = { ...prev, [provider]: enabled };
-        
+
         // Update session metadata via API
         const currentMetadata = { mcp_enabled: updated };
         apiClient.put(`/api/conversations/sessions/${sessionId}`, {
@@ -672,7 +697,7 @@ export default function Chat(props: Props) {
           console.error('Error updating session MCP enabled state:', error);
           toast.error('Erro ao atualizar configuração de aplicativos');
         });
-        
+
         return updated;
       });
     } catch (error) {
@@ -821,7 +846,7 @@ export default function Chat(props: Props) {
 
       // Use agent_id from query params if provided (for health module)
       const agentIdToUse = agentIdFromParams || undefined;
-      
+
       // Build enabled_mcps array from enabledMcps state
       const enabledMcpsArray = Object.entries(enabledMcps)
         .filter(([_, enabled]) => enabled)
@@ -957,7 +982,7 @@ export default function Chat(props: Props) {
                     } catch (e) { }
                   });
                 }
-                
+
                 // Find all tool_call matches
                 const toolCallMatches = content.match(/\{"type"\s*:\s*"tool_call"[^}]*\}/g);
                 if (toolCallMatches) {
@@ -1037,7 +1062,7 @@ export default function Chat(props: Props) {
     } catch (error: any) {
       // Clear abort controller reference
       abortControllerRef.current = null;
-      
+
       // Check if request was cancelled by user
       if (error.message === 'CANCELLED') {
         // User cancelled - just remove the placeholder assistant message, keep user message
@@ -1045,7 +1070,7 @@ export default function Chat(props: Props) {
         toast.info('Geração cancelada');
         return;
       }
-      
+
       // Check if it's a token limit error
       const isTokenError = error.message?.includes('Token limit exceeded') ||
         error.message?.includes('limite de tokens') ||
@@ -1108,7 +1133,7 @@ export default function Chat(props: Props) {
       <div className="relative flex h-full w-full flex-col overflow-hidden">
         {/* Messages Area - uses flex-1 to fill available space above the input */}
         {/* The input bar is part of the flex layout, not fixed, so scrollbar stops before it */}
-        <div 
+        <div
           ref={messagesContainerRef}
           className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden chat-page-scrollbar ${messages.length > 0 ? 'pb-4' : 'pb-0 flex items-center justify-center'}`}
         >
@@ -1258,96 +1283,110 @@ export default function Chat(props: Props) {
                 {messages.map((msg, idx) => {
                   const isLastAssistantMessage = msg.role === 'assistant' && idx === messages.length - 1;
                   return (
-                  <div
-                    key={msg.id}
-                    ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
-                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
-                      }`}
-                  >
-                    {msg.role === 'user' ? (
-                      <>
-                        {/* Display files above message bubble */}
-                        {msg.files && msg.files.length > 0 && (
-                          <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
-                            {msg.files.map((file, fileIdx) => {
-                              const kind = getFileKind({ name: file.name, type: file.type });
-                              const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
+                    <div
+                      key={msg.id}
+                      ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
+                      className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
+                        }`}
+                    >
+                      {msg.role === 'user' ? (
+                        <>
+                          {/* Display files above message bubble */}
+                          {msg.files && msg.files.length > 0 && (
+                            <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
+                              {msg.files.map((file, fileIdx) => {
+                                const kind = getFileKind({ name: file.name, type: file.type });
+                                const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
 
-                              // Ensure PDF files have base64 available when clicking
-                              const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
-                                ? { ...file, base64: file.url }
-                                : file;
+                                // Ensure PDF files have base64 available when clicking
+                                const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
+                                  ? { ...file, base64: file.url }
+                                  : file;
 
-                              return (
-                                <button
-                                  key={fileIdx}
-                                  onClick={() => setViewingFile(fileWithBase64)}
-                                  className={kind === 'image' && imageUrl
-                                    ? "cursor-pointer hover:opacity-90 transition-opacity"
-                                    : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-                                  }
-                                >
-                                  {kind === 'image' && imageUrl ? (
-                                    <>
-                                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img
-                                        src={imageUrl}
-                                        alt={file.name}
-                                        className="h-24 w-24 object-cover rounded"
-                                      />
-                                    </>
-                                  ) : (
-                                    <>
-                                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
-                                        {kind === 'pdf' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
-                                        ) : kind === 'doc' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                                        ) : kind === 'text' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
-                                        ) : (
-                                          <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
-                                        )}
-                                      </div>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
-                                          {file.name}
-                                        </p>
-                                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                          {(file.size / 1024).toFixed(1)} KB
-                                        </p>
-                                      </div>
-                                    </>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {/* Message bubble */}
-                        <div className="max-w-[70%] rounded-2xl px-4 mr-2 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
-                          {/* Message content */}
-                          {msg.content && (
-                            <div className="text-sm leading-relaxed md:text-base">
-                              <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                                return (
+                                  <button
+                                    key={fileIdx}
+                                    onClick={() => setViewingFile(fileWithBase64)}
+                                    className={kind === 'image' && imageUrl
+                                      ? "cursor-pointer hover:opacity-90 transition-opacity"
+                                      : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                                    }
+                                  >
+                                    {kind === 'image' && imageUrl ? (
+                                      <>
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={imageUrl}
+                                          alt={file.name}
+                                          className="h-24 w-24 object-cover rounded"
+                                        />
+                                      </>
+                                    ) : (
+                                      <>
+                                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
+                                          {kind === 'pdf' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                          ) : kind === 'doc' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                          ) : kind === 'text' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                          ) : (
+                                            <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                          )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
+                                            {file.name}
+                                          </p>
+                                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                            {(file.size / 1024).toFixed(1)} KB
+                                          </p>
+                                        </div>
+                                      </>
+                                    )}
+                                  </button>
+                                );
+                              })}
                             </div>
                           )}
+                          {/* Message bubble */}
+                          <div className="max-w-[70%] rounded-2xl px-4 mr-2 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                            {/* Message content */}
+                            {msg.content && (
+                              <div className="text-sm leading-relaxed md:text-base">
+                                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      ) : (
+                        /* Assistant Message - Full width */
+                        <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                          <div className="text-sm leading-relaxed md:text-base" key={`wrapper-${msg.id}-${msg.content.length}`}>
+                            <MessageBoxChat
+                              key={`${msg.id}-${msg.content.length}`}
+                              output={msg.content}
+                              thoughts={msg.thoughts}
+                              isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                            />
+
+                            {/* Audio Summary Button/Player - Only show on assistant messages when not streaming */}
+                            {!(loading && idx === messages.length - 1) && (
+                              <div className="flex justify-end pt-3">
+                                <AudioSummaryPlayer
+                                  audioBase64={audioBase64}
+                                  isLoading={generatingSummary}
+                                  onGenerate={handleGenerateAudioSummary}
+                                  onClose={() => setAudioBase64(null)}
+                                />
+                              </div>
+                            )}
+
+
+                          </div>
                         </div>
-                      </>
-                    ) : (
-                      /* Assistant Message - Full width */
-                      <div className="w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                        <div className="text-sm leading-relaxed md:text-base" key={`wrapper-${msg.id}-${msg.content.length}`}>
-                          <MessageBoxChat
-                            key={`${msg.id}-${msg.content.length}`}
-                            output={msg.content}
-                            thoughts={msg.thoughts}
-                            isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
                   );
                 })}
                 {loading && (

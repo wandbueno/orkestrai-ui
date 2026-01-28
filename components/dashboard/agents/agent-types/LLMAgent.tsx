@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import DashboardLayout from '@/components/layout';
 import MessageBoxChat from '@/components/MessageBoxChat';
+import AudioSummaryPlayer from '@/components/AudioSummaryPlayer';
 import { ChatInput } from '../../ai-chat/ChatInput';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +34,7 @@ import {
   DocumentTextIcon,
   DocumentIcon,
   ArrowRightIcon,
+  SpeakerWaveIcon,
 } from '@heroicons/react/24/outline';
 import {
   Collapsible,
@@ -248,6 +250,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
+  const [generatingSummary, setGeneratingSummary] = useState<boolean>(false);
+  const [audioBase64, setAudioBase64] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -378,7 +382,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           container.scrollTop = container.scrollHeight;
         }
       };
-      
+
       // Scroll after short delays to handle async content rendering (markdown, images, etc.)
       scrollToBottom();
       setTimeout(scrollToBottom, 100);
@@ -497,12 +501,12 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             // Auto-enable the provider
             const updatedMcps = { ...currentMcps, [pendingProvider]: true };
             setEnabledMcps(updatedMcps);
-            
+
             // Persist to session metadata
             await apiClient.put(`/api/conversations/sessions/${sessionIdParam}`, {
               metadata: { mcp_enabled: updatedMcps },
             });
-            
+
             // Clear the pending flag
             localStorage.removeItem(pendingKey);
           }
@@ -520,11 +524,32 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     }
   };
 
+  const handleGenerateAudioSummary = async () => {
+    if (!sessionId) return;
+
+    try {
+      setGeneratingSummary(true);
+      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(`/api/conversations/sessions/${sessionId}/summary`);
+
+      if (response.audio) {
+        setAudioBase64(response.audio);
+        toast.success('Resumo em áudio gerado com sucesso!');
+      } else {
+        toast.error('Não foi possível gerar o áudio');
+      }
+    } catch (error) {
+      console.error('Error generating audio summary:', error);
+      toast.error('Erro ao gerar resumo em áudio');
+    } finally {
+      setGeneratingSummary(false);
+    }
+  };
+
   const updateSessionMcpEnabled = useCallback(async (provider: string, enabled: boolean) => {
     // Update local state immediately for responsive UI
     setEnabledMcps(prev => {
       const updated = { ...prev, [provider]: enabled };
-      
+
       // If we have a session, persist to backend
       if (sessionId) {
         const currentMetadata = { mcp_enabled: updated };
@@ -537,7 +562,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
           setEnabledMcps(prev => ({ ...prev, [provider]: !enabled }));
         });
       }
-      
+
       return updated;
     });
   }, [sessionId]);
@@ -1412,95 +1437,108 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 {messages.map((msg, idx) => {
                   const isLastAssistantMessage = msg.role === 'assistant' && idx === messages.length - 1;
                   return (
-                  <div
-                    key={msg.id}
-                    ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
-                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
-                      }`}
-                  >
-                    {msg.role === 'user' ? (
-                      <>
-                        {/* Display files above message bubble */}
-                        {msg.files && msg.files.length > 0 && (
-                          <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
-                            {msg.files.map((file, fileIdx) => {
-                              const kind = getFileKind({ name: file.name, type: file.type });
-                              const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
+                    <div
+                      key={msg.id}
+                      ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
+                      className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
+                        }`}
+                    >
+                      {msg.role === 'user' ? (
+                        <>
+                          {/* Display files above message bubble */}
+                          {msg.files && msg.files.length > 0 && (
+                            <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
+                              {msg.files.map((file, fileIdx) => {
+                                const kind = getFileKind({ name: file.name, type: file.type });
+                                const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
 
-                              // Ensure PDF files have base64 available when clicking
-                              const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
-                                ? { ...file, base64: file.url }
-                                : file;
+                                // Ensure PDF files have base64 available when clicking
+                                const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
+                                  ? { ...file, base64: file.url }
+                                  : file;
 
-                              return (
-                                <button
-                                  key={fileIdx}
-                                  onClick={() => setViewingFile(fileWithBase64)}
-                                  className={kind === 'image' && imageUrl
-                                    ? "cursor-pointer hover:opacity-90 transition-opacity"
-                                    : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-                                  }
-                                >
-                                  {kind === 'image' && imageUrl ? (
-                                    <>
-                                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img
-                                        src={imageUrl}
-                                        alt={file.name}
-                                        className="h-24 w-24 object-cover rounded"
-                                      />
-                                    </>
-                                  ) : (
-                                    <>
-                                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
-                                        {kind === 'pdf' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
-                                        ) : kind === 'doc' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                                        ) : kind === 'text' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
-                                        ) : (
-                                          <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
-                                        )}
-                                      </div>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
-                                          {file.name}
-                                        </p>
-                                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                          {(file.size / 1024).toFixed(1)} KB
-                                        </p>
-                                      </div>
-                                    </>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {/* Message bubble */}
-                        <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
-                          {/* Message content */}
-                          {msg.content && (
-                            <div className="text-sm leading-relaxed md:text-base">
-                              <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                                return (
+                                  <button
+                                    key={fileIdx}
+                                    onClick={() => setViewingFile(fileWithBase64)}
+                                    className={kind === 'image' && imageUrl
+                                      ? "cursor-pointer hover:opacity-90 transition-opacity"
+                                      : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                                    }
+                                  >
+                                    {kind === 'image' && imageUrl ? (
+                                      <>
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={imageUrl}
+                                          alt={file.name}
+                                          className="h-24 w-24 object-cover rounded"
+                                        />
+                                      </>
+                                    ) : (
+                                      <>
+                                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
+                                          {kind === 'pdf' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                          ) : kind === 'doc' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                          ) : kind === 'text' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                          ) : (
+                                            <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                          )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
+                                            {file.name}
+                                          </p>
+                                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                            {(file.size / 1024).toFixed(1)} KB
+                                          </p>
+                                        </div>
+                                      </>
+                                    )}
+                                  </button>
+                                );
+                              })}
                             </div>
                           )}
+                          {/* Message bubble */}
+                          <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                            {/* Message content */}
+                            {msg.content && (
+                              <div className="text-sm leading-relaxed md:text-base">
+                                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                          <div className="text-sm leading-relaxed md:text-base break-words">
+                            <MessageBoxChat
+                              key={msg.id}
+                              output={msg.content}
+                              isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                              thoughts={msg.thoughts}
+                            />
+
+                            {/* Audio Summary Button/Player - Only show on assistant messages when not streaming */}
+                            {!(loading && idx === messages.length - 1) && (
+                              <div className="flex justify-end pt-3">
+                                <AudioSummaryPlayer
+                                  audioBase64={audioBase64}
+                                  isLoading={generatingSummary}
+                                  onGenerate={handleGenerateAudioSummary}
+                                  onClose={() => setAudioBase64(null)}
+                                />
+                              </div>
+                            )}
+
+                          </div>
                         </div>
-                      </>
-                    ) : (
-                      <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                        <div className="text-sm leading-relaxed md:text-base break-words">
-                          <MessageBoxChat
-                            key={msg.id}
-                            output={msg.content}
-                            isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
-                            thoughts={msg.thoughts}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
                   );
                 })}
                 {loading && messages[messages.length - 1]?.role !== 'assistant' && (

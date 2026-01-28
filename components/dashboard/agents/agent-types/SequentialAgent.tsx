@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import DashboardLayout from '@/components/layout';
 import MessageBoxChat from '@/components/MessageBoxChat';
+import AudioSummaryPlayer from '@/components/AudioSummaryPlayer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -469,6 +470,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
+  const [generatingSummary, setGeneratingSummary] = useState<boolean>(false);
+  const [audioBase64, setAudioBase64] = useState<string | null>(null);
 
   // Workflow steps state
   const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>([]);
@@ -481,7 +484,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   // Real-time actions tracking
   const [stepRealTimeActions, setStepRealTimeActions] = useState<Map<number, string[]>>(new Map());
-  
+
   // Step timers for duration tracking
   const [stepStartTimes, setStepStartTimes] = useState<Map<number, number>>(new Map());
 
@@ -616,7 +619,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           container.scrollTop = container.scrollHeight;
         }
       };
-      
+
       // Scroll after short delays to handle async content rendering (markdown, images, etc.)
       scrollToBottom();
       setTimeout(scrollToBottom, 100);
@@ -778,6 +781,27 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       setMessages([]);
     } finally {
       setLoadingHistory(false);
+    }
+  };
+
+  const handleGenerateAudioSummary = async () => {
+    if (!sessionId) return;
+
+    try {
+      setGeneratingSummary(true);
+      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(`/api/conversations/sessions/${sessionId}/summary`);
+
+      if (response.audio) {
+        setAudioBase64(response.audio);
+        toast.success('Resumo em áudio gerado com sucesso!');
+      } else {
+        toast.error('Não foi possível gerar o áudio');
+      }
+    } catch (error) {
+      console.error('Error generating audio summary:', error);
+      toast.error('Erro ao gerar resumo em áudio');
+    } finally {
+      setGeneratingSummary(false);
     }
   };
 
@@ -967,17 +991,17 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
                     // Only create message if it doesn't already exist for this step
                     setMessages(prev => {
-                      const existingStepMessage = prev.find(msg => 
+                      const existingStepMessage = prev.find(msg =>
                         msg.role === 'assistant' && msg.stepIndex === stepIndex
                       );
-                      
+
                       if (existingStepMessage) {
                         // Message already exists, use it
                         currentStepMessageIdRef.current = existingStepMessage.id;
                         fullResponseFromAPI = existingStepMessage.content || '';
                         return prev;
                       }
-                      
+
                       // Create new message only if none exists
                       const stepMessage: Message = {
                         id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -1364,17 +1388,17 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
                     // Only create message if it doesn't already exist for this step
                     setMessages(prev => {
-                      const existingStepMessage = prev.find(msg => 
+                      const existingStepMessage = prev.find(msg =>
                         msg.role === 'assistant' && msg.stepIndex === stepIndex
                       );
-                      
+
                       if (existingStepMessage) {
                         // Message already exists, use it
                         currentStepMessageIdRef.current = existingStepMessage.id;
                         fullResponseFromAPI = existingStepMessage.content || '';
                         return prev;
                       }
-                      
+
                       // Create new message only if none exists
                       const stepMessage: Message = {
                         id: `step-${stepIndex}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -1803,117 +1827,118 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                 {messages.map((msg, idx) => {
                   const isLastAssistantMessage = msg.role === 'assistant' && idx === messages.length - 1;
                   return (
-                  <div
-                    key={msg.id}
-                    ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
-                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
-                      }`}
-                  >
-                    {msg.role === 'user' ? (
-                      <>
-                        {msg.files && msg.files.length > 0 && (
-                          <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
-                            {msg.files.map((file, fileIdx) => {
-                              const kind = getFileKind({ name: file.name, type: file.type });
-                              const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
+                    <div
+                      key={msg.id}
+                      ref={isLastAssistantMessage ? lastAssistantMessageRef : undefined}
+                      className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
+                        }`}
+                    >
+                      {msg.role === 'user' ? (
+                        <>
+                          {msg.files && msg.files.length > 0 && (
+                            <div className="mb-2 flex flex-wrap gap-2 max-w-[70%] justify-end">
+                              {msg.files.map((file, fileIdx) => {
+                                const kind = getFileKind({ name: file.name, type: file.type });
+                                const imageUrl = kind === 'image' ? (file.url || (file as any).base64) : null;
 
-                              const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
-                                ? { ...file, base64: file.url }
-                                : file;
+                                const fileWithBase64 = kind === 'pdf' && !(file as any).base64 && file.url
+                                  ? { ...file, base64: file.url }
+                                  : file;
 
-                              return (
-                                <button
-                                  key={fileIdx}
-                                  onClick={() => setViewingFile(fileWithBase64)}
-                                  className={kind === 'image' && imageUrl
-                                    ? "cursor-pointer hover:opacity-90 transition-opacity"
-                                    : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-                                  }
-                                >
-                                  {kind === 'image' && imageUrl ? (
-                                    <>
-                                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img
-                                        src={imageUrl}
-                                        alt={file.name}
-                                        className="h-24 w-24 object-cover rounded"
-                                      />
-                                    </>
-                                  ) : (
-                                    <>
-                                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
-                                        {kind === 'pdf' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
-                                        ) : kind === 'doc' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                                        ) : kind === 'text' ? (
-                                          <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
-                                        ) : (
-                                          <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
-                                        )}
-                                      </div>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
-                                          {file.name}
-                                        </p>
-                                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                          {(file.size / 1024).toFixed(1)} KB
-                                        </p>
-                                      </div>
-                                    </>
-                                  )}
-                                </button>
-                              );
-                            })}
+                                return (
+                                  <button
+                                    key={fileIdx}
+                                    onClick={() => setViewingFile(fileWithBase64)}
+                                    className={kind === 'image' && imageUrl
+                                      ? "cursor-pointer hover:opacity-90 transition-opacity"
+                                      : "flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                                    }
+                                  >
+                                    {kind === 'image' && imageUrl ? (
+                                      <>
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={imageUrl}
+                                          alt={file.name}
+                                          className="h-24 w-24 object-cover rounded"
+                                        />
+                                      </>
+                                    ) : (
+                                      <>
+                                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700 flex-shrink-0">
+                                          {kind === 'pdf' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
+                                          ) : kind === 'doc' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                                          ) : kind === 'text' ? (
+                                            <DocumentTextIcon className="h-6 w-6 text-zinc-600 dark:text-zinc-300" />
+                                          ) : (
+                                            <DocumentIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                                          )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate" title={file.name}>
+                                            {file.name}
+                                          </p>
+                                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                            {(file.size / 1024).toFixed(1)} KB
+                                          </p>
+                                        </div>
+                                      </>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                          <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                            {msg.content && (
+                              <div className="text-sm leading-relaxed md:text-base">
+                                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                              </div>
+                            )}
                           </div>
-                        )}
-                        <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
-                          {msg.content && (
-                            <div className="text-sm leading-relaxed md:text-base">
-                              <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                        </>
+                      ) : (
+                        <div className="w-full max-w-full">
+                          {/* Collapsible Step Block for Workflow Messages */}
+                          {msg.stepIndex !== undefined && msg.agentName ? (
+                            <StepCollapsibleBlock
+                              message={msg}
+                              workflowSteps={workflowSteps}
+                              loading={loading}
+                              isLastMessage={idx === messages.length - 1}
+                              stepRealTimeActions={stepRealTimeActions}
+                            />
+                          ) : (
+                            /* Final message - show full content without summary */
+                            <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                              <div className="text-sm leading-relaxed md:text-base break-words">
+                                <MessageBoxChat
+                                  key={`${msg.id}-${msg.content.length}`}
+                                  output={msg.content}
+                                  isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
+                                  thoughts={msg.thoughts}
+                                />
+
+                                {/* Audio Summary Button/Player - Only show on the final message when not streaming */}
+                                {!(loading && idx === messages.length - 1) && (
+                                  <div className="flex justify-end pt-3">
+                                    <AudioSummaryPlayer
+                                      audioBase64={audioBase64}
+                                      isLoading={generatingSummary}
+                                      onGenerate={handleGenerateAudioSummary}
+                                      onClose={() => setAudioBase64(null)}
+                                    />
+                                  </div>
+                                )}
+
+                              </div>
                             </div>
                           )}
                         </div>
-                      </>
-                    ) : (
-                      <div className="w-full max-w-full">
-                        {/* Collapsible Step Block for Workflow Messages */}
-                        {msg.stepIndex !== undefined && msg.agentName ? (
-                          <StepCollapsibleBlock
-                            message={msg}
-                            workflowSteps={workflowSteps}
-                            loading={loading}
-                            isLastMessage={idx === messages.length - 1}
-                            stepRealTimeActions={stepRealTimeActions}
-                          />
-                        ) : (msg.role === 'assistant' && msg.stepIndex === undefined && workflowSteps.length > 0 && workflowSteps.every(s => s.status === 'done' || s.status === 'error') && messages.slice(0, idx).some(m => m.stepIndex !== undefined)) || isFinalMessage(msg, messages, workflowSteps) ? (
-                          /* Final message - show full content without summary */
-                          <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                            <div className="text-sm leading-relaxed md:text-base break-words">
-                              <MessageBoxChat
-                                key={`${msg.id}-${msg.content.length}`}
-                                output={msg.content}
-                                isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
-                                thoughts={msg.thoughts}
-                              />
-                            </div>
-                          </div>
-                        ) : (
-                          /* Regular assistant message (non-workflow, non-final) */
-                          <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
-                            <div className="text-sm leading-relaxed md:text-base break-words">
-                              <MessageBoxChat
-                                key={`${msg.id}-${msg.content.length}`}
-                                output={msg.content}
-                                isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
-                                thoughts={msg.thoughts}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
                   );
                 })}
                 {loading && messages[messages.length - 1]?.role !== 'assistant' && (
@@ -1927,7 +1952,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     </div>
                   </div>
                 )}
-                
+
                 {/* Workflow Completion Message */}
                 {!loading && workflowSteps.length > 0 && workflowSteps.every(s => s.status === 'done') && (
                   <div className="flex justify-center mt-6 mb-4">
@@ -1939,7 +1964,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                     </div>
                   </div>
                 )}
-                
+
                 <div ref={messagesEndRef} />
               </div>
             </div>

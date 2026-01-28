@@ -18,7 +18,8 @@ import {
   ChartBarIcon,
   RocketLaunchIcon,
   LockClosedIcon,
-  LinkIcon
+  LinkIcon,
+  SpeakerWaveIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
@@ -35,12 +36,13 @@ import {
 } from '@/components/ui/dialog';
 import ConnectorsTab from './ConnectorsTab';
 import { PrivacyDashboard } from '@/components/lgpd/PrivacyDashboard';
+import SummaryPreferencesTab from './SummaryPreferencesTab';
 
 interface SettingsContentProps {
   userDetails: any;
 }
 
-type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'connectors' | 'privacy';
+type TabType = 'account' | 'appearance' | 'payment' | 'tokens' | 'connectors' | 'privacy' | 'audio';
 
 const menuItems = [
   {
@@ -69,6 +71,11 @@ const menuItems = [
     icon: LinkIcon,
   },
   {
+    id: 'audio' as TabType,
+    label: 'Resumo em Áudio',
+    icon: SpeakerWaveIcon,
+  },
+  {
     id: 'privacy' as TabType,
     label: 'Privacidade e Dados',
     icon: ShieldCheckIcon,
@@ -76,7 +83,7 @@ const menuItems = [
 ];
 
 export default function SettingsContent({ userDetails: initialUserDetails }: SettingsContentProps) {
-  const { setOpen: setMainSidebarOpen } = useContext(OpenContext) || { setOpen: () => {} };
+  const { setOpen: setMainSidebarOpen } = useContext(OpenContext) || { setOpen: () => { } };
   const searchParams = useSearchParams();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -88,8 +95,8 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [occupation, setOccupation] = useState(initialUserDetails?.occupation || '');
   const [bio, setBio] = useState(initialUserDetails?.bio || '');
   const [timezone, setTimezone] = useState(
-    initialUserDetails?.timezone || 
-    userDetails?.timezone || 
+    initialUserDetails?.timezone ||
+    userDetails?.timezone ||
     'America/Sao_Paulo'
   );
   const [saving, setSaving] = useState(false);
@@ -121,7 +128,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
-    if (tab && ['account', 'appearance', 'payment', 'tokens', 'connectors', 'privacy'].includes(tab)) {
+    if (tab && ['account', 'appearance', 'payment', 'tokens', 'connectors', 'privacy', 'audio'].includes(tab)) {
       setActiveTab(tab as TabType);
     }
     // Allow deep-link opening the upgrade modal via ?upgrade=1
@@ -1189,7 +1196,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
                           Histórico de Uso
                         </h3>
-                        
+
                         {/* Filters */}
                         <div className="flex flex-wrap items-center gap-2">
                           <select
@@ -1340,6 +1347,10 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
 
             {activeTab === 'privacy' && (
               <PrivacyDashboard />
+            )}
+
+            {activeTab === 'audio' && (
+              <SummaryPreferencesTab />
             )}
           </div>
         </div>
