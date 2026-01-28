@@ -650,14 +650,26 @@ export function ChatInput({
                                             return (
                                                 <div
                                                     key={app.id}
-                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
+                                                    role="menuitem"
                                                     onClick={(e) => {
-                                                        // Prevent event propagation to avoid closing dropdown
+                                                        e.stopPropagation();
+                                                        e.preventDefault();
+                                                    }}
+                                                    onPointerDown={(e) => {
+                                                        // Crucial: Stop pointer events from reaching the dropdown
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onTouchStart={(e) => {
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onMouseDown={(e) => {
                                                         e.stopPropagation();
                                                     }}
                                                 >
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         {iconPath ? (
+
                                                             <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                 <Image
                                                                     src={iconPath}
@@ -756,14 +768,25 @@ export function ChatInput({
                                             return (
                                                 <div
                                                     key={app.id}
-                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                    className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
+                                                    role="menuitem"
                                                     onClick={(e) => {
-                                                        // Prevent event propagation to avoid closing dropdown
+                                                        e.stopPropagation();
+                                                        e.preventDefault();
+                                                    }}
+                                                    onPointerDown={(e) => {
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onTouchStart={(e) => {
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onMouseDown={(e) => {
                                                         e.stopPropagation();
                                                     }}
                                                 >
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         {iconPath ? (
+
                                                             <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                 <Image
                                                                     src={iconPath}
@@ -986,14 +1009,25 @@ export function ChatInput({
                                                     return (
                                                         <div
                                                             key={app.id}
-                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
+                                                            role="menuitem"
                                                             onClick={(e) => {
-                                                                // Prevent event propagation to avoid closing dropdown
+                                                                e.stopPropagation();
+                                                                e.preventDefault();
+                                                            }}
+                                                            onPointerDown={(e) => {
+                                                                e.stopPropagation();
+                                                            }}
+                                                            onTouchStart={(e) => {
+                                                                e.stopPropagation();
+                                                            }}
+                                                            onMouseDown={(e) => {
                                                                 e.stopPropagation();
                                                             }}
                                                         >
                                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                 {iconPath ? (
+
                                                                     <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                         <Image
                                                                             src={iconPath}
@@ -1084,14 +1118,25 @@ export function ChatInput({
                                                     return (
                                                         <div
                                                             key={app.id}
-                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                            className="flex items-center justify-between px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-sm"
+                                                            role="menuitem"
                                                             onClick={(e) => {
-                                                                // Prevent event propagation to avoid closing dropdown
+                                                                e.stopPropagation();
+                                                                e.preventDefault();
+                                                            }}
+                                                            onPointerDown={(e) => {
+                                                                e.stopPropagation();
+                                                            }}
+                                                            onTouchStart={(e) => {
+                                                                e.stopPropagation();
+                                                            }}
+                                                            onMouseDown={(e) => {
                                                                 e.stopPropagation();
                                                             }}
                                                         >
                                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                 {iconPath ? (
+
                                                                     <div className="flex h-4 w-4 shrink-0 items-center justify-center">
                                                                         <Image
                                                                             src={iconPath}
