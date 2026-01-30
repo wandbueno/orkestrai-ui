@@ -111,6 +111,7 @@ export interface IRoute {
   items?: IRoute[];
   rightElement?: boolean;
   invisible?: boolean;
+  role?: string;
 }
 
 export interface EssayBody {

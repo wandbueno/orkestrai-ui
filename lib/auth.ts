@@ -5,7 +5,7 @@
 import { apiClient, UserResponse, LoginResponse } from './apiClient';
 
 export interface AuthUser {
-  id: number;
+  id: string;
   name: string;
   email: string;
   is_active: boolean;
@@ -25,6 +25,11 @@ export async function login(email: string, password: string): Promise<AuthUser> 
 
   // Store token
   apiClient.setToken(response.access_token);
+
+  // Set cookie for Next.js middleware and API routes
+  if (typeof document !== 'undefined') {
+    document.cookie = `auth_token=${response.access_token}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`;
+  }
 
   // Get user info
   const user = await apiClient.get<UserResponse>('/api/auth/me');
@@ -54,6 +59,12 @@ export async function register(
   );
 
   apiClient.setToken(loginResponse.access_token);
+
+  // Set cookie for Next.js middleware and API routes
+  if (typeof document !== 'undefined') {
+    document.cookie = `auth_token=${loginResponse.access_token}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`;
+  }
+
   return user;
 }
 
@@ -76,6 +87,15 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
  */
 export function logout(): void {
   apiClient.removeToken();
+
+  // Clear cookie
+  if (typeof document !== 'undefined') {
+    document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  }
+
+  // Call server logout to clear HttpOnly cookies if present
+  fetch('/api/auth/logout', { method: 'POST' }).catch(console.error);
+
   // Redirect to login page
   if (typeof window !== 'undefined') {
     window.location.href = '/signin';

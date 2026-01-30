@@ -1,5 +1,7 @@
+'use client';
+
 import Navbar from '@/components/navbar/NavbarAdmin';
-import { routes } from '@/components/routes';
+import { routes as defaultRoutes } from '@/components/routes';
 import Sidebar from '@/components/sidebar/Sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import { getActiveRoute } from '@/utils/navigation';
@@ -40,10 +42,12 @@ interface Props {
       onDelete: () => void;
     } | null;
   };
+  customRoutes?: any[];
 }
 
 const DashboardLayout: React.FC<Props> = (props: Props) => {
   const pathname = usePathname();
+  const routes = props.customRoutes || defaultRoutes;
   // Sidebar starts closed on mobile by default
   const [open, setOpen] = React.useState(false);
 

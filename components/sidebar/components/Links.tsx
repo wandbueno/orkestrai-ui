@@ -14,13 +14,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { UserDetailsContext } from '@/contexts/layout';
+import { useContext } from 'react';
 
 // Session Actions Menu Component
 interface SessionActionsMenuProps {
@@ -172,6 +169,7 @@ export { invalidateSessionsCache };
 export function SidebarLinks(props: SidebarLinksProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const userDetails = useContext(UserDetailsContext);
 
   const { routes, isCollapsed = false } = props;
 
@@ -481,7 +479,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             return;
           }
         }
-        
+
         // First, try to sync token from cookie to localStorage if needed
         // This handles the case where login was done server-side and token is only in cookie
         let token = getToken();
@@ -1194,6 +1192,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
   // this function creates the links and collapses that appear in the sidebar (left menu)
   const createLinks = useCallback((routes: IRoute[]) => {
     return routes.map((route, key) => {
+      // Filter routes based on role
+      if (route.role && userDetails?.role !== route.role) {
+        return null;
+      }
+
       if (route.disabled) {
         return (
           <div

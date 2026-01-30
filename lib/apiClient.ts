@@ -334,10 +334,10 @@ class ApiClient {
     // Use external AbortSignal if provided, otherwise create internal one for timeout
     const internalController = new AbortController();
     const timeoutId = setTimeout(() => internalController.abort(), 300000); // 5 minutes timeout (increased for large files)
-    
+
     // Combine external and internal abort signals
     const signal = abortSignal || internalController.signal;
-    
+
     // If external signal is provided, also abort on timeout
     if (abortSignal) {
       setTimeout(() => {
@@ -409,7 +409,7 @@ class ApiClient {
         reader.cancel();
         throw new Error('CANCELLED');
       }
-      
+
       const { value, done: doneReading } = await reader.read();
       done = doneReading;
       if (value) {
@@ -492,6 +492,73 @@ class ApiClient {
       password_confirm: passwordConfirm,
     });
   }
+
+  // User Management (Admin)
+  async getUsers(): Promise<{ total: number; users: UserResponse[] }> {
+    return this.get('/api/user/list');
+  }
+
+  async getUserDetails(userId: string): Promise<UserResponse> {
+    return this.get(`/api/user/${userId}`);
+  }
+
+  async updateUserAdmin(userId: string, data: { name?: string; role?: string; is_active?: boolean }): Promise<UserResponse> {
+    return this.axiosInstance.patch(`/api/user/${userId}`, data).then(res => res.data);
+  }
+
+  async deleteUserAdmin(userId: string): Promise<void> {
+    return this.delete(`/api/user/${userId}`);
+  }
+
+  // Organization Management
+  async createOrganization(data: OrganizationCreateInput): Promise<OrganizationResponse> {
+    return this.post('/api/organizations', data);
+  }
+
+  async getMyOrganization(): Promise<OrganizationWithBranchesResponse | null> {
+    try {
+      return await this.get('/api/organizations/my');
+    } catch (error: any) {
+      // Check if it's a 404 No Organization found error
+      if (error.message && (error.message.includes('404') || error.message.includes('Nenhuma organização'))) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async createBranch(orgId: string, data: BranchCreateInput): Promise<BranchResponse> {
+    return this.post(`/api/organizations/${orgId}/branches`, data);
+  }
+
+  async updateBranch(branchId: string, data: BranchUpdateInput): Promise<BranchResponse> {
+    return this.put(`/api/organizations/branches/${branchId}`, data);
+  }
+
+  async getBranches(orgId: string): Promise<BranchResponse[]> {
+    return this.get(`/api/organizations/${orgId}/branches`);
+  }
+
+  // Cargo & Professional Management
+  async getCargos(orgId: string): Promise<CargoResponse[]> {
+    return this.get(`/api/organizations/${orgId}/cargos`);
+  }
+
+  async createCargo(orgId: string, data: { name: string; is_medical: boolean }): Promise<CargoResponse> {
+    return this.post(`/api/organizations/${orgId}/cargos`, data);
+  }
+
+  async createProfessional(branchId: string, data: ProfessionalCreateInput): Promise<ProfessionalWithPasswordResponse> {
+    return this.post(`/api/organizations/branches/${branchId}/professionals`, data);
+  }
+
+  async getProfessionals(branchId: string): Promise<ProfessionalResponse[]> {
+    return this.get(`/api/organizations/branches/${branchId}/professionals`);
+  }
+
+  async updateProfessional(userId: string, data: ProfessionalUpdateInput): Promise<ProfessionalWithPasswordResponse> {
+    return this.put(`/api/organizations/professionals/${userId}`, data);
+  }
 }
 
 // Export singleton instance
@@ -504,10 +571,11 @@ export interface LoginResponse {
 }
 
 export interface UserResponse {
-  id: number;
+  id: string; // UUID
   name: string;
   email: string;
   is_active: boolean;
+  role?: string | null;
   avatar_url?: string | null;
   preferences?: Record<string, any>;
 }
@@ -563,4 +631,94 @@ export interface SessionsResponse {
   limit: number;
   offset: number;
   has_more: boolean;
+}
+
+// Organization & Branch Interfaces
+export interface AddressData {
+  cep?: string;
+  address?: string;
+  number?: string;
+  complement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+}
+
+export interface OrganizationCreateInput extends AddressData {
+  name: string;
+  legal_name: string;
+  cnpj: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+}
+
+export interface OrganizationResponse extends OrganizationCreateInput {
+  id: string; // UUID
+  owner_id: string; // UUID
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BranchCreateInput extends AddressData {
+  name: string;
+  cnpj?: string;
+  phone?: string;
+  whatsapp?: string;
+  technical_responsible?: string;
+  professional_register?: string;
+}
+
+export interface BranchUpdateInput extends Partial<BranchCreateInput> { }
+
+export interface BranchResponse extends BranchCreateInput {
+  id: string; // UUID
+  organization_id: string; // UUID
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganizationWithBranchesResponse extends OrganizationResponse {
+  branches: BranchResponse[];
+}
+
+export interface CargoResponse {
+  id: string; // UUID
+  name: string;
+  is_medical: boolean;
+  organization_id: string; // UUID
+}
+
+export interface ProfessionalCreateInput {
+  name: string;
+  email: string;
+  whatsapp?: string;
+  professional_register?: string;
+  cargo_id: string; // UUID
+  role: string;
+  is_active: boolean;
+}
+
+export interface ProfessionalUpdateInput {
+  name?: string;
+  email?: string;
+  whatsapp?: string;
+  professional_register?: string;
+  cargo_id?: string; // UUID
+  role?: string;
+  is_active?: boolean;
+  password?: string;
+}
+
+export interface ProfessionalResponse extends UserResponse {
+  whatsapp?: string;
+  professional_register?: string;
+  cargo_id?: string; // UUID
+  branch_id?: string; // UUID
+  cargo?: CargoResponse;
+}
+
+export interface ProfessionalWithPasswordResponse extends ProfessionalResponse {
+  generated_password: string;
 }

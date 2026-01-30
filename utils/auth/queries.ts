@@ -66,6 +66,7 @@ export async function getUserDetails(): Promise<Record<string, any> | null> {
     name: user.name,
     email: user.email,
     is_active: user.is_active,
+    role: user.role,
     avatar_url: user.avatar_url || null,
     preferences: user.preferences || {},
   };
