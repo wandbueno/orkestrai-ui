@@ -48,21 +48,21 @@ import {
 } from "@/components/ui/dialog";
 
 const professionalSchema = z.object({
-    name: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
-    email: z.string().email('E-mail inválido'),
-    whatsapp: z.string().optional().or(z.literal('')),
-    professional_register: z.string().optional().or(z.literal('')),
+    name: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres').max(100, 'Nome deve ter no máximo 100 caracteres'),
+    email: z.string().email('E-mail inválido').max(255, 'E-mail deve ter no máximo 255 caracteres'),
+    whatsapp: z.string().max(20, 'WhatsApp deve ter no máximo 20 caracteres').optional().or(z.literal('')),
+    professional_register: z.string().max(50, 'Registro profissional deve ter no máximo 50 caracteres').optional().or(z.literal('')),
     cargo_id: z.string().min(1, 'Cargo é obrigatório'),
     role: z.string().min(1, 'Nível de acesso é obrigatório'),
     is_active: z.boolean().default(true),
-    password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres').optional().or(z.literal('')),
+    password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres').max(128, 'Senha deve ter no máximo 128 caracteres').optional().or(z.literal('')),
 });
 
 type ProfessionalFormValues = z.infer<typeof professionalSchema>;
 
 interface ProfessionalFormProps {
-    branchId: number;
-    organizationId: number;
+    branchId: string;
+    organizationId: string;
     initialData?: ProfessionalResponse | null;
     onSuccess: (data: ProfessionalWithPasswordResponse) => void;
     onCancel: () => void;
@@ -139,7 +139,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                     email: data.email,
                     whatsapp: data.whatsapp,
                     professional_register: data.professional_register,
-                    cargo_id: parseInt(data.cargo_id),
+                    cargo_id: data.cargo_id,
                     role: data.role,
                     is_active: data.is_active
                 };
@@ -153,7 +153,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                     email: data.email,
                     whatsapp: data.whatsapp,
                     professional_register: data.professional_register,
-                    cargo_id: parseInt(data.cargo_id),
+                    cargo_id: data.cargo_id,
                     role: data.role,
                     is_active: data.is_active
                 });
@@ -203,6 +203,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                                 <Input
                                     id="name"
                                     placeholder="Ex: João Silva"
+                                    maxLength={100}
                                     className={cn(
                                         "h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold transition-all focus:ring-zinc-950",
                                         errors.name && "border-red-500 focus:ring-red-500"
@@ -221,6 +222,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                                     id="email"
                                     type="email"
                                     placeholder="Ex: joao.silva@exemplo.com"
+                                    maxLength={255}
                                     className={cn(
                                         "h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold transition-all focus:ring-zinc-950",
                                         errors.email && "border-red-500 focus:ring-red-500"
@@ -241,6 +243,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                                     render={({ field }) => (
                                         <IMaskInput
                                             mask="(00) 00000-0000"
+                                            maxLength={20}
                                             className={cn(
                                                 "flex h-12 w-full rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950/50 dark:ring-offset-zinc-950 dark:placeholder:text-zinc-400 dark:focus-visible:ring-zinc-300 font-bold ml-0 pl-3",
                                                 errors.whatsapp && "border-red-500"
@@ -261,9 +264,14 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                                 <Input
                                     id="professional_register"
                                     placeholder="Ex: CRM-SP 123456"
-                                    className="h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold transition-all focus:ring-zinc-950"
+                                    maxLength={50}
+                                    className={cn(
+                                        "h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold transition-all focus:ring-zinc-950",
+                                        errors.professional_register && "border-red-500"
+                                    )}
                                     {...register('professional_register')}
                                 />
+                                {errors.professional_register && <p className="text-[10px] text-red-500 font-bold ml-1">{errors.professional_register.message}</p>}
                             </div>
 
                             {initialData && (
@@ -276,6 +284,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                                         id="password"
                                         type="password"
                                         placeholder="Digite uma nova senha ou deixe vazio"
+                                        maxLength={128}
                                         className={cn(
                                             "h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold transition-all focus:ring-zinc-950",
                                             errors.password && "border-red-500 focus:ring-red-500"

@@ -76,6 +76,14 @@ export const dashboardRoutes: IRoute[] = [
     collapse: false
   },
   {
+    name: 'AI Chat',
+    path: '/ai-chat',
+    icon: (
+      <ChatBubbleLeftIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
     name: 'Organização',
     path: '/dashboard/organization',
     icon: (

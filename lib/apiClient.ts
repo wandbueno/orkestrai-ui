@@ -494,7 +494,7 @@ class ApiClient {
   }
 
   // User Management (Admin)
-  async getUsers(): Promise<{ total: number; users: UserResponse[] }> {
+  async getUsers(): Promise<{ total: number; users: AdminUserListItem[] }> {
     return this.get('/api/user/list');
   }
 
@@ -527,6 +527,10 @@ class ApiClient {
     }
   }
 
+  async updateOrganization(orgId: string, data: OrganizationUpdateInput): Promise<OrganizationResponse> {
+    return this.put(`/api/organizations/${orgId}`, data);
+  }
+
   async createBranch(orgId: string, data: BranchCreateInput): Promise<BranchResponse> {
     return this.post(`/api/organizations/${orgId}/branches`, data);
   }
@@ -552,8 +556,25 @@ class ApiClient {
     return this.post(`/api/organizations/branches/${branchId}/professionals`, data);
   }
 
-  async getProfessionals(branchId: string): Promise<ProfessionalResponse[]> {
-    return this.get(`/api/organizations/branches/${branchId}/professionals`);
+  async getProfessionals(
+    branchId: string,
+    params?: { page?: number; page_size?: number; search?: string; role?: string; cargo_id?: string }
+  ): Promise<ProfessionalListResponse> {
+    const searchParams = new URLSearchParams();
+    if (params?.page != null) searchParams.set('page', String(params.page));
+    if (params?.page_size != null) searchParams.set('page_size', String(params.page_size));
+    if (params?.search) searchParams.set('search', params.search);
+    if (params?.role) searchParams.set('role', params.role);
+    if (params?.cargo_id) searchParams.set('cargo_id', params.cargo_id);
+    const qs = searchParams.toString();
+    const data = await this.get<ProfessionalListResponse | ProfessionalResponse[]>(
+      `/api/organizations/branches/${branchId}/professionals${qs ? `?${qs}` : ''}`
+    );
+    // Backend may return { items, total } (paginated) or array (legacy)
+    if (Array.isArray(data)) {
+      return { items: data, total: data.length };
+    }
+    return data;
   }
 
   async updateProfessional(userId: string, data: ProfessionalUpdateInput): Promise<ProfessionalWithPasswordResponse> {
@@ -578,6 +599,14 @@ export interface UserResponse {
   role?: string | null;
   avatar_url?: string | null;
   preferences?: Record<string, any>;
+}
+
+/** User list item from admin list (includes branch and cargo for display). */
+export interface AdminUserListItem extends UserResponse {
+  branch_id?: string | null;
+  branch_name?: string | null;
+  cargo_id?: string | null;
+  cargo_name?: string | null;
 }
 
 export interface ChatRequest {
@@ -653,6 +682,8 @@ export interface OrganizationCreateInput extends AddressData {
   email?: string;
 }
 
+export interface OrganizationUpdateInput extends Partial<OrganizationCreateInput> {}
+
 export interface OrganizationResponse extends OrganizationCreateInput {
   id: string; // UUID
   owner_id: string; // UUID
@@ -721,4 +752,9 @@ export interface ProfessionalResponse extends UserResponse {
 
 export interface ProfessionalWithPasswordResponse extends ProfessionalResponse {
   generated_password: string;
+}
+
+export interface ProfessionalListResponse {
+  items: ProfessionalResponse[];
+  total: number;
 }

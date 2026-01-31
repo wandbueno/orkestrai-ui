@@ -205,15 +205,9 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
 
                     <CardContent className="p-10">
                         {currentStep === 1 && (
-                            <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-300">
-                                {/* Seção Identificação */}
-                                <div className="space-y-6">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-6 w-1 bg-zinc-950 dark:bg-zinc-100 rounded-full" />
-                                        <h3 className="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Identificação</h3>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                                <div className="space-y-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         <div className="space-y-2.5">
                                             <Label htmlFor="name" className="text-zinc-900 dark:text-zinc-100 font-bold text-sm">Nome da Unidade</Label>
                                             <div className="relative">
@@ -248,24 +242,22 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                                             unmask={false}
                                                             onAccept={(value) => onChange(value)}
                                                             inputRef={ref}
-                                                            className="h-12 w-full pl-12 pr-4 rounded-lg border border-zinc-200 bg-zinc-50/50 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-800 dark:ring-offset-zinc-950 dark:placeholder:text-zinc-400 dark:focus-visible:ring-zinc-300 transition-all"
+                                                            className={cn(
+                                                                "h-12 w-full pl-12 pr-4 rounded-lg border border-zinc-200 bg-zinc-50/50 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-800 dark:ring-offset-zinc-950 dark:placeholder:text-zinc-400 dark:focus-visible:ring-zinc-300 transition-all",
+                                                                errors.cnpj && "border-red-500"
+                                                            )}
                                                             placeholder="00.000.000/0000-00"
                                                         />
                                                     )}
                                                 />
                                             </div>
+                                            {errors.cnpj && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.cnpj.message}</p>}
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Seção Contato */}
-                                <div className="space-y-6 pt-6 border-t border-zinc-100 dark:border-zinc-800">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-6 w-1 bg-zinc-950 dark:bg-zinc-100 rounded-full" />
-                                        <h3 className="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Contato da Unidade</h3>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div className="space-y-4 pt-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         <div className="space-y-2.5">
                                             <Label htmlFor="phone" className="text-zinc-900 dark:text-zinc-100 font-bold text-sm">Telefone</Label>
                                             <div className="relative">
@@ -313,13 +305,8 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                 </div>
 
                                 {/* Seção Técnica */}
-                                <div className="space-y-6 pt-6 border-t border-zinc-100 dark:border-zinc-800">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-6 w-1 bg-zinc-950 dark:bg-zinc-100 rounded-full" />
-                                        <h3 className="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Responsabilidade Técnica</h3>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div className="space-y-4 pt-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         <div className="space-y-2.5">
                                             <Label htmlFor="technical_responsible" className="text-zinc-900 dark:text-zinc-100 font-bold text-sm">Nome do RT</Label>
                                             <div className="relative">
@@ -416,6 +403,7 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                                 errors.address && "border-red-500"
                                             )}
                                         />
+                                        {errors.address && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.address.message}</p>}
                                     </div>
 
                                     <div className="md:col-span-2 space-y-2.5">
@@ -425,8 +413,12 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                             placeholder="123"
                                             {...register('number')}
                                             disabled={inheritAddress}
-                                            className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg"
+                                            className={cn(
+                                                "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                errors.number && "border-red-500"
+                                            )}
                                         />
+                                        {errors.number && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.number.message}</p>}
                                     </div>
 
                                     <div className="md:col-span-4 space-y-2.5">
@@ -436,8 +428,12 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                             placeholder="Centro"
                                             {...register('neighborhood')}
                                             disabled={inheritAddress}
-                                            className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg"
+                                            className={cn(
+                                                "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                errors.neighborhood && "border-red-500"
+                                            )}
                                         />
+                                        {errors.neighborhood && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.neighborhood.message}</p>}
                                     </div>
 
                                     <div className="md:col-span-4 space-y-2.5">
@@ -447,8 +443,12 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                             placeholder="Goiânia"
                                             {...register('city')}
                                             disabled={inheritAddress}
-                                            className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg"
+                                            className={cn(
+                                                "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                errors.city && "border-red-500"
+                                            )}
                                         />
+                                        {errors.city && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.city.message}</p>}
                                     </div>
 
                                     <div className="md:col-span-2 space-y-2.5">
@@ -459,8 +459,12 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
                                             maxLength={2}
                                             {...register('state')}
                                             disabled={inheritAddress}
-                                            className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg uppercase"
+                                            className={cn(
+                                                "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg uppercase transition-all",
+                                                errors.state && "border-red-500"
+                                            )}
                                         />
+                                        {errors.state && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.state.message}</p>}
                                     </div>
                                 </div>
                             </div>

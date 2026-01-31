@@ -71,9 +71,9 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
                     </button>
 
                     {user ? (
-                        <Link href="/ai-chat">
+                        <Link href={user.role === 'ADMIN' ? '/dashboard' : '/ai-chat'}>
                             <Button className="transition-all bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100">
-                                Dashboard
+                                {user.role === 'ADMIN' ? 'Dashboard' : 'AI Chat'}
                             </Button>
                         </Link>
                     ) : (

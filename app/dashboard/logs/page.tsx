@@ -5,7 +5,7 @@ export default function LogsPage() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-zinc-950 dark:text-white">Logs do Sistema</h1>
+                <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Logs do Sistema</h1>
                 <p className="text-zinc-500 dark:text-zinc-400">Monitoramento de eventos e auditoria.</p>
             </div>
 
@@ -15,7 +15,7 @@ export default function LogsPage() {
                         <ClipboardDocumentListIcon className="h-12 w-12 text-orange-500" />
                     </div>
                     <div className="max-w-md">
-                        <h2 className="text-xl font-semibold text-zinc-950 dark:text-white">Em breve</h2>
+                        <h2 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans">Em breve</h2>
                         <p className="text-zinc-500 dark:text-zinc-400 mt-2">
                             Histórico completo de ações administrativas, erros de sistema e traces de execução de agentes.
                         </p>

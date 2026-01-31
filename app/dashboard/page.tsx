@@ -54,7 +54,7 @@ export default function DashboardOverview() {
           <BuildingOfficeIcon className="h-16 w-16 text-zinc-900 dark:text-white" />
         </div>
         <div className="space-y-3">
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Bem-vindo ao OrkestrAI Saúde</h1>
+          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Bem-vindo ao OrkestrAI Saúde</h1>
           <p className="text-lg text-zinc-500 dark:text-zinc-400">
             Para começar a gerenciar sua rede, é necessário primeiro cadastrar sua organização principal (Matriz).
           </p>
@@ -74,10 +74,10 @@ export default function DashboardOverview() {
   // STATE 2: Has Organization but No Branches
   if (!hasBranches) {
     return (
-      <div className="space-y-8 max-w-5xl animate-in fade-in duration-500">
+      <div className="space-y-8 w-full animate-in fade-in duration-500">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white font-sans">Dashboard do Gestor</h1>
+            <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Dashboard do Gestor</h1>
             <p className="text-zinc-500 dark:text-zinc-400 mt-1">Olá! Sua organização já está configurada. Agora crie sua primeira unidade.</p>
           </div>
         </div>
@@ -133,10 +133,10 @@ export default function DashboardOverview() {
 
   // STATE 3: Full Dashboard (Org + Branches)
   return (
-    <div className="space-y-10 animate-in fade-in duration-500 max-w-7xl">
+    <div className="space-y-10 animate-in fade-in duration-500 w-full">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white font-sans">Dashboard Executivo</h1>
+          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Dashboard Executivo</h1>
           <p className="text-zinc-500 dark:text-zinc-400 mt-1">Central de comando da sua rede hospitalar.</p>
         </div>
         <div className="flex flex-col items-start md:items-end">
@@ -201,7 +201,7 @@ export default function DashboardOverview() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4">
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
-            <h2 className="text-xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+            <h2 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans flex items-center gap-2">
               <BuildingStorefrontIcon className="h-5 w-5 text-zinc-400" />
               Unidades Recentes
             </h2>

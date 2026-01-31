@@ -71,7 +71,7 @@ export default function BranchManagementPage() {
     if (!branch) {
         return (
             <div className="text-center py-20">
-                <h2 className="text-2xl font-black">Unidade não encontrada</h2>
+                <h2 className="text-2xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans">Unidade não encontrada</h2>
                 <Button onClick={() => router.back()} className="mt-4">Voltar</Button>
             </div>
         );
@@ -119,12 +119,12 @@ export default function BranchManagementPage() {
                             ONLINE
                         </Badge>
                     </div>
-                    <h1 className="text-3xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase">{branch.name}</h1>
+                    <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter font-sans">{branch.name}</h1>
                 </div>
             </div>
 
             {/* Main Info Card - Streamlined */}
-            <Card className="border-none bg-white dark:bg-zinc-900 shadow-xl shadow-black/5 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+            <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm shadow-black/[0.04] dark:shadow-black/10 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
                 <CardContent className="p-8">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
                         <div className="flex items-center gap-8">
@@ -175,9 +175,9 @@ export default function BranchManagementPage() {
                 <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-6">
                     <div className="flex items-center gap-4">
                         <div className="h-8 w-1 bg-zinc-950 dark:bg-zinc-100 rounded-full" />
-                        <h3 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight flex items-center gap-3 lowercase">
+                        <h3 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans flex items-center gap-3">
                             <ChartBarIcon className="h-5 w-5 text-zinc-300" />
-                            portal de gestão
+                            Portal de Gestão
                         </h3>
                     </div>
                 </div>

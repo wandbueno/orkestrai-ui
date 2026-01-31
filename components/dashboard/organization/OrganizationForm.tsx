@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { apiClient, OrganizationCreateInput } from '@/lib/apiClient';
+import { apiClient, OrganizationCreateInput, OrganizationUpdateInput, OrganizationWithBranchesResponse } from '@/lib/apiClient';
 import { toast } from 'sonner';
 import { BuildingOfficeIcon, MapPinIcon, PhoneIcon, EnvelopeIcon, IdentificationIcon, ArrowPathIcon as Loader2, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
@@ -34,12 +34,15 @@ type OrganizationFormValues = z.infer<typeof organizationSchema>;
 
 interface OrganizationFormProps {
     onSuccess: () => void;
+    initialData?: OrganizationWithBranchesResponse | null;
+    onCancel?: () => void;
 }
 
-export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
+export default function OrganizationForm({ onSuccess, initialData, onCancel }: OrganizationFormProps) {
     const [loading, setLoading] = useState(false);
     const [fetchingCep, setFetchingCep] = useState(false);
     const [currentStep, setCurrentStep] = useState(1);
+    const isEdit = Boolean(initialData?.id);
 
     const {
         register,
@@ -50,7 +53,22 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
         formState: { errors },
     } = useForm<OrganizationFormValues>({
         resolver: zodResolver(organizationSchema),
-        mode: 'onChange'
+        mode: 'onChange',
+        defaultValues: initialData ? {
+            name: initialData.name,
+            legal_name: initialData.legal_name,
+            cnpj: initialData.cnpj,
+            phone: initialData.phone || '',
+            whatsapp: initialData.whatsapp || '',
+            email: initialData.email || '',
+            cep: initialData.cep || '',
+            address: initialData.address || '',
+            number: initialData.number || '',
+            complement: initialData.complement || '',
+            neighborhood: initialData.neighborhood || '',
+            city: initialData.city || '',
+            state: initialData.state || '',
+        } : undefined,
     });
 
     const handleCepBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
@@ -88,11 +106,16 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
     const onSubmit = async (data: OrganizationFormValues) => {
         setLoading(true);
         try {
-            await apiClient.createOrganization(data as OrganizationCreateInput);
-            toast.success('Organização cadastrada com sucesso!');
+            if (isEdit && initialData?.id) {
+                await apiClient.updateOrganization(initialData.id, data as OrganizationUpdateInput);
+                toast.success('Organização atualizada com sucesso!');
+            } else {
+                await apiClient.createOrganization(data as OrganizationCreateInput);
+                toast.success('Organização cadastrada com sucesso!');
+            }
             onSuccess();
         } catch (error: any) {
-            toast.error(error.message || 'Erro ao cadastrar organização');
+            toast.error(error.message || (isEdit ? 'Erro ao atualizar organização' : 'Erro ao cadastrar organização'));
         } finally {
             setLoading(false);
         }
@@ -271,6 +294,7 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                                     errors.address && "border-red-500"
                                                 )}
                                             />
+                                            {errors.address && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.address.message}</p>}
                                         </div>
 
                                         <div className="md:col-span-2 space-y-2.5">
@@ -279,8 +303,12 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                                 id="number"
                                                 placeholder="123"
                                                 {...register('number')}
-                                                className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg"
+                                                className={cn(
+                                                    "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                    errors.number && "border-red-500"
+                                                )}
                                             />
+                                            {errors.number && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.number.message}</p>}
                                         </div>
 
                                         <div className="md:col-span-4 space-y-2.5">
@@ -289,8 +317,12 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                                 id="neighborhood"
                                                 placeholder="Centro"
                                                 {...register('neighborhood')}
-                                                className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg"
+                                                className={cn(
+                                                    "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                    errors.neighborhood && "border-red-500"
+                                                )}
                                             />
+                                            {errors.neighborhood && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.neighborhood.message}</p>}
                                         </div>
 
                                         <div className="md:col-span-4 space-y-2.5">
@@ -299,8 +331,12 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                                 id="city"
                                                 placeholder="Goiânia"
                                                 {...register('city')}
-                                                className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg"
+                                                className={cn(
+                                                    "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                    errors.city && "border-red-500"
+                                                )}
                                             />
+                                            {errors.city && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.city.message}</p>}
                                         </div>
 
                                         <div className="md:col-span-2 space-y-2.5">
@@ -310,8 +346,12 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                                 placeholder="GO"
                                                 maxLength={2}
                                                 {...register('state')}
-                                                className="h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg uppercase"
+                                                className={cn(
+                                                    "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg uppercase transition-all",
+                                                    errors.state && "border-red-500"
+                                                )}
                                             />
+                                            {errors.state && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.state.message}</p>}
                                         </div>
                                     </div>
                                 </div>
@@ -393,7 +433,7 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
 
                     <CardFooter className="bg-zinc-50/50 dark:bg-zinc-950/40 border-t border-zinc-100 dark:border-zinc-800 p-10 flex items-center justify-between">
                         <div>
-                            {currentStep === 2 && (
+                            {currentStep === 2 && !isEdit && (
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -401,6 +441,16 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                     className="h-12 px-8 text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg font-bold"
                                 >
                                     Voltar
+                                </Button>
+                            )}
+                            {isEdit && onCancel && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={onCancel}
+                                    className="h-12 px-8 text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg font-bold"
+                                >
+                                    Cancelar
                                 </Button>
                             )}
                         </div>
@@ -423,10 +473,10 @@ export default function OrganizationForm({ onSuccess }: OrganizationFormProps) {
                                     {loading ? (
                                         <div className="flex items-center gap-3">
                                             <Loader2 className="h-4 w-4 animate-spin" />
-                                            <span>Criando Matriz...</span>
+                                            <span>{isEdit ? 'Salvando...' : 'Criando Matriz...'}</span>
                                         </div>
                                     ) : (
-                                        'Finalizar Registro'
+                                        isEdit ? 'Salvar Alterações' : 'Finalizar Registro'
                                     )}
                                 </Button>
                             )}

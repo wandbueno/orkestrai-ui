@@ -3,20 +3,20 @@ import { ChartPieIcon } from '@heroicons/react/24/outline';
 
 export default function MetricsPage() {
     return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold text-zinc-950 dark:text-white">Métricas</h1>
-                <p className="text-zinc-500 dark:text-zinc-400">Análise de uso e desempenho da plataforma.</p>
+        <div className="space-y-10 animate-in fade-in duration-500 max-w-7xl mx-auto pb-20">
+            <div className="space-y-1">
+                <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Métricas</h1>
+                <p className="text-zinc-500 dark:text-zinc-400 font-medium mt-1">Análise de uso e desempenho da plataforma.</p>
             </div>
 
-            <Card className="p-12 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 border-dashed">
-                <div className="flex flex-col items-center text-center space-y-4">
-                    <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-full">
-                        <ChartPieIcon className="h-12 w-12 text-green-500" />
+            <Card className="p-16 border-2 border-dashed border-zinc-100 dark:border-zinc-800 bg-zinc-50/30 dark:bg-zinc-950/20 rounded-2xl shadow-sm overflow-hidden">
+                <div className="flex flex-col items-center text-center space-y-6">
+                    <div className="h-20 w-20 bg-white dark:bg-zinc-900 rounded-2xl flex items-center justify-center shadow-md ring-1 ring-zinc-50 dark:ring-zinc-800">
+                        <ChartPieIcon className="h-10 w-10 text-green-500 dark:text-green-400" />
                     </div>
-                    <div className="max-w-md">
-                        <h2 className="text-xl font-semibold text-zinc-950 dark:text-white">Em breve</h2>
-                        <p className="text-zinc-500 dark:text-zinc-400 mt-2">
+                    <div className="max-w-md space-y-3">
+                        <h2 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans">Em breve</h2>
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-relaxed">
                             Visualização detalhada de consumo de tokens, hits de cache e métricas de engajamento por agente e usuário.
                         </p>
                     </div>

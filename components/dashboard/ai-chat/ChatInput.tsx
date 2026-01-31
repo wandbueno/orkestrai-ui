@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
 import Image from 'next/image';
+import { ClientOnly } from '@/components/ClientOnly';
 
 interface ChatInputProps {
     onSendMessage: (message: string, files: File[]) => void;
@@ -591,9 +592,7 @@ export function ChatInput({
                             >
                                 <PaperClipIcon className="h-5 w-5" />
                             </button>
-                            import {ClientOnly} from '@/components/ClientOnly';
 
-                            // ... (existing code)
 
                             {/* Enable Apps / Connect Apps Dropdown */}
                             <ClientOnly>

@@ -969,11 +969,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
       <div
         onClick={() => !isCollapsed && setIsOpen(!isOpen)}
         className={cn(
-          "flex items-center rounded-lg font-medium transition-all duration-300 cursor-pointer",
+          "flex items-center rounded-xl font-medium transition-all duration-300 cursor-pointer",
           isCollapsed ? "justify-center px-2 py-3" : "w-full px-4 py-3 justify-between",
           isChatsRouteActive
-            ? 'bg-zinc-950 dark:bg-white font-semibold text-white dark:text-zinc-950'
-            : 'text-zinc-600 dark:text-zinc-400'
+            ? 'bg-zinc-950 dark:bg-white font-semibold text-white dark:text-zinc-950 hover:bg-zinc-900 dark:hover:bg-zinc-100'
+            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
         )}
       >
         <div className={cn(
@@ -1242,8 +1242,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
                 : "w-full px-4 py-3",
               // Only show background when expanded and active
               !isCollapsed && activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white'
-                : !isCollapsed ? 'font-medium text-zinc-600 dark:text-zinc-400' : ''
+                ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white hover:bg-zinc-900 dark:hover:bg-zinc-600'
+                : !isCollapsed
+                  ? 'font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  : ''
             )}
           >
             <NavLink

@@ -57,7 +57,7 @@ export default function EditBranchPage() {
     if (!organization || !branch) {
         return (
             <div className="text-center py-20">
-                <h2 className="text-2xl font-black mb-4">Unidade não encontrada</h2>
+                <h2 className="text-2xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans mb-4">Unidade não encontrada</h2>
                 <Button onClick={() => router.back()}>Voltar</Button>
             </div>
         );
@@ -77,7 +77,7 @@ export default function EditBranchPage() {
                 </Button>
                 <div>
                     <p className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">Gestão Operacional</p>
-                    <h1 className="text-3xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase">Editar Unidade</h1>
+                    <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Editar Unidade</h1>
                 </div>
             </div>
 
