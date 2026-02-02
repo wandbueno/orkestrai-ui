@@ -10,7 +10,8 @@ import {
   UsersIcon,
   BuildingOfficeIcon,
   ChartPieIcon,
-  ClipboardDocumentListIcon
+  ClipboardDocumentListIcon,
+  UserGroupIcon as UserGroupOutlineIcon
 } from '@heroicons/react/24/outline';
 
 export const routes: IRoute[] = [
@@ -76,10 +77,10 @@ export const dashboardRoutes: IRoute[] = [
     collapse: false
   },
   {
-    name: 'AI Chat',
-    path: '/ai-chat',
+    name: 'Agentes da Organização',
+    path: '/dashboard/clinical-agents',
     icon: (
-      <ChatBubbleLeftIcon className="h-4 w-4 text-inherit" />
+      <UserGroupOutlineIcon className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },

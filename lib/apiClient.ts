@@ -531,6 +531,20 @@ class ApiClient {
     return this.put(`/api/organizations/${orgId}`, data);
   }
 
+  async getVerticals(): Promise<VerticalOption[]> {
+    return this.get('/api/verticals');
+  }
+
+  async getAvailableActions(vertical?: string): Promise<{ actions: string[]; vertical?: string }> {
+    const params = vertical ? `?vertical=${encodeURIComponent(vertical)}` : '';
+    return this.get(`/api/agent-actions/available${params}`);
+  }
+
+  async getCategories(vertical?: string): Promise<{ id: number; slug: string; name: string; icon?: string | null; vertical?: string | null }[]> {
+    const params = vertical ? `?vertical=${encodeURIComponent(vertical)}` : '';
+    return this.get(`/api/categories${params}`);
+  }
+
   async createBranch(orgId: string, data: BranchCreateInput): Promise<BranchResponse> {
     return this.post(`/api/organizations/${orgId}/branches`, data);
   }
@@ -673,6 +687,11 @@ export interface AddressData {
   state?: string;
 }
 
+export interface VerticalOption {
+  id: string;
+  label: string;
+}
+
 export interface OrganizationCreateInput extends AddressData {
   name: string;
   legal_name: string;
@@ -680,6 +699,7 @@ export interface OrganizationCreateInput extends AddressData {
   phone?: string;
   whatsapp?: string;
   email?: string;
+  vertical?: string;
 }
 
 export interface OrganizationUpdateInput extends Partial<OrganizationCreateInput> {}

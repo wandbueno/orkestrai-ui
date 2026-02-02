@@ -66,7 +66,7 @@ export function AgentFilters({ onFilterChange, showVisibilityFilter = true, init
         const fetchMetadata = async () => {
             try {
                 const [categoriesRes, modelsRes] = await Promise.all([
-                    apiClient.get<Category[]>('/api/categories'),
+                    apiClient.getCategories(),
                     apiClient.get<{ providers: Record<string, string[]> }>('/api/models'),
                 ]);
 
