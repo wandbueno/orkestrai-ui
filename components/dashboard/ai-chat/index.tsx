@@ -860,7 +860,7 @@ export default function Chat(props: Props) {
         // CRITICAL: Always send model - guaranteed to be a valid string, never undefined
         // This ensures the selected model from dropdown is sent to the API
         model: selectedModel,
-        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
+        enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
       };
 
       // Debug: Log the model being sent with detailed information

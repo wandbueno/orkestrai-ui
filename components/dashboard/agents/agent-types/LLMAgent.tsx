@@ -685,7 +685,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         model: selectedModel,
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
-        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
+        enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
       };
 
       // Accumulated response content from API
@@ -986,7 +986,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         // Include file search stores/files if RAG is enabled and stores are selected
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
-        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
+        enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
       };
 
       // Debug: Log the model being sent
