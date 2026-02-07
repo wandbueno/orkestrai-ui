@@ -470,8 +470,8 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
-  const [generatingSummary, setGeneratingSummary] = useState<boolean>(false);
-  const [audioBase64, setAudioBase64] = useState<string | null>(null);
+  const [generatingSummary, setGeneratingSummary] = useState<Record<string, boolean>>({});
+  const [audioPerMessage, setAudioPerMessage] = useState<Record<string, string | null>>({});
 
   // Workflow steps state
   const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>([]);
@@ -784,15 +784,18 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
     }
   };
 
-  const handleGenerateAudioSummary = async () => {
+  const handleGenerateAudioSummary = async (messageId: string, messageContent: string) => {
     if (!sessionId) return;
 
     try {
-      setGeneratingSummary(true);
-      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(`/api/conversations/sessions/${sessionId}/summary`);
+      setGeneratingSummary(prev => ({ ...prev, [messageId]: true }));
+      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(
+        `/api/conversations/sessions/${sessionId}/summary`,
+        { message_content: messageContent }
+      );
 
       if (response.audio) {
-        setAudioBase64(response.audio);
+        setAudioPerMessage(prev => ({ ...prev, [messageId]: response.audio! }));
         toast.success('Resumo em áudio gerado com sucesso!');
       } else {
         toast.error('Não foi possível gerar o áudio');
@@ -801,7 +804,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       console.error('Error generating audio summary:', error);
       toast.error('Erro ao gerar resumo em áudio');
     } finally {
-      setGeneratingSummary(false);
+      setGeneratingSummary(prev => ({ ...prev, [messageId]: false }));
     }
   };
 
@@ -1925,10 +1928,10 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                                 {!(loading && idx === messages.length - 1) && (
                                   <div className="flex justify-end pt-3">
                                     <AudioSummaryPlayer
-                                      audioBase64={audioBase64}
-                                      isLoading={generatingSummary}
-                                      onGenerate={handleGenerateAudioSummary}
-                                      onClose={() => setAudioBase64(null)}
+                                      audioBase64={audioPerMessage[msg.id] || null}
+                                      isLoading={generatingSummary[msg.id] || false}
+                                      onGenerate={() => handleGenerateAudioSummary(msg.id, msg.content)}
+                                      onClose={() => setAudioPerMessage(prev => ({ ...prev, [msg.id]: null }))}
                                     />
                                   </div>
                                 )}
