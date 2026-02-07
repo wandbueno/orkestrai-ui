@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { getURL, getErrorRedirect, getStatusRedirect } from '@/utils/helpers';
 import { getAuthTypes } from '@/utils/auth-helpers/settings';
 
@@ -34,6 +35,9 @@ export async function SignOut(formData: FormData) {
   // Also try simple delete as fallback
   cookieStore.delete('auth_token');
 
+  // Invalidate all cached pages to prevent stale user data after logout
+  revalidatePath('/', 'layout');
+
   return redirect('/signin?cleared=true');
 }
 
@@ -56,6 +60,9 @@ export async function deleteAccountLogout() {
 
   // Also try simple delete as fallback
   cookieStore.delete('auth_token');
+
+  // Invalidate all cached pages to prevent stale user data after logout
+  revalidatePath('/', 'layout');
 
   return redirect('/');
 }
@@ -210,6 +217,10 @@ export async function signInWithPassword(formData: FormData) {
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
       cookieStore.set('preferredSignInView', 'password_signin', { path: '/' });
+
+      // Invalidate all cached pages to ensure fresh data for the new user
+      revalidatePath('/', 'layout');
+
       redirectPath = '/ai-chat';
     }
   } catch (error: any) {
@@ -369,6 +380,9 @@ export async function signUp(formData: FormData) {
       domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
+
+    // Invalidate all cached pages to ensure fresh data for the new user
+    revalidatePath('/', 'layout');
 
     redirectPath = '/ai-chat';
   } catch (error: any) {

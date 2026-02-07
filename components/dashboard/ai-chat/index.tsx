@@ -28,6 +28,7 @@ import {
   CheckIcon,
   PlusIcon,
   StarIcon,
+  FireIcon,
   ArrowUpIcon,
   XCircleIcon,
   PhotoIcon,
@@ -275,8 +276,8 @@ export default function Chat(props: Props) {
   const [enabledMcps, setEnabledMcps] = useState<Record<string, boolean>>({});
   // File viewer state
   const [viewingFile, setViewingFile] = useState<MessageFile | null>(null);
-  const [generatingSummary, setGeneratingSummary] = useState<boolean>(false);
-  const [audioBase64, setAudioBase64] = useState<string | null>(null);
+  const [generatingSummary, setGeneratingSummary] = useState<Record<string, boolean>>({});
+  const [audioPerMessage, setAudioPerMessage] = useState<Record<string, string | null>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -302,6 +303,7 @@ export default function Chat(props: Props) {
     model?: string;
     icon?: string | null;
     use_file_search?: boolean;  // RAG capability
+    source?: 'favorite' | 'most_used';  // Origin for display badge
   }
 
   // Helper function to get agent icon component
@@ -332,18 +334,36 @@ export default function Chat(props: Props) {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loadingAgents, setLoadingAgents] = useState<boolean>(false);
 
-  // Load user agents (favorites only)
+  // Load user agents: favorites first, then fill remaining slots with most-used
   const loadAgents = useCallback(async () => {
     if (!getToken()) return;
 
     try {
       setLoadingAgents(true);
-      // Fetch more agents to ensure we get 3 favorites
+      // Fetch agents to get favorites
       const response = await apiClient.get<{ items: Agent[]; total: number; limit: number; offset: number }>('/api/agents?limit=20&offset=0');
-      // Filter only favorites and take first 3
       const agentsData = response?.items || [];
-      const favoriteAgents = agentsData.filter(agent => agent.is_favorite).slice(0, 3);
-      setAgents(favoriteAgents);
+      const favoriteAgents = agentsData
+        .filter(agent => agent.is_favorite)
+        .slice(0, 3)
+        .map(agent => ({ ...agent, source: 'favorite' as const }));
+
+      // If we have less than 3 favorites, fill remaining slots with most-used agents
+      if (favoriteAgents.length < 3) {
+        const remaining = 3 - favoriteAgents.length;
+        const excludeIds = favoriteAgents.map(a => a.id).join(',');
+        const excludeParam = excludeIds ? `&exclude_ids=${excludeIds}` : '';
+        try {
+          const mostUsed = await apiClient.get<Agent[]>(`/api/agents/most-used?limit=${remaining}${excludeParam}`);
+          const mostUsedAgents = (mostUsed || []).map(agent => ({ ...agent, source: 'most_used' as const }));
+          setAgents([...favoriteAgents, ...mostUsedAgents]);
+        } catch {
+          // If most-used endpoint fails, show only favorites
+          setAgents(favoriteAgents);
+        }
+      } else {
+        setAgents(favoriteAgents);
+      }
     } catch (error) {
       setAgents([]);
     } finally {
@@ -655,15 +675,18 @@ export default function Chat(props: Props) {
     }
   };
 
-  const handleGenerateAudioSummary = async () => {
+  const handleGenerateAudioSummary = async (messageId: string, messageContent: string, userQuestion?: string) => {
     if (!sessionId) return;
 
     try {
-      setGeneratingSummary(true);
-      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(`/api/conversations/sessions/${sessionId}/summary`);
+      setGeneratingSummary(prev => ({ ...prev, [messageId]: true }));
+      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(
+        `/api/conversations/sessions/${sessionId}/summary`,
+        { message_content: messageContent, user_question: userQuestion }
+      );
 
       if (response.audio) {
-        setAudioBase64(response.audio);
+        setAudioPerMessage(prev => ({ ...prev, [messageId]: response.audio! }));
         toast.success('Resumo em áudio gerado com sucesso!');
       } else {
         toast.error('Não foi possível gerar o áudio');
@@ -672,7 +695,7 @@ export default function Chat(props: Props) {
       console.error('Error generating audio summary:', error);
       toast.error('Erro ao gerar resumo em áudio');
     } finally {
-      setGeneratingSummary(false);
+      setGeneratingSummary(prev => ({ ...prev, [messageId]: false }));
     }
   };
 
@@ -860,7 +883,7 @@ export default function Chat(props: Props) {
         // CRITICAL: Always send model - guaranteed to be a valid string, never undefined
         // This ensures the selected model from dropdown is sent to the API
         model: selectedModel,
-        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
+        enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
       };
 
       // Debug: Log the model being sent with detailed information
@@ -1097,7 +1120,7 @@ export default function Chat(props: Props) {
     } finally {
       setLoading(false);
     }
-  }, [sessionId, model, currentModel, models, router]);
+  }, [sessionId, model, currentModel, models, router, enabledMcps]);
 
   // Ref to store the send function to avoid closure issues
   const sendMessageRef = useRef<((text?: string, files?: File[]) => Promise<void>) | null>(null);
@@ -1190,10 +1213,11 @@ export default function Chat(props: Props) {
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
-                          {/* Display first 3 favorite agents */}
+                          {/* Display agents: favorites + most-used to fill 3 slots */}
                           {agents.slice(0, 3).map((agent) => {
                             const providerKey = agent.model ? getProviderKey(agent.model) : '';
                             const AgentIcon = getAgentIcon(agent.icon);
+                            const isMostUsed = agent.source === 'most_used';
                             return (
                               <button
                                 key={agent.id}
@@ -1202,9 +1226,15 @@ export default function Chat(props: Props) {
                                 }}
                                 className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-white to-zinc-50 dark:from-zinc-900 dark:to-zinc-950 p-3 md:p-4 text-left transition-all hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 h-28 w-full min-w-0"
                               >
-                                {/* Favorite Star Badge */}
-                                <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400/20 backdrop-blur-sm">
-                                  <StarIcon className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
+                                {/* Badge: Star for favorites, Fire for most-used */}
+                                <div className={`absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full backdrop-blur-sm ${
+                                  isMostUsed ? 'bg-orange-400/20' : 'bg-yellow-400/20'
+                                }`}>
+                                  {isMostUsed ? (
+                                    <FireIcon className="h-3 w-3 text-orange-500 dark:text-orange-400" />
+                                  ) : (
+                                    <StarIcon className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
+                                  )}
                                 </div>
 
                                 {/* Agent Icon */}
@@ -1374,10 +1404,15 @@ export default function Chat(props: Props) {
                             {!(loading && idx === messages.length - 1) && (
                               <div className="flex justify-end pt-3">
                                 <AudioSummaryPlayer
-                                  audioBase64={audioBase64}
-                                  isLoading={generatingSummary}
-                                  onGenerate={handleGenerateAudioSummary}
-                                  onClose={() => setAudioBase64(null)}
+                                  audioBase64={audioPerMessage[msg.id] || null}
+                                  isLoading={generatingSummary[msg.id] || false}
+                                  onGenerate={() => {
+                                    // Include the preceding user message for context
+                                    const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                                    const userQuestion = prevMsg?.role === 'user' ? prevMsg.content : undefined;
+                                    handleGenerateAudioSummary(msg.id, msg.content, userQuestion);
+                                  }}
+                                  onClose={() => setAudioPerMessage(prev => ({ ...prev, [msg.id]: null }))}
                                 />
                               </div>
                             )}
