@@ -72,7 +72,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 }
 
 /**
- * Logout current user
+ * Logout current user (simple — used by getCurrentUser on 401)
  */
 export function logout(): void {
   apiClient.removeToken();
@@ -80,6 +80,59 @@ export function logout(): void {
   if (typeof window !== 'undefined') {
     window.location.href = '/signin';
   }
+}
+
+/**
+ * Perform a full, thorough logout:
+ *  1. Mark logout timestamp in sessionStorage (prevents TokenSync from restoring)
+ *  2. Clear ALL auth-related keys from localStorage
+ *  3. Delete auth cookies via document.cookie (covers non-HttpOnly copies)
+ *  4. Call the server-side /api/auth/logout which sends Set-Cookie headers
+ *     for every Domain variation so the HttpOnly cookie is guaranteed deleted
+ *  5. Hard-navigate to /signin?cleared=true (bypasses Router Cache)
+ *
+ * This function is designed to be called from any UI logout button.
+ */
+export async function performFullLogout(): Promise<void> {
+  try {
+    // ── 1. Prevent TokenSync / ModelContext from restoring the token ──
+    sessionStorage.setItem('logout_timestamp', Date.now().toString());
+
+    // ── 2. Wipe localStorage auth data ──
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('orkestrai_sessions_cache');
+    localStorage.removeItem('orkestrai_sessions_cache_timestamp');
+    localStorage.removeItem('selectedModel');
+
+    // ── 3. Delete cookie client-side (covers non-HttpOnly copies) ──
+    const cookieDomains = [
+      '.orkestrai.com.br',
+      'orkestrai.com.br',
+      'www.orkestrai.com.br',
+    ];
+    for (const domain of cookieDomains) {
+      document.cookie = `auth_token=; Path=/; Domain=${domain}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    }
+    // Without domain (dev / fallback)
+    document.cookie =
+      'auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+
+    // ── 4. Call server route (sends HttpOnly Set-Cookie deletions) ──
+    //    redirect: 'manual' so fetch doesn't follow 3xx automatically
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'manual',
+    }).catch(() => {
+      // Network error is non-fatal — client-side cleanup already done
+    });
+  } catch (err) {
+    console.error('[performFullLogout] error:', err);
+  }
+
+  // ── 5. Hard navigate (full page reload — no Router Cache) ──
+  window.location.replace('/signin?cleared=true');
 }
 
 /**
