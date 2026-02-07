@@ -28,6 +28,7 @@ import {
   CheckIcon,
   PlusIcon,
   StarIcon,
+  FireIcon,
   ArrowUpIcon,
   XCircleIcon,
   PhotoIcon,
@@ -302,6 +303,7 @@ export default function Chat(props: Props) {
     model?: string;
     icon?: string | null;
     use_file_search?: boolean;  // RAG capability
+    source?: 'favorite' | 'most_used';  // Origin for display badge
   }
 
   // Helper function to get agent icon component
@@ -332,18 +334,36 @@ export default function Chat(props: Props) {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loadingAgents, setLoadingAgents] = useState<boolean>(false);
 
-  // Load user agents (favorites only)
+  // Load user agents: favorites first, then fill remaining slots with most-used
   const loadAgents = useCallback(async () => {
     if (!getToken()) return;
 
     try {
       setLoadingAgents(true);
-      // Fetch more agents to ensure we get 3 favorites
+      // Fetch agents to get favorites
       const response = await apiClient.get<{ items: Agent[]; total: number; limit: number; offset: number }>('/api/agents?limit=20&offset=0');
-      // Filter only favorites and take first 3
       const agentsData = response?.items || [];
-      const favoriteAgents = agentsData.filter(agent => agent.is_favorite).slice(0, 3);
-      setAgents(favoriteAgents);
+      const favoriteAgents = agentsData
+        .filter(agent => agent.is_favorite)
+        .slice(0, 3)
+        .map(agent => ({ ...agent, source: 'favorite' as const }));
+
+      // If we have less than 3 favorites, fill remaining slots with most-used agents
+      if (favoriteAgents.length < 3) {
+        const remaining = 3 - favoriteAgents.length;
+        const excludeIds = favoriteAgents.map(a => a.id).join(',');
+        const excludeParam = excludeIds ? `&exclude_ids=${excludeIds}` : '';
+        try {
+          const mostUsed = await apiClient.get<Agent[]>(`/api/agents/most-used?limit=${remaining}${excludeParam}`);
+          const mostUsedAgents = (mostUsed || []).map(agent => ({ ...agent, source: 'most_used' as const }));
+          setAgents([...favoriteAgents, ...mostUsedAgents]);
+        } catch {
+          // If most-used endpoint fails, show only favorites
+          setAgents(favoriteAgents);
+        }
+      } else {
+        setAgents(favoriteAgents);
+      }
     } catch (error) {
       setAgents([]);
     } finally {
@@ -1193,10 +1213,11 @@ export default function Chat(props: Props) {
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full overflow-hidden">
-                          {/* Display first 3 favorite agents */}
+                          {/* Display agents: favorites + most-used to fill 3 slots */}
                           {agents.slice(0, 3).map((agent) => {
                             const providerKey = agent.model ? getProviderKey(agent.model) : '';
                             const AgentIcon = getAgentIcon(agent.icon);
+                            const isMostUsed = agent.source === 'most_used';
                             return (
                               <button
                                 key={agent.id}
@@ -1205,9 +1226,15 @@ export default function Chat(props: Props) {
                                 }}
                                 className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-white to-zinc-50 dark:from-zinc-900 dark:to-zinc-950 p-3 md:p-4 text-left transition-all hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 h-28 w-full min-w-0"
                               >
-                                {/* Favorite Star Badge */}
-                                <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400/20 backdrop-blur-sm">
-                                  <StarIcon className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
+                                {/* Badge: Star for favorites, Fire for most-used */}
+                                <div className={`absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full backdrop-blur-sm ${
+                                  isMostUsed ? 'bg-orange-400/20' : 'bg-yellow-400/20'
+                                }`}>
+                                  {isMostUsed ? (
+                                    <FireIcon className="h-3 w-3 text-orange-500 dark:text-orange-400" />
+                                  ) : (
+                                    <StarIcon className="h-3 w-3 text-yellow-600 dark:text-yellow-500 fill-yellow-600 dark:fill-yellow-500" />
+                                  )}
                                 </div>
 
                                 {/* Agent Icon */}
