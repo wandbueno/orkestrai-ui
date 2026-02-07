@@ -134,12 +134,19 @@ export function ChatInput({
                 })
             );
             setAppConnections(statuses);
+
+            // Auto-disable MCPs that became disconnected
+            Object.entries(statuses).forEach(([provider, connected]) => {
+                if (!connected && enabledMcps[provider]) {
+                    onToggleMcp?.(provider, false);
+                }
+            });
         } catch (error) {
             console.error('Error fetching connection status:', error);
         } finally {
             setLoadingConnections(false);
         }
-    }, [loadingConnections]);
+    }, [loadingConnections, enabledMcps, onToggleMcp]);
 
     // Fetch connection status when dropdown opens
     useEffect(() => {
@@ -591,7 +598,7 @@ export function ChatInput({
                                 <PaperClipIcon className="h-5 w-5" />
                             </button>
                             {enabledAppsList.length > 0 ? (
-                                <DropdownMenu>
+                                <DropdownMenu onOpenChange={(open) => { if (open) fetchConnectionStatus(); }}>
                                     <DropdownMenuTrigger asChild>
                                         <button
                                             type="button"
@@ -718,7 +725,7 @@ export function ChatInput({
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             ) : (
-                                <DropdownMenu>
+                                <DropdownMenu onOpenChange={(open) => { if (open) fetchConnectionStatus(); }}>
                                     <DropdownMenuTrigger asChild>
                                         <button
                                             type="button"
@@ -908,7 +915,7 @@ export function ChatInput({
                                         <PaperClipIcon className="h-5 w-5" />
                                     </button>
                                     {enabledAppsList.length > 0 ? (
-                                        <DropdownMenu>
+                                        <DropdownMenu onOpenChange={(open) => { if (open) fetchConnectionStatus(); }}>
                                             <DropdownMenuTrigger asChild>
                                                 <button
                                                     type="button"
@@ -1026,7 +1033,7 @@ export function ChatInput({
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     ) : (
-                                        <DropdownMenu>
+                                        <DropdownMenu onOpenChange={(open) => { if (open) fetchConnectionStatus(); }}>
                                             <DropdownMenuTrigger asChild>
                                                 <button
                                                     type="button"

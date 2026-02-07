@@ -306,7 +306,7 @@ class ApiClient {
       if (data.agent_id) formData.append('agent_id', data.agent_id);  // Already a string (UUID)
       if (data.session_id) formData.append('session_id', data.session_id);
       if (data.model) formData.append('model', data.model);
-      if (data.enabled_mcps && Array.isArray(data.enabled_mcps) && data.enabled_mcps.length > 0) {
+      if (data.enabled_mcps !== undefined && Array.isArray(data.enabled_mcps)) {
         formData.append('enabled_mcps', JSON.stringify(data.enabled_mcps));
       }
 
