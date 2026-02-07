@@ -655,14 +655,14 @@ export default function Chat(props: Props) {
     }
   };
 
-  const handleGenerateAudioSummary = async (messageId: string, messageContent: string) => {
+  const handleGenerateAudioSummary = async (messageId: string, messageContent: string, userQuestion?: string) => {
     if (!sessionId) return;
 
     try {
       setGeneratingSummary(prev => ({ ...prev, [messageId]: true }));
       const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(
         `/api/conversations/sessions/${sessionId}/summary`,
-        { message_content: messageContent }
+        { message_content: messageContent, user_question: userQuestion }
       );
 
       if (response.audio) {
@@ -1379,7 +1379,12 @@ export default function Chat(props: Props) {
                                 <AudioSummaryPlayer
                                   audioBase64={audioPerMessage[msg.id] || null}
                                   isLoading={generatingSummary[msg.id] || false}
-                                  onGenerate={() => handleGenerateAudioSummary(msg.id, msg.content)}
+                                  onGenerate={() => {
+                                    // Include the preceding user message for context
+                                    const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                                    const userQuestion = prevMsg?.role === 'user' ? prevMsg.content : undefined;
+                                    handleGenerateAudioSummary(msg.id, msg.content, userQuestion);
+                                  }}
                                   onClose={() => setAudioPerMessage(prev => ({ ...prev, [msg.id]: null }))}
                                 />
                               </div>
