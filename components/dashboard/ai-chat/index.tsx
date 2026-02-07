@@ -1097,7 +1097,7 @@ export default function Chat(props: Props) {
     } finally {
       setLoading(false);
     }
-  }, [sessionId, model, currentModel, models, router]);
+  }, [sessionId, model, currentModel, models, router, enabledMcps]);
 
   // Ref to store the send function to avoid closure issues
   const sendMessageRef = useRef<((text?: string, files?: File[]) => Promise<void>) | null>(null);
