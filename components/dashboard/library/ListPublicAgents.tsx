@@ -30,7 +30,7 @@ interface Agent {
   name: string;
   description?: string;
   is_public: boolean;
-  user_id: number;
+  user_id: string;
   instruction?: string;
   model: string;
   agent_type: string;

@@ -28,7 +28,7 @@ interface AgentContextType {
     icon?: string | null;
     model: string;
     use_file_search?: boolean;
-    user_id?: number;
+    user_id?: string;
   } | null;
   fileSearchProps: {
     selectedStoreIds: number[];
