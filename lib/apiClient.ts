@@ -594,6 +594,31 @@ class ApiClient {
   async updateProfessional(userId: string, data: ProfessionalUpdateInput): Promise<ProfessionalWithPasswordResponse> {
     return this.put(`/api/organizations/professionals/${userId}`, data);
   }
+
+  // Healthcare (Saude) - Dashboard directly
+  async getPatients(params?: { name?: string; cpf?: string; limit?: number; offset?: number }): Promise<{ total: number; patients: any[] }> {
+    const searchParams = new URLSearchParams();
+    if (params?.name) searchParams.set('name', params.name);
+    if (params?.cpf) searchParams.set('cpf', params.cpf);
+    if (params?.limit) searchParams.set('limit', String(params.limit));
+    if (params?.offset) searchParams.set('offset', String(params.offset));
+    const qs = searchParams.toString();
+    return this.get(`/api/saude/patients${qs ? `?${qs}` : ''}`);
+  }
+
+  async getAppointments(params?: { date_from?: string; date_to?: string; patient_id?: string; status?: string }): Promise<{ count: number; appointments: any[] }> {
+    const searchParams = new URLSearchParams();
+    if (params?.date_from) searchParams.set('date_from', params.date_from);
+    if (params?.date_to) searchParams.set('date_to', params.date_to);
+    if (params?.patient_id) searchParams.set('patient_id', params.patient_id);
+    if (params?.status) searchParams.set('status', params.status);
+    const qs = searchParams.toString();
+    return this.get(`/api/saude/appointments${qs ? `?${qs}` : ''}`);
+  }
+
+  async getPatientDetails(patientId: string): Promise<any> {
+    return this.get(`/api/saude/patients/${patientId}`);
+  }
 }
 
 // Export singleton instance
@@ -702,7 +727,7 @@ export interface OrganizationCreateInput extends AddressData {
   vertical?: string;
 }
 
-export interface OrganizationUpdateInput extends Partial<OrganizationCreateInput> {}
+export interface OrganizationUpdateInput extends Partial<OrganizationCreateInput> { }
 
 export interface OrganizationResponse extends OrganizationCreateInput {
   id: string; // UUID
