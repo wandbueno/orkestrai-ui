@@ -14,13 +14,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { UserDetailsContext } from '@/contexts/layout';
+import { useContext } from 'react';
 
 // Session Actions Menu Component
 interface SessionActionsMenuProps {
@@ -172,6 +169,7 @@ export { invalidateSessionsCache };
 export function SidebarLinks(props: SidebarLinksProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const userDetails = useContext(UserDetailsContext);
 
   const { routes, isCollapsed = false } = props;
 
@@ -481,7 +479,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             return;
           }
         }
-        
+
         // First, try to sync token from cookie to localStorage if needed
         // This handles the case where login was done server-side and token is only in cookie
         let token = getToken();
@@ -971,11 +969,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
       <div
         onClick={() => !isCollapsed && setIsOpen(!isOpen)}
         className={cn(
-          "flex items-center rounded-lg font-medium transition-all duration-300 cursor-pointer",
+          "flex items-center rounded-xl font-medium transition-all duration-300 cursor-pointer",
           isCollapsed ? "justify-center px-2 py-3" : "w-full px-4 py-3 justify-between",
           isChatsRouteActive
-            ? 'bg-zinc-950 dark:bg-white font-semibold text-white dark:text-zinc-950'
-            : 'text-zinc-600 dark:text-zinc-400'
+            ? 'bg-zinc-950 dark:bg-white font-semibold text-white dark:text-zinc-950 hover:bg-zinc-900 dark:hover:bg-zinc-100'
+            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
         )}
       >
         <div className={cn(
@@ -1194,6 +1192,11 @@ export function SidebarLinks(props: SidebarLinksProps) {
   // this function creates the links and collapses that appear in the sidebar (left menu)
   const createLinks = useCallback((routes: IRoute[]) => {
     return routes.map((route, key) => {
+      // Filter routes based on role
+      if (route.role && userDetails?.role !== route.role) {
+        return null;
+      }
+
       if (route.disabled) {
         return (
           <div
@@ -1239,8 +1242,10 @@ export function SidebarLinks(props: SidebarLinksProps) {
                 : "w-full px-4 py-3",
               // Only show background when expanded and active
               !isCollapsed && activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white'
-                : !isCollapsed ? 'font-medium text-zinc-600 dark:text-zinc-400' : ''
+                ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white hover:bg-zinc-900 dark:hover:bg-zinc-600'
+                : !isCollapsed
+                  ? 'font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  : ''
             )}
           >
             <NavLink

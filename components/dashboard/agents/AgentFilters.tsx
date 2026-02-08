@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/apiClient';
 import { MultiSelect, type Option } from '@/components/ui/multi-select';
 
@@ -294,6 +294,15 @@ export function AgentFilters({ onFilterChange, showVisibilityFilter = true, init
                     </div>
                 </PopoverContent>
             </Popover>
+            <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="h-10 px-4 rounded-lg border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-bold text-xs uppercase tracking-wider"
+            >
+                <XMarkIcon className="h-4 w-4 mr-2" />
+                Limpar
+            </Button>
         </div>
     );
 }

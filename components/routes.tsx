@@ -6,10 +6,23 @@ import {
   BookOpenIcon,
   FolderIcon,
   SparklesIcon,
-  Squares2X2Icon
+  Squares2X2Icon,
+  UsersIcon,
+  BuildingOfficeIcon,
+  ChartPieIcon,
+  ClipboardDocumentListIcon
 } from '@heroicons/react/24/outline';
 
 export const routes: IRoute[] = [
+  {
+    name: 'Dashboard',
+    path: '/dashboard',
+    icon: (
+      <Squares2X2Icon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false,
+    role: 'ADMIN'
+  },
   {
     name: 'Novo Chat',
     path: '/ai-chat',
@@ -50,5 +63,57 @@ export const routes: IRoute[] = [
     ),
     collapse: false,
     isSessionsMenu: true
+  }
+];
+
+export const dashboardRoutes: IRoute[] = [
+  {
+    name: 'Dashboard',
+    path: '/dashboard',
+    icon: (
+      <Squares2X2Icon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'AI Chat',
+    path: '/ai-chat',
+    icon: (
+      <ChatBubbleLeftIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Organização',
+    path: '/dashboard/organization',
+    icon: (
+      <BuildingOfficeIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Usuários',
+    path: '/dashboard/users',
+    icon: (
+      <UsersIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false,
+    role: 'ADMIN'
+  },
+  {
+    name: 'Métricas',
+    path: '/dashboard/metrics',
+    icon: (
+      <ChartPieIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Logs',
+    path: '/dashboard/logs',
+    icon: (
+      <ClipboardDocumentListIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
   }
 ];

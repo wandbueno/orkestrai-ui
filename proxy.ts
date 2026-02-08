@@ -1,24 +1,30 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-export async function proxy(request: NextRequest) {
+/**
+ * Proxy (Next.js 16) - Proteção de rotas usando o cookie auth_token.
+ * NÃO configura nem grava cookies; apenas LÊ request.cookies.get('auth_token')
+ * para redirecionar: sem token em /dashboard ou /ai-chat -> /signin; com token em /signin -> /ai-chat.
+ * Cookies são definidos em: signin, OAuth callbacks, auth-helpers/server.ts, lib/auth.ts.
+ */
+export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  
+
   // Skip proxy for API routes (except auth routes that need special handling)
   // CRITICAL: Also skip OAuth callback routes to avoid interfering with OAuth flow
-  if (pathname.startsWith('/api/') && 
-      !pathname.startsWith('/api/auth/clear-invalid-token') &&
-      !pathname.startsWith('/api/auth/callback/')) {
+  if (pathname.startsWith('/api/') &&
+    !pathname.startsWith('/api/auth/clear-invalid-token') &&
+    !pathname.startsWith('/api/auth/callback/')) {
     return NextResponse.next();
   }
-  
+
   // Protected routes that require authentication
   const protectedRoutes = ['/dashboard', '/ai-chat'];
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
   const isAuthRoute = pathname.startsWith('/signin') || pathname.startsWith('/auth');
-  
+
   // Check for auth token in cookies
   const authToken = request.cookies.get('auth_token')?.value;
-  
+
   // CRITICAL: If accessing protected route without token, redirect to login
   // This includes /ai-chat which should require authentication
   if (isProtectedRoute && !isAuthRoute && !authToken) {
@@ -29,7 +35,7 @@ export async function proxy(request: NextRequest) {
     response.headers.set('Expires', '0');
     return response;
   }
-  
+
   // If accessing auth route with valid token, redirect to ai-chat
   // Skip redirect for update_password page, status/error redirects, cleared flag, and OAuth callbacks
   if (isAuthRoute && authToken && !pathname.includes('update_password') && !pathname.startsWith('/api/auth/callback/')) {
@@ -38,10 +44,10 @@ export async function proxy(request: NextRequest) {
     // - There are status/error messages in URL (let them display first)
     // - cleared=true is present (user just logged out, cookie deletion in progress)
     // - token parameter is present (OAuth callback in progress)
-    if (!url.searchParams.has('status') && 
-        !url.searchParams.has('error') && 
-        !url.searchParams.has('cleared') &&
-        !url.searchParams.has('token')) {
+    if (!url.searchParams.has('status') &&
+      !url.searchParams.has('error') &&
+      !url.searchParams.has('cleared') &&
+      !url.searchParams.has('token')) {
       const response = NextResponse.redirect(new URL('/ai-chat', request.url));
       // Add no-cache headers
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -50,7 +56,7 @@ export async function proxy(request: NextRequest) {
       return response;
     }
   }
-  
+
   // Add no-cache headers for protected routes to prevent stale authentication state
   if (isProtectedRoute) {
     const response = NextResponse.next();
@@ -59,7 +65,7 @@ export async function proxy(request: NextRequest) {
     response.headers.set('Expires', '0');
     return response;
   }
-  
+
   return NextResponse.next();
 }
 

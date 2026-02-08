@@ -14,7 +14,7 @@ import {
 export default async function SignIn({
   searchParams
 }: {
-  searchParams: Promise<{ 
+  searchParams: Promise<{
     disable_button?: boolean;
     error?: string;
     error_description?: string;
@@ -26,12 +26,12 @@ export default async function SignIn({
 }) {
   const { allowOauth, allowEmail, allowPassword } = getAuthTypes();
   const redirectMethod = getRedirectMethod();
-  
+
   // Debug: Log auth types in production (will be visible in server logs)
   if (process.env.NODE_ENV === 'production') {
     console.log('[SignIn] Auth types:', { allowOauth, allowEmail, allowPassword });
   }
-  
+
   // Debug: Log auth types in production (will appear in server logs)
   if (process.env.NODE_ENV === 'production') {
     console.log('[SignIn] Auth types:', { allowOauth, allowEmail, allowPassword });
@@ -66,21 +66,21 @@ export default async function SignIn({
     return (
       <DefaultAuth viewProp={viewProp}>
         <div>
-        {/* Client-side component to clear auth data when cleared=true */}
-        <ClearAuthData />
-        <AuthUI
-          viewProp={viewProp}
-          user={null}
-          allowPassword={allowPassword}
-          allowEmail={allowEmail}
-          redirectMethod={redirectMethod}
-          disableButton={resolvedSearchParams.disable_button}
-          allowOauth={allowOauth}
-          error={resolvedSearchParams.error}
-          errorDescription={resolvedSearchParams.error_description}
-          status={resolvedSearchParams.status}
-          statusDescription={resolvedSearchParams.status_description}
-        />
+          {/* Client-side component to clear auth data when cleared=true */}
+          <ClearAuthData />
+          <AuthUI
+            viewProp={viewProp}
+            user={null}
+            allowPassword={allowPassword}
+            allowEmail={allowEmail}
+            redirectMethod={redirectMethod}
+            disableButton={resolvedSearchParams.disable_button}
+            allowOauth={allowOauth}
+            error={resolvedSearchParams.error}
+            errorDescription={resolvedSearchParams.error_description}
+            status={resolvedSearchParams.status}
+            statusDescription={resolvedSearchParams.status_description}
+          />
         </div>
       </DefaultAuth>
     );
@@ -100,19 +100,19 @@ export default async function SignIn({
   return (
     <DefaultAuth viewProp={viewProp}>
       <div>
-      <AuthUI
-        viewProp={viewProp}
-        user={user}
-        allowPassword={allowPassword}
-        allowEmail={allowEmail}
-        redirectMethod={redirectMethod}
-        disableButton={resolvedSearchParams.disable_button}
-        allowOauth={allowOauth}
-        error={resolvedSearchParams.error}
-        errorDescription={resolvedSearchParams.error_description}
-        status={resolvedSearchParams.status}
-        statusDescription={resolvedSearchParams.status_description}
-      />
+        <AuthUI
+          viewProp={viewProp}
+          user={user}
+          allowPassword={allowPassword}
+          allowEmail={allowEmail}
+          redirectMethod={redirectMethod}
+          disableButton={resolvedSearchParams.disable_button}
+          allowOauth={allowOauth}
+          error={resolvedSearchParams.error}
+          errorDescription={resolvedSearchParams.error_description}
+          status={resolvedSearchParams.status}
+          statusDescription={resolvedSearchParams.status_description}
+        />
       </div>
     </DefaultAuth>
   );

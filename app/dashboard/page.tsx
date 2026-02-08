@@ -1,26 +1,258 @@
-import { getUser } from '@/utils/auth/queries';
-import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
+'use client';
 
-export default async function Dashboard() {
-  // Check if token exists first (middleware already handles missing token)
-  const cookieStore = await cookies();
-  const authToken = cookieStore.get('auth_token')?.value;
-  
-  // If no token, middleware should have redirected, but double-check
-  if (!authToken) {
-    return redirect('/signin');
-  }
-  
-  // Verify token is valid by getting user
-  const user = await getUser();
+import React, { useState, useEffect } from 'react';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import {
+  BuildingOfficeIcon,
+  BuildingStorefrontIcon,
+  ArrowRightIcon,
+  PlusIcon,
+  CheckBadgeIcon,
+  ChartBarIcon,
+  ArrowPathIcon as Loader2
+} from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { apiClient, OrganizationWithBranchesResponse } from '@/lib/apiClient';
 
-  // If user is null, token is invalid - redirect to API route to clear cookie
-  if (!user) {
-    // Token exists but is invalid - use API route to clear cookie and redirect
-    return redirect(`/api/auth/clear-invalid-token?redirect=/signin`);
+export default function DashboardOverview() {
+  const [loading, setLoading] = useState(true);
+  const [orgData, setOrgData] = useState<OrganizationWithBranchesResponse | null>(null);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const data = await apiClient.getMyOrganization();
+        setOrgData(data);
+      } catch (error: any) {
+        // Only log to console if it's not the "expected" empty state error
+        if (error?.message && !error.message.includes('Nenhuma organização')) {
+          console.error('Erro ao carregar dados do dashboard:', error);
+        }
+        setOrgData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
+      </div>
+    );
   }
-  
-  // User is authenticated, redirect to main dashboard
-  return redirect('/ai-chat');
+
+  // STATE 1: No Organization Created
+  if (!orgData) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[70vh] max-w-2xl mx-auto text-center space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="p-6 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800">
+          <BuildingOfficeIcon className="h-16 w-16 text-zinc-900 dark:text-white" />
+        </div>
+        <div className="space-y-3">
+          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Bem-vindo ao OrkestrAI Saúde</h1>
+          <p className="text-lg text-zinc-500 dark:text-zinc-400">
+            Para começar a gerenciar sua rede, é necessário primeiro cadastrar sua organização principal (Matriz).
+          </p>
+        </div>
+        <Link href="/dashboard/organization">
+          <Button className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100 px-8 py-6 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all group border-none">
+            Cadastrar Organização
+            <ArrowRightIcon className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const hasBranches = orgData.branches && orgData.branches.length > 0;
+
+  // STATE 2: Has Organization but No Branches
+  if (!hasBranches) {
+    return (
+      <div className="space-y-8 w-full animate-in fade-in duration-500">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Dashboard do Gestor</h1>
+            <p className="text-zinc-500 dark:text-zinc-400 mt-1">Olá! Sua organização já está configurada. Agora crie sua primeira unidade.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="col-span-1 md:col-span-2 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
+            <CardHeader className="bg-zinc-50/50 dark:bg-zinc-950/40 border-b border-zinc-100 dark:border-zinc-800 pb-4">
+              <div className="flex items-center gap-2">
+                <CheckBadgeIcon className="h-5 w-5 text-zinc-900 dark:text-white" />
+                <CardTitle className="text-base text-zinc-900 dark:text-white">Organização Matriz</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Nome Fantasia</p>
+                  <p className="text-base font-semibold text-zinc-800 dark:text-zinc-100">{orgData.name}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">CNPJ</p>
+                  <p className="text-base font-semibold text-zinc-800 dark:text-zinc-100">{orgData.cnpj}</p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Localização Principal</p>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 flex items-center gap-1">
+                    <BuildingOfficeIcon className="h-3 w-3" />
+                    {orgData.city} - {orgData.state}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-dashed border-2 border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/30 flex flex-col items-center justify-center p-8 text-center space-y-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors">
+            <div className="p-3 bg-white dark:bg-zinc-800 rounded-full border border-zinc-100 dark:border-zinc-700 shadow-sm text-zinc-400">
+              <BuildingStorefrontIcon className="h-8 w-8" />
+            </div>
+            <div>
+              <p className="font-semibold text-zinc-900 dark:text-white text-lg">Próximo Passo</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">Cadastre sua primeira clínica ou filial para iniciar as operações.</p>
+            </div>
+            <Link href="/dashboard/organization" className="w-full">
+              <Button className="w-full bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100 rounded-xl group py-6 border-none">
+                <PlusIcon className="h-4 w-4 mr-2" />
+                Cadastrar Unidade
+              </Button>
+            </Link>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // STATE 3: Full Dashboard (Org + Branches)
+  return (
+    <div className="space-y-10 animate-in fade-in duration-500 w-full">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Dashboard Executivo</h1>
+          <p className="text-zinc-500 dark:text-zinc-400 mt-1">Central de comando da sua rede hospitalar.</p>
+        </div>
+        <div className="flex flex-col items-start md:items-end">
+          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5 ml-1">Organização Ativa</p>
+          <div className="flex items-center gap-3 bg-white dark:bg-zinc-900 px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
+            <div className="p-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-lg">
+              <BuildingOfficeIcon className="h-4 w-4 text-zinc-900 dark:text-white" />
+            </div>
+            <span className="text-sm font-bold text-zinc-900 dark:text-white">{orgData.name}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Unidades</p>
+                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{orgData.branches.length}</p>
+              </div>
+              <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+                <BuildingStorefrontIcon className="h-7 w-7" />
+              </div>
+            </div>
+            <div className="mt-5 flex items-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Rede Operacional</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Performance</p>
+                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">+4.8%</p>
+              </div>
+              <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+                <ChartBarIcon className="h-7 w-7" />
+              </div>
+            </div>
+            <div className="mt-5 flex items-center gap-2">
+              <span className="text-emerald-500 font-black text-xs">↑</span>
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Crescimento Consolidado</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Placeholders with subtle design */}
+        <div className="hidden lg:flex lg:col-span-2 gap-6">
+          <div className="flex-1 rounded-2xl border-2 border-dashed border-zinc-100 dark:border-zinc-800 flex flex-col items-center justify-center p-6 bg-zinc-50/20 dark:bg-zinc-900/20">
+            <Loader2 className="h-5 w-5 text-zinc-200 dark:text-zinc-800 mb-2" />
+            <span className="text-[10px] font-bold text-zinc-300 dark:text-zinc-800 uppercase tracking-[0.2em]">Métrica em Processamento</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Section: Units and Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
+            <h2 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans flex items-center gap-2">
+              <BuildingStorefrontIcon className="h-5 w-5 text-zinc-400" />
+              Unidades Recentes
+            </h2>
+            <Link href="/dashboard/organization">
+              <Button variant="ghost" className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-[10px] font-bold uppercase tracking-widest">
+                Ver Tudo <ArrowRightIcon className="ml-1.5 h-3 w-3" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {orgData.branches.slice(0, 4).map((branch) => (
+              <Link key={branch.id} href={`/dashboard/organization/${branch.id}`}>
+                <Card className="border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50 dark:hover:bg-zinc-950/30 transition-all cursor-pointer group rounded-xl">
+                  <CardContent className="p-4 flex items-center gap-4">
+                    <div className="flex-1">
+                      <h4 className="font-bold text-zinc-900 dark:text-zinc-100">{branch.name}</h4>
+                      <p className="text-[10px] font-medium text-zinc-500 mt-0.5">{branch.city}, {branch.state}</p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <div className="flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/20 px-2 py-0.5 rounded-full border border-emerald-100 dark:border-emerald-900/50">
+                        <div className="h-1.5 w-1.5 rounded-full bg-emerald-500"></div>
+                        <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">Ativo</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-4">
+            <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Ações</h2>
+          </div>
+          <Card className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-2xl overflow-hidden shadow-xl">
+            <CardContent className="p-6 space-y-4">
+              <p className="text-sm font-medium leading-relaxed opacity-90">
+                Expanda sua rede agora mesmo adicionando uma nova unidade operacional.
+              </p>
+              <Link href="/dashboard/organization">
+                <Button className="w-full bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold rounded-xl py-6 border-none shadow-sm">
+                  <PlusIcon className="h-4 w-4 mr-2" />
+                  Nova Unidade
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -25,13 +25,13 @@ export async function SignOut(formData: FormData) {
     path: '/',
     domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
   });
-  
+
   // Try without domain (development/local)
   cookieStore.delete({
     name: 'auth_token',
     path: '/',
   });
-  
+
   // Also try simple delete as fallback
   cookieStore.delete('auth_token');
 
@@ -51,13 +51,13 @@ export async function deleteAccountLogout() {
     path: '/',
     domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
   });
-  
+
   // Try without domain (development/local)
   cookieStore.delete({
     name: 'auth_token',
     path: '/',
   });
-  
+
   // Also try simple delete as fallback
   cookieStore.delete('auth_token');
 
@@ -420,7 +420,7 @@ export async function updatePassword(formData: FormData) {
   let redirectPath: string;
 
   // Build redirect URL with token and email for error cases
-  const resetPasswordUrl = token && email 
+  const resetPasswordUrl = token && email
     ? `/reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`
     : '/signin/forgot_password';
 
@@ -464,7 +464,7 @@ export async function updatePassword(formData: FormData) {
       if (!response.ok) {
         const error = await response.json();
         let errorMessage = error.detail || error.message || 'Não foi possível atualizar sua senha.';
-        
+
         // Handle specific error cases
         if (typeof errorMessage === 'string' && errorMessage.includes('expired')) {
           errorMessage = 'O link de recuperação expirou. Solicite um novo link.';
