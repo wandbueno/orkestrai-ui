@@ -35,6 +35,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { getRedirectMethod } from '@/utils/auth-helpers/settings';
+import { performFullLogout } from '@/lib/auth';
 import { UserContext, UserDetailsContext, SidebarCollapsedContext } from '@/contexts/layout';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
@@ -109,47 +110,9 @@ function Sidebar(props: SidebarProps) {
     userDetails?.avatar_url ||
     (user && 'avatar_url' in user ? (user as any).avatar_url : null)
   );
-  const handleSignOut = async (e) => {
+  const handleSignOut = async (e: React.MouseEvent | React.FormEvent) => {
     e.preventDefault();
-    try {
-      // CRITICAL: Set logout timestamp FIRST to prevent token sync
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('logout_timestamp', Date.now().toString());
-      }
-      
-      // CRITICAL: Clear ALL auth-related data from localStorage FIRST
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('orkestrai_sessions_cache');
-        localStorage.removeItem('orkestrai_sessions_cache_timestamp');
-        // Clear any other auth-related data
-        localStorage.removeItem('selectedModel'); // Optional: clear model preference too
-      }
-      
-      // Call logout API to clear server-side cookie
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-        cache: 'no-store', // Prevent caching
-      }).catch((fetchError) => {
-        // Handle network errors (common on Safari)
-        console.warn('Logout API call failed:', fetchError);
-        return null;
-      });
-      
-      // If API returned a redirect, follow it (server-side redirect)
-      if (response && response.redirected) {
-        // Force hard reload to clear all state
-        window.location.replace(response.url);
-        return;
-      }
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-    
-    // Fallback: client-side redirect to signin with cleared flag
-    // Use window.location.replace to prevent back button from restoring state
-    window.location.replace('/signin?cleared=true');
+    await performFullLogout();
   };
   // SIDEBAR
   return (

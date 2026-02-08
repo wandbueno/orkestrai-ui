@@ -53,7 +53,7 @@ interface Agent {
   name: string;
   description?: string;
   is_public?: boolean;
-  user_id?: number;
+  user_id?: string;
   instruction?: string;
   is_favorite: boolean;
   model: string;

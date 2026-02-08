@@ -73,7 +73,7 @@ interface Agent {
   is_favorite: boolean;
   icon?: string | null;
   created_at: string;
-  user_id?: number;
+  user_id?: string;
   is_public?: boolean;
 }
 
@@ -250,8 +250,8 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
-  const [generatingSummary, setGeneratingSummary] = useState<boolean>(false);
-  const [audioBase64, setAudioBase64] = useState<string | null>(null);
+  const [generatingSummary, setGeneratingSummary] = useState<Record<string, boolean>>({});
+  const [audioPerMessage, setAudioPerMessage] = useState<Record<string, string | null>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -524,15 +524,18 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
     }
   };
 
-  const handleGenerateAudioSummary = async () => {
+  const handleGenerateAudioSummary = async (messageId: string, messageContent: string, userQuestion?: string) => {
     if (!sessionId) return;
 
     try {
-      setGeneratingSummary(true);
-      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(`/api/conversations/sessions/${sessionId}/summary`);
+      setGeneratingSummary(prev => ({ ...prev, [messageId]: true }));
+      const response: { summary: string; audio?: string; audio_format?: string } = await apiClient.post(
+        `/api/conversations/sessions/${sessionId}/summary`,
+        { message_content: messageContent, user_question: userQuestion }
+      );
 
       if (response.audio) {
-        setAudioBase64(response.audio);
+        setAudioPerMessage(prev => ({ ...prev, [messageId]: response.audio! }));
         toast.success('Resumo em áudio gerado com sucesso!');
       } else {
         toast.error('Não foi possível gerar o áudio');
@@ -541,7 +544,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       console.error('Error generating audio summary:', error);
       toast.error('Erro ao gerar resumo em áudio');
     } finally {
-      setGeneratingSummary(false);
+      setGeneratingSummary(prev => ({ ...prev, [messageId]: false }));
     }
   };
 
@@ -685,7 +688,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         model: selectedModel,
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
-        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
+        enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
       };
 
       // Accumulated response content from API
@@ -986,7 +989,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         // Include file search stores/files if RAG is enabled and stores are selected
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
-        enabled_mcps: enabledMcpsArray.length > 0 ? enabledMcpsArray : undefined,
+        enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
       };
 
       // Debug: Log the model being sent
@@ -1527,10 +1530,14 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                             {!(loading && idx === messages.length - 1) && (
                               <div className="flex justify-end pt-3">
                                 <AudioSummaryPlayer
-                                  audioBase64={audioBase64}
-                                  isLoading={generatingSummary}
-                                  onGenerate={handleGenerateAudioSummary}
-                                  onClose={() => setAudioBase64(null)}
+                                  audioBase64={audioPerMessage[msg.id] || null}
+                                  isLoading={generatingSummary[msg.id] || false}
+                                  onGenerate={() => {
+                                    const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                                    const userQuestion = prevMsg?.role === 'user' ? prevMsg.content : undefined;
+                                    handleGenerateAudioSummary(msg.id, msg.content, userQuestion);
+                                  }}
+                                  onClose={() => setAudioPerMessage(prev => ({ ...prev, [msg.id]: null }))}
                                 />
                               </div>
                             )}

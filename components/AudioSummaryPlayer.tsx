@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { PlayIcon, PauseIcon, StopIcon, SpeakerWaveIcon, XMarkIcon } from '@heroicons/react/24/solid';
 import { Button } from '@/components/ui/button';
 
@@ -22,10 +22,9 @@ export default function AudioSummaryPlayer({
     const [duration, setDuration] = useState(0);
     const [currentTime, setCurrentTime] = useState(0);
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    const animationRef = useRef<number | null>(null);
     const audioUrlRef = useRef<string | null>(null);
 
-    // Create audio element from base64
+    // Create audio element from base64 and bind native events
     useEffect(() => {
         if (!audioBase64) {
             // Cleanup previous audio if any
@@ -53,60 +52,44 @@ export default function AudioSummaryPlayer({
         const audio = new Audio(audioUrl);
         audioRef.current = audio;
 
-        audio.addEventListener('loadedmetadata', () => {
-            setDuration(audio.duration);
-        });
-
-        audio.addEventListener('ended', () => {
+        // Use native audio events for perfectly synced progress
+        const onLoadedMetadata = () => setDuration(audio.duration);
+        const onTimeUpdate = () => {
+            setCurrentTime(audio.currentTime);
+            if (audio.duration > 0) {
+                setProgress((audio.currentTime / audio.duration) * 100);
+            }
+        };
+        const onPlay = () => setIsPlaying(true);
+        const onPause = () => setIsPlaying(false);
+        const onEnded = () => {
             setIsPlaying(false);
             setProgress(0);
             setCurrentTime(0);
-            if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
-            }
-        });
+        };
+
+        audio.addEventListener('loadedmetadata', onLoadedMetadata);
+        audio.addEventListener('timeupdate', onTimeUpdate);
+        audio.addEventListener('play', onPlay);
+        audio.addEventListener('pause', onPause);
+        audio.addEventListener('ended', onEnded);
 
         // Auto-play on mount
-        audio.play().then(() => {
-            setIsPlaying(true);
-        }).catch(console.error);
+        audio.play().catch(console.error);
 
         return () => {
+            audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+            audio.removeEventListener('timeupdate', onTimeUpdate);
+            audio.removeEventListener('play', onPlay);
+            audio.removeEventListener('pause', onPause);
+            audio.removeEventListener('ended', onEnded);
             audio.pause();
             audio.src = '';
             if (audioUrlRef.current) {
                 URL.revokeObjectURL(audioUrlRef.current);
             }
-            if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
-            }
         };
     }, [audioBase64]);
-
-    // Update progress during playback
-    const updateProgress = useCallback(() => {
-        if (audioRef.current) {
-            const audio = audioRef.current;
-            setCurrentTime(audio.currentTime);
-            setProgress((audio.currentTime / audio.duration) * 100);
-            if (isPlaying) {
-                animationRef.current = requestAnimationFrame(updateProgress);
-            }
-        }
-    }, [isPlaying]);
-
-    useEffect(() => {
-        if (isPlaying) {
-            animationRef.current = requestAnimationFrame(updateProgress);
-        } else if (animationRef.current) {
-            cancelAnimationFrame(animationRef.current);
-        }
-        return () => {
-            if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
-            }
-        };
-    }, [isPlaying, updateProgress]);
 
     const togglePlay = () => {
         if (audioRef.current) {
