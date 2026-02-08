@@ -31,7 +31,7 @@ interface Agent {
   is_public?: boolean;
   icon?: string | null;
   categories?: Category[];
-  user_id: number;
+  user_id: string;
   created_at: string;
   updated_at: string;
 }

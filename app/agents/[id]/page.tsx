@@ -24,7 +24,7 @@ interface Agent {
   custom_config?: any;
   is_favorite: boolean;
   icon?: string | null;
-  user_id: number;
+  user_id: string;
   created_at: string;
   updated_at: string;
 }

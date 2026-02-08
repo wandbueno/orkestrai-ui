@@ -7,7 +7,7 @@ import { BoltIcon, ArrowTrendingUpIcon, CalendarIcon } from '@heroicons/react/24
 import { apiClient } from '@/lib/apiClient';
 
 interface TokenUsageStats {
-  user_id: number;
+  user_id: string;
   plan: {
     id: number;
     name: string;

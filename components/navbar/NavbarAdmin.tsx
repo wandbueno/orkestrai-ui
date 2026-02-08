@@ -309,7 +309,7 @@ export default function AdminNavbar(props: {
         )}
 
         {/* Config Menu - Show on Agent pages when agent is owned by user */}
-        {pathname?.startsWith('/agents/') && agentInfo && agentInfo.user_id && user && agentInfo.user_id === Number(user.id) && agentContext?.configActions && (
+        {pathname?.startsWith('/agents/') && agentInfo && agentInfo.user_id && user && agentInfo.user_id === user.id && agentContext?.configActions && (
           <div className="hidden md:block flex-shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

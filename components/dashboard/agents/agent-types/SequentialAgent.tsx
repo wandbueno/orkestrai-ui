@@ -77,7 +77,7 @@ interface Agent {
   is_favorite: boolean;
   icon?: string | null;
   created_at: string;
-  user_id?: number;
+  user_id?: string;
   is_public?: boolean;
 }
 
