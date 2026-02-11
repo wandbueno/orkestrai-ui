@@ -251,7 +251,7 @@ export default function CreateClinicalAgentPage() {
     loadOrganization();
   }, []);
 
-  // Load available tools for organization vertical (from API agent_actions)
+  // Load available tools only when organization has a vertical defined (no default)
   useEffect(() => {
     if (!organization?.vertical || !getToken()) {
       setVerticalTools([]);
@@ -418,6 +418,10 @@ export default function CreateClinicalAgentPage() {
       toast.error('Organização não encontrada');
       return;
     }
+    if (!organization.vertical) {
+      toast.error('Defina o vertical da organização em Editar Organização para criar agentes.');
+      return;
+    }
 
     if (!validateStep0() || !validateStep1() || !validateStep2()) {
       return;
@@ -437,7 +441,7 @@ export default function CreateClinicalAgentPage() {
         is_public: false,
         icon: selectedIcon || undefined,
         category_ids: selectedCategoryIds,
-        vertical: organization.vertical || 'saude',
+        vertical: organization.vertical,
         organization_id: organization.id,
         branch_id: selectedBranchId || undefined,
         allowed_roles: selectedRoles,
@@ -480,6 +484,26 @@ export default function CreateClinicalAgentPage() {
     );
   }
 
+  if (branches.length === 0) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6">
+        <SparklesIcon className="h-16 w-16 text-zinc-500 dark:text-zinc-400 mb-4" />
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">Nenhuma unidade cadastrada</h1>
+        <p className="text-zinc-600 dark:text-zinc-400 text-center mb-6">
+          Cadastre ao menos uma unidade da organização para poder criar agentes.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button variant="outline" onClick={() => router.push('/dashboard')}>
+            Voltar ao Dashboard
+          </Button>
+          <Button onClick={() => router.push('/dashboard/organization/edit')}>
+            Ir para Organização
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-zinc-50/50 dark:bg-zinc-950/50 px-3 py-4 sm:px-4 sm:py-6 md:px-8 md:py-10 pb-20">
       <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6 md:space-y-10">
@@ -509,7 +533,7 @@ export default function CreateClinicalAgentPage() {
             Organização: {organization.name}
           </span>
           <Badge className="ml-auto bg-zinc-900 dark:bg-white text-white dark:text-zinc-900">
-            {organization.vertical ? (VERTICAL_LABELS[organization.vertical] ?? organization.vertical) : 'Saúde'}
+            {organization.vertical ? (VERTICAL_LABELS[organization.vertical] ?? organization.vertical) : 'Vertical não definido'}
           </Badge>
         </div>
 
@@ -647,7 +671,7 @@ export default function CreateClinicalAgentPage() {
 
                       <Separator className="bg-zinc-200 dark:bg-zinc-800" />
 
-                      {/* Tools Selection (by organization vertical from API) */}
+                      {/* Tools Selection (by organization vertical from API; no tools if vertical not set) */}
                       <div className="space-y-4">
                         <div>
                           <Label className="text-lg font-semibold text-zinc-900 dark:text-white">
@@ -923,7 +947,7 @@ export default function CreateClinicalAgentPage() {
                             <p className="text-zinc-600 dark:text-zinc-400 mt-1">{description || 'Sem descrição'}</p>
                             <div className="flex items-center gap-2 mt-2">
                               <Badge className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900">
-                                {organization.vertical ? (VERTICAL_LABELS[organization.vertical] ?? organization.vertical) : 'Saúde'}
+                                {organization.vertical ? (VERTICAL_LABELS[organization.vertical] ?? organization.vertical) : 'Vertical não definido'}
                               </Badge>
                               <Badge variant="outline">{organization.name}</Badge>
                             </div>
