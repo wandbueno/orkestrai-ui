@@ -1507,7 +1507,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                             </div>
                           )}
                           {/* Message bubble */}
-                          <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                          <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
                             {/* Message content */}
                             {msg.content && (
                               <div className="text-sm leading-relaxed md:text-base">
@@ -1573,7 +1573,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 handleSendMessage(message, files).catch(console.error);
               }}
               isLoading={loading}
-              placeholder="Pergunte algo..."
+              placeholder="Pergunte ou dê uma instrução."
               disabled={loading || loadingHistory}
               sessionId={sessionId}
               enabledMcps={enabledMcps}

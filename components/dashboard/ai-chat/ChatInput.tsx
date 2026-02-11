@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { apiClient } from '@/lib/apiClient';
+import { ClientOnly } from '@/components/ClientOnly';
 import Image from 'next/image';
 
 interface ChatInputProps {
@@ -78,7 +79,7 @@ export function ChatInput({
     onSendMessage,
     onStopGeneration,
     isLoading,
-    placeholder = "Pergunte algo...",
+    placeholder = "Pergunte ou dê uma instrução.",
     disabled = false,
     sessionId,
     enabledMcps = {},
@@ -597,6 +598,11 @@ export function ChatInput({
                             >
                                 <PaperClipIcon className="h-5 w-5" />
                             </button>
+                            <ClientOnly
+                                fallback={
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500" title="Aplicativos conectados" aria-hidden />
+                                }
+                            >
                             {enabledAppsList.length > 0 ? (
                                 <DropdownMenu onOpenChange={(open) => { if (open) fetchConnectionStatus(); }}>
                                     <DropdownMenuTrigger asChild>
@@ -821,6 +827,7 @@ export function ChatInput({
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             )}
+                            </ClientOnly>
                         </div>
                     )}
 

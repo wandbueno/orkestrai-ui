@@ -12,7 +12,7 @@ export type NavLinkProps = NextLinkProps &
 function NavLink({ className, children, styles, borderRadius, ...props }: any) {
   const memoizedStyles = useMemo(
     () => ({
-      borderRadius: borderRadius || 0,
+      ...(borderRadius !== undefined && { borderRadius }),
       ...styles
     }),
     [borderRadius, styles]

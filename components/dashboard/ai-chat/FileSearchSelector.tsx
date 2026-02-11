@@ -413,7 +413,7 @@ export default function FileSearchSelector({
         ref={fileInputRef}
         type="file"
         className="hidden"
-        accept=".pdf,.txt,.doc,.docx,.md"
+        accept=".pdf,.txt,.md,.rtf,.html,.csv,.json,.xml,.py,.js,.ts,.css,.sql,.java,.c,.cpp,.php"
         onChange={handleFileSelect}
       />
 
