@@ -8,7 +8,7 @@ import {
   ArrowRightIcon,
   PlusIcon,
   CheckBadgeIcon,
-  ChartBarIcon,
+  SparklesIcon,
   ArrowPathIcon as Loader2,
   IdentificationIcon,
   CalendarDaysIcon
@@ -21,6 +21,7 @@ export default function DashboardOverview() {
   const [loading, setLoading] = useState(true);
   const [orgData, setOrgData] = useState<OrganizationWithBranchesResponse | null>(null);
   const [saudeStats, setSaudeStats] = useState<{ patients_total: number; appointments_today: number } | null>(null);
+  const [agentsCount, setAgentsCount] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -37,6 +38,16 @@ export default function DashboardOverview() {
           });
           if (statsResponse.ok) {
             setSaudeStats(await statsResponse.json());
+          }
+        }
+
+        // Fetch agents count for the organization (real data)
+        if (data) {
+          try {
+            const agentsRes = await apiClient.get<{ items: unknown[]; total: number }>('/api/agents/organization?limit=1&offset=0');
+            setAgentsCount(agentsRes?.total ?? 0);
+          } catch {
+            setAgentsCount(0);
           }
         }
       } catch (error: any) {
@@ -189,17 +200,17 @@ export default function DashboardOverview() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Performance</p>
-                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">+4.8%</p>
+                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Agentes de IA</p>
+                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{agentsCount ?? 0}</p>
               </div>
               <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
-                <ChartBarIcon className="h-7 w-7" />
+                <SparklesIcon className="h-7 w-7" />
               </div>
             </div>
-            <div className="mt-5 flex items-center gap-2">
-              <span className="text-emerald-500 font-black text-xs">↑</span>
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Crescimento Consolidado</span>
-            </div>
+            <Link href="/dashboard/clinical-agents" className="mt-5 flex items-center gap-1 group/link">
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Gerenciar agentes</span>
+              <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
+            </Link>
           </CardContent>
         </Card>
 
