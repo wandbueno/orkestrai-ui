@@ -1272,17 +1272,20 @@ export default function Chat(props: Props) {
                             </div>
                           ))}
 
-                          {/* Always show "Ver Agentes" button as the 4th card */}
+                          {/* CTA: invite user to create their own agent (blue = same as /agents/new) */}
                           <button
-                            onClick={() => router.push('/agents')}
-                            className="group relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-transparent p-3 md:p-4 text-left transition-all hover:border-zinc-400 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 h-28 w-full min-w-0"
+                            onClick={() => router.push('/agents/new')}
+                            className="group relative overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-600 bg-gradient-to-br from-zinc-50 to-white dark:from-zinc-900/80 dark:to-zinc-950 p-3 md:p-4 text-left transition-all hover:border-blue-500 dark:hover:border-blue-500 hover:from-blue-50/50 hover:to-white dark:hover:from-blue-950/20 dark:hover:to-zinc-900 h-28 w-full min-w-0"
                           >
                             <div className="flex h-full flex-col items-center justify-center gap-1.5">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 group-hover:bg-zinc-200 dark:group-hover:bg-zinc-700 transition-colors">
-                                <PlusIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/40 group-hover:bg-blue-200 dark:group-hover:bg-blue-800/50 transition-colors">
+                                <PlusIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                               </div>
-                              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                                Ver agentes
+                              <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                                Criar meu agente
+                              </span>
+                              <span className="text-[10px] text-zinc-500 dark:text-zinc-400 text-center leading-tight max-w-[90%]">
+                                Personalize um agente para você
                               </span>
                             </div>
                           </button>
@@ -1297,7 +1300,7 @@ export default function Chat(props: Props) {
                       onSendMessage={handleSendMessage}
                       onStopGeneration={handleStopGeneration}
                       isLoading={loading}
-                      placeholder="Pergunte algo..."
+                      placeholder="Pergunte ou dê uma instrução."
                       sessionId={sessionId}
                       enabledMcps={enabledMcps}
                       onToggleMcp={updateSessionMcpEnabled}
@@ -1380,7 +1383,7 @@ export default function Chat(props: Props) {
                             </div>
                           )}
                           {/* Message bubble */}
-                          <div className="max-w-[70%] rounded-2xl px-4 mr-2 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                          <div className="max-w-[70%] rounded-2xl px-4 mr-2 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
                             {/* Message content */}
                             {msg.content && (
                               <div className="text-sm leading-relaxed md:text-base">
@@ -1450,7 +1453,7 @@ export default function Chat(props: Props) {
                 onSendMessage={handleSendMessage}
                 onStopGeneration={handleStopGeneration}
                 isLoading={loading}
-                placeholder="Pergunte algo..."
+                placeholder="Pergunte ou dê uma instrução."
                 disabled={loadingHistory}
                 sessionId={sessionId}
                 enabledMcps={enabledMcps}

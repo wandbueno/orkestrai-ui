@@ -9,7 +9,9 @@ import {
   PlusIcon,
   CheckBadgeIcon,
   ChartBarIcon,
-  ArrowPathIcon as Loader2
+  ArrowPathIcon as Loader2,
+  IdentificationIcon,
+  CalendarDaysIcon
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -18,12 +20,25 @@ import { apiClient, OrganizationWithBranchesResponse } from '@/lib/apiClient';
 export default function DashboardOverview() {
   const [loading, setLoading] = useState(true);
   const [orgData, setOrgData] = useState<OrganizationWithBranchesResponse | null>(null);
+  const [saudeStats, setSaudeStats] = useState<{ patients_total: number; appointments_today: number } | null>(null);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
         const data = await apiClient.getMyOrganization();
         setOrgData(data);
+
+        // Fetch saude stats if it's a saude org
+        if (data?.vertical === 'saude') {
+          const statsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001'}/api/saude/stats`, {
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('auth_token') || ''}`
+            }
+          });
+          if (statsResponse.ok) {
+            setSaudeStats(await statsResponse.json());
+          }
+        }
       } catch (error: any) {
         // Only log to console if it's not the "expected" empty state error
         if (error?.message && !error.message.includes('Nenhuma organização')) {
@@ -188,13 +203,41 @@ export default function DashboardOverview() {
           </CardContent>
         </Card>
 
-        {/* Placeholders with subtle design */}
-        <div className="hidden lg:flex lg:col-span-2 gap-6">
-          <div className="flex-1 rounded-2xl border-2 border-dashed border-zinc-100 dark:border-zinc-800 flex flex-col items-center justify-center p-6 bg-zinc-50/20 dark:bg-zinc-900/20">
-            <Loader2 className="h-5 w-5 text-zinc-200 dark:text-zinc-800 mb-2" />
-            <span className="text-[10px] font-bold text-zinc-300 dark:text-zinc-800 uppercase tracking-[0.2em]">Métrica em Processamento</span>
-          </div>
-        </div>
+        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Total de Pacientes</p>
+                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{saudeStats?.patients_total ?? 0}</p>
+              </div>
+              <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+                <IdentificationIcon className="h-7 w-7" />
+              </div>
+            </div>
+            <Link href="/dashboard/patients" className="mt-5 flex items-center gap-1 group/link">
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Gerenciar Pacientes</span>
+              <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Atendimentos Hoje</p>
+                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{saudeStats?.appointments_today ?? 0}</p>
+              </div>
+              <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+                <CalendarDaysIcon className="h-7 w-7" />
+              </div>
+            </div>
+            <Link href="/dashboard/schedule" className="mt-5 flex items-center gap-1 group/link">
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Ver Agenda</span>
+              <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
+            </Link>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Bottom Section: Units and Quick Actions */}

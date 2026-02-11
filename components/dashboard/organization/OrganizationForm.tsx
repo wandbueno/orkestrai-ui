@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { apiClient, OrganizationCreateInput, OrganizationUpdateInput, OrganizationWithBranchesResponse } from '@/lib/apiClient';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { apiClient, OrganizationCreateInput, OrganizationUpdateInput, OrganizationWithBranchesResponse, VerticalOption } from '@/lib/apiClient';
 import { toast } from 'sonner';
 import { BuildingOfficeIcon, MapPinIcon, PhoneIcon, EnvelopeIcon, IdentificationIcon, ArrowPathIcon as Loader2, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,7 @@ const organizationSchema = z.object({
     name: z.string().min(3, 'Nome Fantasia deve ter pelo menos 3 caracteres'),
     legal_name: z.string().min(3, 'Razão Social deve ter pelo menos 3 caracteres'),
     cnpj: z.string().refine((val) => val.replace(/\D/g, '').length === 14, 'CNPJ inválido'),
+    vertical: z.string().optional().or(z.literal('')),
     phone: z.string().optional().or(z.literal('')),
     whatsapp: z.string().optional().or(z.literal('')),
     email: z.string().email('E-mail inválido').optional().or(z.literal('')),
@@ -41,8 +43,13 @@ interface OrganizationFormProps {
 export default function OrganizationForm({ onSuccess, initialData, onCancel }: OrganizationFormProps) {
     const [loading, setLoading] = useState(false);
     const [fetchingCep, setFetchingCep] = useState(false);
+    const [verticals, setVerticals] = useState<VerticalOption[]>([]);
     const [currentStep, setCurrentStep] = useState(1);
     const isEdit = Boolean(initialData?.id);
+
+    useEffect(() => {
+        apiClient.getVerticals().then(setVerticals).catch(() => setVerticals([]));
+    }, []);
 
     const {
         register,
@@ -58,6 +65,7 @@ export default function OrganizationForm({ onSuccess, initialData, onCancel }: O
             name: initialData.name,
             legal_name: initialData.legal_name,
             cnpj: initialData.cnpj,
+            vertical: (initialData as { vertical?: string }).vertical || '',
             phone: initialData.phone || '',
             whatsapp: initialData.whatsapp || '',
             email: initialData.email || '',
@@ -106,11 +114,13 @@ export default function OrganizationForm({ onSuccess, initialData, onCancel }: O
     const onSubmit = async (data: OrganizationFormValues) => {
         setLoading(true);
         try {
+            const payload = { ...data };
+            if (payload.vertical === '') (payload as Record<string, unknown>).vertical = undefined;
             if (isEdit && initialData?.id) {
-                await apiClient.updateOrganization(initialData.id, data as OrganizationUpdateInput);
+                await apiClient.updateOrganization(initialData.id, payload as OrganizationUpdateInput);
                 toast.success('Organização atualizada com sucesso!');
             } else {
-                await apiClient.createOrganization(data as OrganizationCreateInput);
+                await apiClient.createOrganization(payload as OrganizationCreateInput);
                 toast.success('Organização cadastrada com sucesso!');
             }
             onSuccess();
@@ -160,7 +170,16 @@ export default function OrganizationForm({ onSuccess, initialData, onCancel }: O
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form
+                onSubmit={(e) => {
+                    if (currentStep !== 2) {
+                        e.preventDefault();
+                        nextStep();
+                        return;
+                    }
+                    handleSubmit(onSubmit)(e);
+                }}
+            >
                 <Card className="border-none bg-white dark:bg-zinc-900 shadow-xl shadow-black/5 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
                     <CardHeader className="bg-zinc-50/50 dark:bg-zinc-950/40 p-10 border-b border-zinc-100 dark:border-zinc-800">
                         <div className="space-y-1">
@@ -235,6 +254,42 @@ export default function OrganizationForm({ onSuccess, initialData, onCancel }: O
                                         )}
                                     />
                                     {errors.legal_name && <p className="text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.legal_name.message}</p>}
+                                </div>
+
+                                <div className="space-y-2.5">
+                                    <Label htmlFor="vertical" className="text-zinc-900 dark:text-zinc-100 font-bold text-sm">Vertical</Label>
+                                    <Controller
+                                        name="vertical"
+                                        control={control}
+                                        render={({ field: { onChange, value } }) => {
+                                            const SELECT_NONE = '__none__';
+                                            const selectValue = value && value.trim() !== '' ? value : SELECT_NONE;
+                                            return (
+                                                <Select
+                                                    value={selectValue}
+                                                    onValueChange={(v) => onChange(v === SELECT_NONE ? '' : v)}
+                                                >
+                                                    <SelectTrigger
+                                                        className={cn(
+                                                            "h-12 bg-zinc-50/50 border-zinc-200 focus:ring-zinc-950 focus:border-zinc-950 dark:bg-zinc-800 dark:border-zinc-700 rounded-lg transition-all",
+                                                            errors.vertical && "border-red-500"
+                                                        )}
+                                                    >
+                                                        <SelectValue placeholder="Selecione o nicho da organização" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value={SELECT_NONE}>Nenhum</SelectItem>
+                                                        {verticals.map((v) => (
+                                                            <SelectItem key={v.id} value={v.id}>
+                                                                {v.label}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            );
+                                        }}
+                                    />
+                                    <p className="text-[10px] text-zinc-500 dark:text-zinc-400">Setor de atuação da organização (ex.: Saúde, Contabilidade).</p>
                                 </div>
                             </div>
                         )}
@@ -459,7 +514,11 @@ export default function OrganizationForm({ onSuccess, initialData, onCancel }: O
                             {currentStep === 1 ? (
                                 <Button
                                     type="button"
-                                    onClick={nextStep}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        nextStep();
+                                    }}
                                     className="h-14 px-12 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-white rounded-xl shadow-md shadow-black/5 font-black text-sm uppercase tracking-wider transition-all hover:scale-[1.02] active:scale-[0.98]"
                                 >
                                     Prosseguir

@@ -206,7 +206,7 @@ function Sidebar(props: SidebarProps) {
                   universal={true}
                   style={{ height: '100%' }}
                 >
-                  <ul>
+                  <ul className="flex flex-col gap-0.5 py-0.5">
                     <Links routes={routes} isCollapsed={isCollapsed} />
                   </ul>
                 </Scrollbars>

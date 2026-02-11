@@ -15,7 +15,8 @@ import {
   DocumentIcon,
   CloudArrowUpIcon,
   CheckCircleIcon,
-  ExclamationCircleIcon
+  ExclamationCircleIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import {
   Dialog,
@@ -211,7 +212,16 @@ export default function FileManager(props: Props) {
       loadFiles(selectedStore.id);
     } catch (error: any) {
       console.error('Erro ao enviar arquivo:', error);
-      const errorMessage = error?.response?.data?.detail || error?.message || error?.detail || 'Erro ao enviar arquivo';
+      const rawMessage = error?.response?.data?.detail || error?.message || error?.detail || '';
+      const isGoogle500 = typeof rawMessage === 'string' && (
+        rawMessage.includes('500') ||
+        rawMessage.includes('Google API') ||
+        rawMessage.includes('erro interno') ||
+        rawMessage.includes('Internal error')
+      );
+      const errorMessage = isGoogle500
+        ? 'Falha temporária no servidor de upload. Tente novamente em alguns minutos ou use um arquivo com nome mais simples (ex.: documento.pdf).'
+        : (rawMessage || 'Erro ao enviar arquivo');
       toast.error(errorMessage);
     } finally {
       setUploadingFile(false);
@@ -541,43 +551,90 @@ export default function FileManager(props: Props) {
           </DialogContent>
         </Dialog>
 
-        {/* Upload File Dialog */}
-        <Dialog open={uploadFileDialogOpen} onOpenChange={setUploadFileDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Upload de Arquivo</DialogTitle>
-              <DialogDescription>
-                Envie um arquivo para o store {selectedStore?.display_name}. Máximo: 100 MB
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="file-input">Arquivo</Label>
-                <Input
-                  id="file-input"
-                  type="file"
-                  onChange={handleFileSelect}
-                  className="mt-2"
-                  accept=".pdf,.doc,.docx,.txt,.md"
-                />
-                {selectedFile && (
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-2">
-                    Selecionado: {selectedFile.name} ({(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)
+        {/* Upload File Dialog - usa o mesmo Dialog padronizado */}
+        <Dialog open={uploadFileDialogOpen} onOpenChange={(open) => {
+          if (open === false && uploadingFile) return;
+          setUploadFileDialogOpen(open);
+          if (!open) {
+            setSelectedFile(null);
+            setFileDisplayName('');
+          }
+        }}>
+          <DialogContent className="sm:max-w-md">
+            <div className="flex items-start justify-between p-0 border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/50 flex items-center justify-center flex-shrink-0">
+                  <CloudArrowUpIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" strokeWidth={2} />
+                </div>
+                <div>
+                  <DialogTitle className="text-lg font-semibold text-zinc-900 dark:text-white">
+                    Upload de Arquivo
+                  </DialogTitle>
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Arquivos para uso em RAG
                   </p>
-                )}
+                </div>
               </div>
+            </div>
+
+            <div className="space-y-5">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                O arquivo será enviado para o store <strong className="text-zinc-900 dark:text-white">&quot;{selectedStore?.display_name}&quot;</strong> e ficará disponível para os agentes usarem em busca em arquivos (RAG).
+              </p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-500">
+                Formatos aceitos: PDF, texto (TXT, MD, HTML, CSV), JSON, XML e arquivos de código. Tamanho máximo: <strong>100 MB</strong>.
+              </p>
+
+              <label
+                htmlFor="upload-file-input"
+                className="group flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition border-zinc-200 dark:border-zinc-700 hover:border-purple-400 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-950/20 min-h-[7rem]"
+              >
+                <input
+                  id="upload-file-input"
+                  type="file"
+                  className="hidden"
+                  onChange={handleFileSelect}
+                  accept=".pdf,.txt,.md,.rtf,.html,.csv,.json,.xml,.py,.js,.ts,.css,.sql,.java,.c,.cpp,.php"
+                />
+                {selectedFile ? (
+                  <>
+                    <CheckCircleIcon className="w-8 h-8 text-green-500 dark:text-green-400" strokeWidth={2} />
+                    <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300 text-center break-all px-2">
+                      {selectedFile.name}
+                    </span>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CloudArrowUpIcon className="w-8 h-8 text-zinc-400 group-hover:text-purple-500 dark:group-hover:text-purple-400" strokeWidth={2} />
+                    <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                      Escolher arquivo
+                    </span>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Nenhum arquivo escolhido
+                    </span>
+                  </>
+                )}
+              </label>
+
               <div>
-                <Label htmlFor="file-display-name">Nome de Exibição (Opcional)</Label>
-                <Input
-                  id="file-display-name"
+                <label htmlFor="upload-display-name" className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                  Nome de exibição (opcional)
+                </label>
+                <input
+                  id="upload-display-name"
+                  type="text"
                   value={fileDisplayName}
                   onChange={(e) => setFileDisplayName(e.target.value)}
                   placeholder="Deixe em branco para usar o nome do arquivo"
-                  className="mt-2"
+                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:focus:ring-purple-500 dark:focus:border-purple-500"
                 />
               </div>
             </div>
-            <DialogFooter>
+
+            <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 variant="outline"
                 onClick={() => {
@@ -585,13 +642,14 @@ export default function FileManager(props: Props) {
                   setSelectedFile(null);
                   setFileDisplayName('');
                 }}
+                disabled={uploadingFile}
               >
                 Cancelar
               </Button>
               <Button
                 onClick={handleUploadFile}
                 disabled={uploadingFile || !selectedFile}
-                className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white"
+                className="bg-purple-600 hover:bg-purple-700 dark:bg-purple-600 dark:hover:bg-purple-700 text-white"
               >
                 {uploadingFile ? 'Enviando...' : 'Enviar'}
               </Button>

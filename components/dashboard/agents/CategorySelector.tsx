@@ -15,6 +15,7 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/lib/auth';
 import { cn } from '@/lib/utils';
+import * as HeroIcons from '@heroicons/react/24/outline';
 import { TagIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
@@ -22,31 +23,52 @@ interface Category {
   id: number;
   slug: string;
   name: string;
+  icon?: string | null;
 }
+
+// Fallback: slug -> Heroicon name for categories without icon from API
+const SLUG_TO_ICON: Record<string, string> = {
+  saude: 'HeartIcon',
+  triagem: 'ClipboardDocumentListIcon',
+  atendimento: 'ChatBubbleLeftRightIcon',
+  clinico: 'UserGroupIcon',
+  suporte: 'LifebuoyIcon',
+  geral: 'Squares2X2Icon',
+};
 
 interface CategorySelectorProps {
   selectedCategoryIds: number[];
   onCategoryChange: (categoryIds: number[]) => void;
+  /** When set, only categories for this vertical (and general) are listed. */
+  vertical?: string | null;
   className?: string;
 }
 
 export default function CategorySelector({ 
   selectedCategoryIds, 
   onCategoryChange,
+  vertical,
   className 
 }: CategorySelectorProps) {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Load categories from API
   useEffect(() => {
-    const loadCategories = async () => {
-      if (!getToken()) return;
+    setMounted(true);
+  }, []);
 
+  // Load categories from API when mounted (client) so token is available; filter by vertical when provided
+  useEffect(() => {
+    if (!mounted) return;
+    const token = getToken();
+    if (!token) return;
+
+    const loadCategories = async () => {
       try {
         setLoading(true);
-        const response = await apiClient.get<Category[]>('/api/categories');
+        const response = await apiClient.getCategories(vertical ?? undefined);
         if (response && Array.isArray(response)) {
           setCategories(response);
         }
@@ -59,7 +81,7 @@ export default function CategorySelector({
     };
 
     loadCategories();
-  }, []);
+  }, [mounted, vertical]);
 
   const handleToggleCategory = (categoryId: number) => {
     const isSelected = selectedCategoryIds.includes(categoryId);
@@ -74,6 +96,12 @@ export default function CategorySelector({
   };
 
   const selectedCategories = categories.filter(cat => selectedCategoryIds.includes(cat.id));
+
+  const getCategoryIcon = (category: Category) => {
+    const iconName = category.icon || SLUG_TO_ICON[category.slug] || 'TagIcon';
+    const IconComponent = (HeroIcons as Record<string, React.ComponentType<{ className?: string }>>)[iconName];
+    return IconComponent ? <IconComponent className="h-4 w-4 shrink-0" /> : <TagIcon className="h-4 w-4 shrink-0" />;
+  };
 
   return (
     <>
@@ -99,7 +127,20 @@ export default function CategorySelector({
         <Button
           type="button"
           variant="outline"
-          onClick={() => setIsOpen(true)}
+          onClick={async () => {
+            setIsOpen(true);
+            if (categories.length === 0 && !loading && mounted) {
+              try {
+                setLoading(true);
+                const response = await apiClient.getCategories(vertical ?? undefined);
+                if (response && Array.isArray(response)) setCategories(response);
+              } catch (e) {
+                console.error('Error loading categories:', e);
+              } finally {
+                setLoading(false);
+              }
+            }
+          }}
           className={cn(
             "w-full h-20 border-2 border-dashed transition-all",
             selectedCategoryIds.length > 0
@@ -115,9 +156,9 @@ export default function CategorySelector({
                     <Badge
                       key={category.id}
                       variant="secondary"
-                      className="px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                      className="px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 flex items-center gap-1"
                     >
-                      <TagIcon className="h-3 w-3 mr-1" />
+                      {getCategoryIcon(category)}
                       {category.name}
                     </Badge>
                   ))}
@@ -197,14 +238,14 @@ export default function CategorySelector({
                         htmlFor={`category-${category.id}`}
                         className="flex-1 cursor-pointer text-sm font-medium text-zinc-900 dark:text-white flex items-center gap-2"
                       >
-                        <TagIcon 
-                          className={cn(
-                            "h-4 w-4",
-                            isSelected 
-                              ? "text-blue-600 dark:text-blue-400" 
-                              : "text-zinc-500 dark:text-zinc-400"
-                          )} 
-                        />
+                        <span className={cn(
+                          "shrink-0",
+                          isSelected 
+                            ? "text-blue-600 dark:text-blue-400" 
+                            : "text-zinc-500 dark:text-zinc-400"
+                        )}>
+                          {getCategoryIcon(category)}
+                        </span>
                         {category.name}
                       </Label>
                       {isSelected && (

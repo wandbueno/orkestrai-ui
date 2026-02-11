@@ -1894,7 +1894,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                               })}
                             </div>
                           )}
-                          <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:from-white dark:to-zinc-100 dark:text-zinc-950">
+                          <div className="max-w-[70%] rounded-2xl px-4 mr-5 py-3 bg-zinc-100 text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
                             {msg.content && (
                               <div className="text-sm leading-relaxed md:text-base">
                                 <p className="whitespace-pre-wrap break-words">{msg.content}</p>

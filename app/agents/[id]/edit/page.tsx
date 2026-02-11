@@ -45,7 +45,7 @@ async function getAgent(agentId: string): Promise<Agent | null> {
       return null;
     }
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
     const response = await fetch(`${API_BASE_URL}/api/agents/${agentId}`, {
       headers: {
         'Authorization': `Bearer ${token}`,

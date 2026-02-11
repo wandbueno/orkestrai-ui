@@ -531,6 +531,20 @@ class ApiClient {
     return this.put(`/api/organizations/${orgId}`, data);
   }
 
+  async getVerticals(): Promise<VerticalOption[]> {
+    return this.get('/api/verticals');
+  }
+
+  async getAvailableActions(vertical?: string): Promise<{ actions: string[]; vertical?: string }> {
+    const params = vertical ? `?vertical=${encodeURIComponent(vertical)}` : '';
+    return this.get(`/api/agent-actions/available${params}`);
+  }
+
+  async getCategories(vertical?: string): Promise<{ id: number; slug: string; name: string; icon?: string | null; vertical?: string | null }[]> {
+    const params = vertical ? `?vertical=${encodeURIComponent(vertical)}` : '';
+    return this.get(`/api/categories${params}`);
+  }
+
   async createBranch(orgId: string, data: BranchCreateInput): Promise<BranchResponse> {
     return this.post(`/api/organizations/${orgId}/branches`, data);
   }
@@ -579,6 +593,31 @@ class ApiClient {
 
   async updateProfessional(userId: string, data: ProfessionalUpdateInput): Promise<ProfessionalWithPasswordResponse> {
     return this.put(`/api/organizations/professionals/${userId}`, data);
+  }
+
+  // Healthcare (Saude) - Dashboard directly
+  async getPatients(params?: { name?: string; cpf?: string; limit?: number; offset?: number }): Promise<{ total: number; patients: any[] }> {
+    const searchParams = new URLSearchParams();
+    if (params?.name) searchParams.set('name', params.name);
+    if (params?.cpf) searchParams.set('cpf', params.cpf);
+    if (params?.limit) searchParams.set('limit', String(params.limit));
+    if (params?.offset) searchParams.set('offset', String(params.offset));
+    const qs = searchParams.toString();
+    return this.get(`/api/saude/patients${qs ? `?${qs}` : ''}`);
+  }
+
+  async getAppointments(params?: { date_from?: string; date_to?: string; patient_id?: string; status?: string }): Promise<{ count: number; appointments: any[] }> {
+    const searchParams = new URLSearchParams();
+    if (params?.date_from) searchParams.set('date_from', params.date_from);
+    if (params?.date_to) searchParams.set('date_to', params.date_to);
+    if (params?.patient_id) searchParams.set('patient_id', params.patient_id);
+    if (params?.status) searchParams.set('status', params.status);
+    const qs = searchParams.toString();
+    return this.get(`/api/saude/appointments${qs ? `?${qs}` : ''}`);
+  }
+
+  async getPatientDetails(patientId: string): Promise<any> {
+    return this.get(`/api/saude/patients/${patientId}`);
   }
 }
 
@@ -673,6 +712,11 @@ export interface AddressData {
   state?: string;
 }
 
+export interface VerticalOption {
+  id: string;
+  label: string;
+}
+
 export interface OrganizationCreateInput extends AddressData {
   name: string;
   legal_name: string;
@@ -680,9 +724,10 @@ export interface OrganizationCreateInput extends AddressData {
   phone?: string;
   whatsapp?: string;
   email?: string;
+  vertical?: string;
 }
 
-export interface OrganizationUpdateInput extends Partial<OrganizationCreateInput> {}
+export interface OrganizationUpdateInput extends Partial<OrganizationCreateInput> { }
 
 export interface OrganizationResponse extends OrganizationCreateInput {
   id: string; // UUID

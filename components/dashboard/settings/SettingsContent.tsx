@@ -31,6 +31,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -125,6 +126,8 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [subscription, setSubscription] = useState<any>(null);
   const [loadingSubscription, setLoadingSubscription] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [cancelSubscriptionModalOpen, setCancelSubscriptionModalOpen] = useState(false);
+  const [cancelingSubscription, setCancelingSubscription] = useState(false);
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
@@ -1054,26 +1057,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                       {subscription.subscription_status === 'active' && (
                         <Button
                           variant="outline"
-                          onClick={async () => {
-                            if (confirm('Tem certeza que deseja cancelar sua assinatura? Você manterá o acesso até o fim do período pago.')) {
-                              try {
-                                const tokenResponse = await fetch('/api/auth/token');
-                                if (tokenResponse.ok) {
-                                  const { token } = await tokenResponse.json();
-                                  if (token) {
-                                    apiClient.setToken(token);
-                                  }
-                                }
-                                await apiClient.cancelSubscription();
-                                toast.success('Assinatura cancelada. Você manterá o acesso até o fim do período.');
-                                // Reload subscription data
-                                const subData = await apiClient.getSubscription();
-                                setSubscription(subData);
-                              } catch (error: any) {
-                                toast.error(error.message || 'Erro ao cancelar assinatura');
-                              }
-                            }
-                          }}
+                          onClick={() => setCancelSubscriptionModalOpen(true)}
                           className="w-full border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
                         >
                           Cancelar Assinatura
@@ -1082,6 +1066,77 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                     </div>
                   </div>
                 ) : null}
+
+                {/* CTA para usuários free: ver planos na própria aba */}
+                {!loadingSubscription && (!subscription || subscription?.plan?.name === 'free') && (
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
+                    <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 text-center">
+                      <h3 className="text-lg font-semibold text-zinc-950 dark:text-white mb-2">
+                        Escolha seu plano
+                      </h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
+                        Assine o Creator ou o Business e desbloqueie mais recursos e tokens.
+                      </p>
+                      <Button
+                        onClick={() => setUpgradeModalOpen(true)}
+                        className="bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                      >
+                        <RocketLaunchIcon className="h-4 w-4 mr-2" />
+                        Ver planos
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Modal de confirmação: cancelar assinatura */}
+                <Dialog open={cancelSubscriptionModalOpen} onOpenChange={setCancelSubscriptionModalOpen}>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle className="text-xl font-semibold text-zinc-950 dark:text-white">
+                        Cancelar assinatura
+                      </DialogTitle>
+                      <DialogDescription className="text-sm text-zinc-600 dark:text-zinc-400">
+                        Tem certeza que deseja cancelar sua assinatura? Você manterá o acesso até o fim do período já pago.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => setCancelSubscriptionModalOpen(false)}
+                        disabled={cancelingSubscription}
+                        className="w-full sm:w-auto"
+                      >
+                        Voltar
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={async () => {
+                          try {
+                            setCancelingSubscription(true);
+                            const tokenResponse = await fetch('/api/auth/token');
+                            if (tokenResponse.ok) {
+                              const { token } = await tokenResponse.json();
+                              if (token) apiClient.setToken(token);
+                            }
+                            await apiClient.cancelSubscription();
+                            toast.success('Assinatura cancelada. Você manterá o acesso até o fim do período.');
+                            setCancelSubscriptionModalOpen(false);
+                            const subData = await apiClient.getSubscription();
+                            setSubscription(subData);
+                          } catch (error: any) {
+                            toast.error(error?.message || 'Erro ao cancelar assinatura');
+                          } finally {
+                            setCancelingSubscription(false);
+                          }
+                        }}
+                        disabled={cancelingSubscription}
+                        className="w-full sm:w-auto"
+                      >
+                        {cancelingSubscription ? 'Cancelando...' : 'Sim, cancelar assinatura'}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
 
                 {/* Modal de Upgrade (usado pelos botões do menu lateral e avatar) */}
                 <Dialog

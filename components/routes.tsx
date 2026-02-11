@@ -10,7 +10,10 @@ import {
   UsersIcon,
   BuildingOfficeIcon,
   ChartPieIcon,
-  ClipboardDocumentListIcon
+  ClipboardDocumentListIcon,
+  UserGroupIcon as UserGroupOutlineIcon,
+  IdentificationIcon,
+  CalendarDaysIcon
 } from '@heroicons/react/24/outline';
 
 export const routes: IRoute[] = [
@@ -76,10 +79,10 @@ export const dashboardRoutes: IRoute[] = [
     collapse: false
   },
   {
-    name: 'AI Chat',
-    path: '/ai-chat',
+    name: 'Agentes da Organização',
+    path: '/dashboard/clinical-agents',
     icon: (
-      <ChatBubbleLeftIcon className="h-4 w-4 text-inherit" />
+      <UserGroupOutlineIcon className="h-4 w-4 text-inherit" />
     ),
     collapse: false
   },
@@ -99,6 +102,22 @@ export const dashboardRoutes: IRoute[] = [
     ),
     collapse: false,
     role: 'ADMIN'
+  },
+  {
+    name: 'Pacientes',
+    path: '/dashboard/patients',
+    icon: (
+      <IdentificationIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
+  },
+  {
+    name: 'Agenda',
+    path: '/dashboard/schedule',
+    icon: (
+      <CalendarDaysIcon className="h-4 w-4 text-inherit" />
+    ),
+    collapse: false
   },
   {
     name: 'Métricas',

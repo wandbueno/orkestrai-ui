@@ -19,6 +19,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { deleteAccountLogout } from "@/utils/auth-helpers/server"
+import { toast } from "sonner"
 
 interface Consent {
     id: number
@@ -29,7 +30,7 @@ interface Consent {
 }
 
 interface ExportRequest {
-    id: number
+    id: string  // UUID from API
     status: string
     requested_at: string
     processed_at?: string
@@ -53,6 +54,9 @@ export function PrivacyDashboard() {
     const [showDeleteSuccess, setShowDeleteSuccess] = useState(false)
     const [showConsentModal, setShowConsentModal] = useState(false)
     const [marketingConsent, setMarketingConsent] = useState(false)
+    const [exportToDelete, setExportToDelete] = useState<ExportRequest | null>(null)
+    const [deletingExport, setDeletingExport] = useState(false)
+    const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false)
 
     useEffect(() => {
         fetchData()
@@ -292,9 +296,21 @@ export function PrivacyDashboard() {
 
                             <Separator />
 
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <ClockIcon className="h-4 w-4" />
-                                Consentimento dado em {new Date(latestConsent.given_at).toLocaleString("pt-BR")}
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <ClockIcon className="h-4 w-4 shrink-0" />
+                                    Consentimento dado em {new Date(latestConsent.given_at).toLocaleString("pt-BR")}
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setMarketingConsent(latestConsent.marketing_consent)
+                                        setShowConsentModal(true)
+                                    }}
+                                >
+                                    Revisar e aceitar termos
+                                </Button>
                             </div>
                         </>
                     ) : (
@@ -302,10 +318,11 @@ export function PrivacyDashboard() {
                             <Alert>
                                 <AlertDescription>
                                     Você ainda não forneceu consentimento para processamento de dados.
+                                    Aceite os termos de uso e privacidade para utilizar a plataforma.
                                 </AlertDescription>
                             </Alert>
                             <Button onClick={() => setShowConsentModal(true)}>
-                                Revisar e Aceitar Termos
+                                Aceitar termos e continuar
                             </Button>
                         </div>
                     )}
@@ -407,33 +424,44 @@ export function PrivacyDashboard() {
                                         <div className="flex items-center gap-2">
                                             {getStatusBadge(req.status)}
                                             {req.status === 'completed' && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="text-zinc-950 dark:text-white"
-                                                    onClick={async () => {
-                                                        const token = localStorage.getItem("auth_token")
-                                                        const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8001"
-                                                        const res = await fetch(`${apiBaseUrl}/api/lgpd/export-data/${req.id}/download`, {
-                                                            headers: { Authorization: `Bearer ${token}` }
-                                                        })
-                                                        if (res.ok) {
-                                                            const blob = await res.blob()
-                                                            const url = window.URL.createObjectURL(blob)
-                                                            const a = document.createElement('a')
-                                                            a.href = url
-                                                            a.download = `orkestrai-export-${req.id}.json`
-                                                            document.body.appendChild(a)
-                                                            a.click()
-                                                            window.URL.revokeObjectURL(url)
-                                                            document.body.removeChild(a)
-                                                        } else {
-                                                            alert("Erro ao baixar arquivo")
-                                                        }
-                                                    }}
-                                                >
-                                                    <ArrowDownTrayIcon className="h-4 w-4" />
-                                                </Button>
+                                                <>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="text-zinc-950 dark:text-white"
+                                                        onClick={async () => {
+                                                            const token = localStorage.getItem("auth_token")
+                                                            const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8001"
+                                                            const res = await fetch(`${apiBaseUrl}/api/lgpd/export-data/${req.id}/download`, {
+                                                                headers: { Authorization: `Bearer ${token}` }
+                                                            })
+                                                            if (res.ok) {
+                                                                const blob = await res.blob()
+                                                                const url = window.URL.createObjectURL(blob)
+                                                                const a = document.createElement('a')
+                                                                a.href = url
+                                                                a.download = `orkestrai-export-${req.id}.json`
+                                                                document.body.appendChild(a)
+                                                                a.click()
+                                                                window.URL.revokeObjectURL(url)
+                                                                document.body.removeChild(a)
+                                                            } else {
+                                                                toast.error("Erro ao baixar arquivo")
+                                                            }
+                                                        }}
+                                                    >
+                                                        <ArrowDownTrayIcon className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
+                                                        title="Excluir esta solicitação do histórico"
+                                                        onClick={() => setExportToDelete(req)}
+                                                    >
+                                                        <TrashIcon className="h-4 w-4" />
+                                                    </Button>
+                                                </>
                                             )}
                                         </div>
                                     </div>
@@ -443,6 +471,77 @@ export function PrivacyDashboard() {
                     )}
                 </CardContent>
             </Card>
+
+            {/* Modal: confirmar exclusão do histórico de exportação */}
+            <Dialog open={!!exportToDelete} onOpenChange={(open) => !open && setExportToDelete(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <TrashIcon className="h-5 w-5 text-red-500" />
+                            Excluir do histórico
+                        </DialogTitle>
+                        <DialogDescription>
+                            Deseja remover este item do histórico de exportações? O registro será excluído e não será possível recuperá-lo.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {exportToDelete && (
+                        <p className="text-sm text-muted-foreground">
+                            Exportação de {new Date(exportToDelete.requested_at).toLocaleString("pt-BR")}
+                        </p>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setExportToDelete(null)}
+                            disabled={deletingExport}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={deletingExport}
+                            onClick={async () => {
+                                if (!exportToDelete) return
+                                const requestId = String(exportToDelete.id)
+                                if (!requestId || requestId === "undefined") {
+                                    toast.error("ID da exportação inválido")
+                                    return
+                                }
+                                setDeletingExport(true)
+                                try {
+                                    const token = localStorage.getItem("auth_token")
+                                    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8001"
+                                    const res = await fetch(`${apiBaseUrl}/api/lgpd/export-data/${requestId}`, {
+                                        method: "DELETE",
+                                        headers: { Authorization: `Bearer ${token}` }
+                                    })
+                                    if (res.ok) {
+                                        setExportToDelete(null)
+                                        fetchData()
+                                        toast.success("Item removido do histórico")
+                                    } else {
+                                        const text = await res.text()
+                                        let message = "Erro ao excluir"
+                                        try {
+                                            const err = JSON.parse(text)
+                                            message = err.detail ?? message
+                                        } catch {
+                                            if (res.status === 404) message = "Registro não encontrado ou já foi excluído."
+                                        }
+                                        toast.error(message)
+                                    }
+                                } catch {
+                                    toast.error("Erro ao excluir")
+                                } finally {
+                                    setDeletingExport(false)
+                                }
+                            }}
+                        >
+                            {deletingExport ? "Excluindo…" : "Excluir"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {/* Danger Zone */}
             <Card className="border-red-200 dark:border-red-900">
@@ -463,7 +562,7 @@ export function PrivacyDashboard() {
                             Esta ação não pode ser desfeita.
                         </p>
 
-                        <Dialog>
+                        <Dialog open={deleteAccountDialogOpen} onOpenChange={setDeleteAccountDialogOpen}>
                             <DialogTrigger asChild>
                                 <Button variant="destructive">Excluir Minha Conta</Button>
                             </DialogTrigger>
@@ -497,7 +596,7 @@ export function PrivacyDashboard() {
                                     </Button>
                                     <Button
                                         variant="outline"
-                                        onClick={() => document.getElementById("close-dialog")?.click()}
+                                        onClick={() => setDeleteAccountDialogOpen(false)}
                                         className="w-full sm:w-auto"
                                     >
                                         Cancelar

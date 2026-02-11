@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { CheckCircleIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
-import Link from 'next/link';
+import { apiClient } from '@/lib/apiClient';
 
 export default function StripeSuccessPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [subscription, setSubscription] = useState<{ plan?: { name?: string } } | null>(null);
+  const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
 
   useEffect(() => {
     const sessionIdParam = searchParams?.get('session_id');
@@ -17,6 +19,32 @@ export default function StripeSuccessPage() {
       setSessionId(sessionIdParam);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSubscription = async () => {
+      try {
+        const tokenResponse = await fetch('/api/auth/token');
+        if (tokenResponse.ok) {
+          const { token } = await tokenResponse.json();
+          if (token) apiClient.setToken(token);
+        }
+        const data = await apiClient.getSubscription();
+        if (!cancelled) {
+          setSubscription(data);
+        }
+      } catch {
+        if (!cancelled) setSubscription(null);
+      } finally {
+        if (!cancelled) setSubscriptionLoaded(true);
+      }
+    };
+    loadSubscription();
+    return () => { cancelled = true; };
+  }, []);
+
+  const planName = subscription?.plan?.name;
+  const displayPlanName = planName && planName !== 'free' ? planName.charAt(0).toUpperCase() + planName.slice(1) : null;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 p-4">
@@ -29,8 +57,15 @@ export default function StripeSuccessPage() {
             Pagamento Confirmado!
           </h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Sua assinatura foi ativada com sucesso. Você já pode usar todos os recursos do seu novo plano.
+            {displayPlanName
+              ? `Sua assinatura do plano ${displayPlanName} foi ativada. Você já pode usar todos os recursos do seu novo plano.`
+              : 'Sua assinatura foi ativada com sucesso. Você já pode usar todos os recursos do seu novo plano.'}
           </p>
+          {subscriptionLoaded && !displayPlanName && (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">
+              Se o seu plano ainda não aparecer na página de assinatura, aguarde alguns segundos e atualize a página.
+            </p>
+          )}
         </div>
 
         {sessionId && (

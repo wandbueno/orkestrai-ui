@@ -1199,44 +1199,51 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
       if (route.disabled) {
         return (
-          <div
-            key={key}
-            className={cn(
-              "flex items-center rounded-lg font-medium transition-all duration-300 cursor-not-allowed",
-              isCollapsed ? "justify-center mx-auto w-10 h-10 hover:bg-zinc-100 dark:hover:bg-zinc-800" : "w-full pl-2 py-3"
-            )}
-          >
-            <div className={cn(
-              "w-full flex items-center",
-              isCollapsed ? "justify-center" : "justify-start"
-            )}>
-              <div
-                className={cn(
-                  "flex items-center justify-center",
-                  isCollapsed ? "w-6 h-6" : "mr-3 flex-shrink-0",
-                  "text-zinc-400 dark:text-zinc-500"
-                )}
-              >
-                {route.icon}
-              </div>
-              {!isCollapsed && (
-                <p
-                  className="text-sm text-zinc-400 dark:text-zinc-500"
-                >
-                  {route.name}
-                </p>
+          <li key={key} className="w-full list-none">
+            <div
+              className={cn(
+                "flex items-center rounded-xl font-medium transition-all duration-300 cursor-not-allowed",
+                isCollapsed ? "justify-center mx-auto w-10 h-10 hover:bg-zinc-100 dark:hover:bg-zinc-800" : "w-full px-4 py-3"
               )}
+            >
+              <div className={cn(
+                "flex items-center",
+                isCollapsed ? "justify-center" : "w-full justify-start"
+              )}>
+                <div
+                  className={cn(
+                    "flex items-center justify-center",
+                    isCollapsed ? "w-10 h-10" : "mr-3 flex-shrink-0",
+                    "text-zinc-400 dark:text-zinc-500"
+                  )}
+                >
+                  {route.icon}
+                </div>
+                {!isCollapsed && (
+                  <p
+                    className="text-sm text-zinc-400 dark:text-zinc-500"
+                  >
+                    {route.name}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
+          </li>
         );
       } else if (route.isSessionsMenu) {
         // Special handling for sessions menu
-        return <CollapsibleSessionsMenu key={key} route={route} />;
+        return (
+          <li key={key} className="w-full list-none">
+            <CollapsibleSessionsMenu route={route} />
+          </li>
+        );
       } else {
         const linkContent = (
-          <div
+          <NavLink
+            href={route.layout ? route.layout + route.path : route.path}
+            key={key}
             className={cn(
-              "flex items-center rounded-xl transition-all duration-300",
+              "flex items-center rounded-xl font-medium transition-all duration-300 cursor-pointer",
               isCollapsed
                 ? "justify-center mx-auto w-10 h-10 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 : "w-full px-4 py-3",
@@ -1244,54 +1251,49 @@ export function SidebarLinks(props: SidebarLinksProps) {
               !isCollapsed && activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
                 ? 'bg-zinc-950 dark:bg-zinc-700 font-semibold text-white dark:text-white hover:bg-zinc-900 dark:hover:bg-zinc-600'
                 : !isCollapsed
-                  ? 'font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                  : ''
+                  ? 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  : 'text-zinc-600 dark:text-zinc-400'
             )}
+            styles={{ width: '100%' }}
           >
-            <NavLink
-              href={route.layout ? route.layout + route.path : route.path}
-              key={key}
-              styles={{ width: '100%' }}
-            >
-              <div className={cn(
-                "w-full flex items-center",
-                isCollapsed ? "justify-center" : "justify-start"
-              )}>
-                <div
+            <div className={cn(
+              "flex items-center",
+              isCollapsed ? "justify-center" : "w-full justify-start"
+            )}>
+              <div
+                className={cn(
+                  "flex items-center justify-center",
+                  isCollapsed ? "w-10 h-10" : "mr-3 flex-shrink-0",
+                  // When collapsed, check active state for color
+                  isCollapsed
+                    ? activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
+                      ? 'text-zinc-950 dark:text-white'
+                      : 'text-zinc-600 dark:text-zinc-400'
+                    : activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
+                      ? 'font-semibold text-white dark:text-white'
+                      : 'text-zinc-600 dark:text-zinc-400'
+                )}
+              >
+                {route.icon}
+              </div>
+              {!isCollapsed && (
+                <p
                   className={cn(
-                    "flex items-center justify-center",
-                    isCollapsed ? "w-6 h-6" : "mr-3 flex-shrink-0",
-                    // When collapsed, check active state for color
-                    isCollapsed
-                      ? activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                        ? 'text-zinc-950 dark:text-white'
-                        : 'text-zinc-600 dark:text-zinc-400'
-                      : activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                        ? 'font-semibold text-white dark:text-white'
-                        : 'text-zinc-600 dark:text-zinc-400'
+                    "text-sm flex-1",
+                    activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
+                      ? 'font-semibold text-white dark:text-white'
+                      : 'font-medium text-zinc-600 dark:text-zinc-400'
                   )}
                 >
-                  {route.icon}
-                </div>
-                {!isCollapsed && (
-                  <p
-                    className={cn(
-                      "text-sm",
-                      activeRoute(route.path.toLowerCase(), route.isSessionsMenu)
-                        ? 'font-semibold text-white dark:text-white'
-                        : 'font-medium text-zinc-600 dark:text-zinc-400'
-                    )}
-                  >
-                    {route.name}
-                  </p>
-                )}
-              </div>
-            </NavLink>
-          </div>
+                  {route.name}
+                </p>
+              )}
+            </div>
+          </NavLink>
         );
 
         return (
-          <div key={key}>
+          <li key={key} className="w-full list-none">
             {isCollapsed ? (
               <TooltipProvider>
                 <Tooltip>
@@ -1306,7 +1308,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
             ) : (
               linkContent
             )}
-          </div>
+          </li>
         );
       }
     });
