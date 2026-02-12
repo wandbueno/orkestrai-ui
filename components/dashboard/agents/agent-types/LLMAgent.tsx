@@ -1573,7 +1573,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                 handleSendMessage(message, files).catch(console.error);
               }}
               isLoading={loading}
-              placeholder="Pergunte ou dê uma instrução."
+              placeholder="Vamos começar."
               disabled={loading || loadingHistory}
               sessionId={sessionId}
               enabledMcps={enabledMcps}
