@@ -1300,7 +1300,7 @@ export default function Chat(props: Props) {
                       onSendMessage={handleSendMessage}
                       onStopGeneration={handleStopGeneration}
                       isLoading={loading}
-                      placeholder="Pergunte ou dê uma instrução."
+                      placeholder="Vamos começar."
                       sessionId={sessionId}
                       enabledMcps={enabledMcps}
                       onToggleMcp={updateSessionMcpEnabled}
@@ -1453,7 +1453,7 @@ export default function Chat(props: Props) {
                 onSendMessage={handleSendMessage}
                 onStopGeneration={handleStopGeneration}
                 isLoading={loading}
-                placeholder="Pergunte ou dê uma instrução."
+                placeholder="Vamos começar."
                 disabled={loadingHistory}
                 sessionId={sessionId}
                 enabledMcps={enabledMcps}
