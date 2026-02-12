@@ -79,7 +79,7 @@ export function ChatInput({
     onSendMessage,
     onStopGeneration,
     isLoading,
-    placeholder = "Pergunte ou dê uma instrução.",
+    placeholder = "Vamos começar.",
     disabled = false,
     sessionId,
     enabledMcps = {},
