@@ -31,13 +31,11 @@ export default function DashboardOverview() {
 
         // Fetch saude stats if it's a saude org
         if (data?.vertical === 'saude') {
-          const statsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001'}/api/saude/stats`, {
-            headers: {
-              'Authorization': `Bearer ${localStorage.getItem('auth_token') || ''}`
-            }
-          });
-          if (statsResponse.ok) {
-            setSaudeStats(await statsResponse.json());
+          try {
+            const stats = await apiClient.getSaudeStats();
+            setSaudeStats(stats);
+          } catch {
+            setSaudeStats({ patients_total: 0, appointments_today: 0 });
           }
         }
 
