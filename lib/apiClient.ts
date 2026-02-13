@@ -236,6 +236,14 @@ class ApiClient {
   }
 
   /**
+   * Make a PATCH request
+   */
+  async patch<T>(endpoint: string, data?: any, requireAuth: boolean = true): Promise<T> {
+    const response = await this.axiosInstance.patch<T>(endpoint, data);
+    return response.data;
+  }
+
+  /**
    * Make a DELETE request
    */
   async delete<T>(endpoint: string, requireAuth: boolean = true): Promise<T> {
@@ -557,6 +565,16 @@ class ApiClient {
     return this.get(`/api/organizations/${orgId}/branches`);
   }
 
+  /** Get branches for current user's org - isolated endpoint, no org_id needed */
+  async getMyBranches(): Promise<BranchResponse[]> {
+    return this.get('/api/organizations/my/branches');
+  }
+
+  /** Get branches for appointment form - under saude API, guaranteed to work */
+  async getSaudeBranches(): Promise<BranchResponse[]> {
+    return this.get('/api/saude/branches');
+  }
+
   // Cargo & Professional Management
   async getCargos(orgId: string): Promise<CargoResponse[]> {
     return this.get(`/api/organizations/${orgId}/cargos`);
@@ -606,18 +624,47 @@ class ApiClient {
     return this.get(`/api/saude/patients${qs ? `?${qs}` : ''}`);
   }
 
-  async getAppointments(params?: { date_from?: string; date_to?: string; patient_id?: string; status?: string }): Promise<{ count: number; appointments: any[] }> {
+  async getAppointments(params?: { date_from?: string; date_to?: string; patient_id?: string; branch_id?: string; status?: string }): Promise<{ count: number; appointments: any[] }> {
     const searchParams = new URLSearchParams();
     if (params?.date_from) searchParams.set('date_from', params.date_from);
     if (params?.date_to) searchParams.set('date_to', params.date_to);
     if (params?.patient_id) searchParams.set('patient_id', params.patient_id);
-    if (params?.status) searchParams.set('status', params.status);
+    if (params?.branch_id) searchParams.set('branch_id', params.branch_id);
+    if (params?.status) searchParams.set('appt_status', params.status);
     const qs = searchParams.toString();
     return this.get(`/api/saude/appointments${qs ? `?${qs}` : ''}`);
   }
 
   async getPatientDetails(patientId: string): Promise<any> {
     return this.get(`/api/saude/patients/${patientId}`);
+  }
+
+  async getSaudeStats(): Promise<{ patients_total: number; appointments_today: number }> {
+    return this.get('/api/saude/stats');
+  }
+
+  async createPatient(data: PatientCreateInput): Promise<{ id: string; name: string; message: string }> {
+    return this.post('/api/saude/patients', data);
+  }
+
+  async updatePatient(patientId: string, data: PatientUpdateInput): Promise<{ id: string; name: string; message: string }> {
+    return this.put(`/api/saude/patients/${patientId}`, data);
+  }
+
+  async deletePatient(patientId: string): Promise<void> {
+    return this.delete(`/api/saude/patients/${patientId}`);
+  }
+
+  async createAppointment(data: AppointmentCreateInput): Promise<{ id: string; patient_name: string; date: string; time: string; message: string }> {
+    return this.post('/api/saude/appointments', data);
+  }
+
+  async updateAppointment(appointmentId: string, data: AppointmentUpdateInput): Promise<{ id: string; message: string }> {
+    return this.put(`/api/saude/appointments/${appointmentId}`, data);
+  }
+
+  async updateAppointmentStatus(appointmentId: string, status: string): Promise<{ id: string; status: string; message: string }> {
+    return this.patch(`/api/saude/appointments/${appointmentId}/status`, { status });
   }
 }
 
@@ -790,6 +837,7 @@ export interface ProfessionalUpdateInput {
 export interface ProfessionalResponse extends UserResponse {
   whatsapp?: string;
   professional_register?: string;
+  occupation?: string;
   cargo_id?: string; // UUID
   branch_id?: string; // UUID
   cargo?: CargoResponse;
@@ -802,4 +850,83 @@ export interface ProfessionalWithPasswordResponse extends ProfessionalResponse {
 export interface ProfessionalListResponse {
   items: ProfessionalResponse[];
   total: number;
+}
+
+// Patient address (JSON structure)
+export interface PatientAddress {
+  street?: string;
+  number?: string;
+  complement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zip_code?: string;
+  reference?: string;
+}
+
+export interface PatientCreateInput {
+  name: string;
+  social_name?: string;
+  cpf?: string;
+  rg?: string;
+  rg_issuer?: string;
+  mother_name?: string;
+  father_name?: string;
+  birth_date?: string;
+  birth_city?: string;
+  birth_state?: string;
+  nationality?: string;
+  gender?: string;
+  marital_status?: string;
+  profession?: string;
+  phone?: string;
+  secondary_phone?: string;
+  whatsapp?: string;
+  email?: string;
+  address?: PatientAddress;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  emergency_contact_relationship?: string;
+  notes?: string;
+}
+
+export interface PatientUpdateInput extends Partial<PatientCreateInput> {
+  is_active?: boolean;
+}
+
+export interface AppointmentCreateInput {
+  branch_id: string;
+  patient_id: string;
+  professional_id?: string;
+  specialty?: string;
+  appointment_type?: string;
+  urgency?: string;
+  consultation_type?: string;
+  health_insurance_name?: string;
+  health_insurance_plan?: string;
+  health_insurance_number?: string;
+  health_insurance_validity?: string;
+  scheduled_date: string;
+  scheduled_time: string;
+  duration_minutes?: number;
+  reason?: string;
+  notes?: string;
+}
+
+export interface AppointmentUpdateInput {
+  branch_id?: string;
+  professional_id?: string;
+  specialty?: string;
+  appointment_type?: string;
+  urgency?: string;
+  consultation_type?: string;
+  health_insurance_name?: string;
+  health_insurance_plan?: string;
+  health_insurance_number?: string;
+  health_insurance_validity?: string;
+  scheduled_date?: string;
+  scheduled_time?: string;
+  duration_minutes?: number;
+  reason?: string;
+  notes?: string;
 }

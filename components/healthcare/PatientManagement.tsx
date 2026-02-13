@@ -17,17 +17,32 @@ import { Input } from '@/components/ui/input';
 import {
     MagnifyingGlassIcon,
     PlusIcon,
-    IdentificationIcon,
     ChevronRightIcon,
+    PencilSquareIcon,
+    TrashIcon,
 } from '@heroicons/react/24/outline';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
+import PatientForm from './PatientForm';
 
 export default function PatientManagement() {
     const [patients, setPatients] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchName, setSearchName] = useState('');
     const [total, setTotal] = useState(0);
+    const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
+    const [editingPatient, setEditingPatient] = useState<any | null>(null);
+    const [deletingPatient, setDeletingPatient] = useState<any | null>(null);
 
     const fetchPatients = async () => {
         try {
@@ -61,7 +76,13 @@ export default function PatientManagement() {
                         Visualize e gerencie o histórico clínico dos pacientes da sua organização.
                     </p>
                 </div>
-                <Button className="h-12 px-6 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-all uppercase text-[10px] tracking-widest shadow-xl shadow-zinc-950/20 dark:shadow-white/10">
+                <Button
+                    className="h-12 px-6 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-all uppercase text-[10px] tracking-widest shadow-xl shadow-zinc-950/20 dark:shadow-white/10"
+                    onClick={() => {
+                        setEditingPatient(null);
+                        setFormMode('create');
+                    }}
+                >
                     <PlusIcon className="h-4 w-4 stroke-[3]" />
                     Novo Paciente
                 </Button>
@@ -130,16 +151,43 @@ export default function PatientManagement() {
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-right pr-8">
-                                        <Link href={`/dashboard/patients/${patient.id}`}>
+                                        <div className="flex items-center justify-end gap-2">
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                className="h-9 px-4 rounded-lg hover:bg-zinc-950 hover:text-white dark:hover:bg-white dark:hover:text-zinc-950 transition-all font-bold text-[10px] uppercase tracking-widest gap-2"
+                                                className="h-9 px-3 rounded-lg hover:bg-zinc-950 hover:text-white dark:hover:bg-white dark:hover:text-zinc-950 transition-all font-bold text-[10px] uppercase tracking-widest"
+                                                onClick={async () => {
+                                                    try {
+                                                        const details = await apiClient.getPatientDetails(patient.id);
+                                                        setEditingPatient(details);
+                                                        setFormMode('edit');
+                                                    } catch {
+                                                        toast.error('Erro ao carregar dados do paciente');
+                                                    }
+                                                }}
                                             >
-                                                Ver Prontuário
-                                                <ChevronRightIcon className="h-3 w-3" />
+                                                <PencilSquareIcon className="h-4 w-4" />
                                             </Button>
-                                        </Link>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-9 px-3 rounded-lg hover:bg-red-500 hover:text-white transition-all font-bold text-[10px] uppercase tracking-widest text-red-600"
+                                                onClick={() => setDeletingPatient(patient)}
+                                                disabled={!patient.is_active}
+                                            >
+                                                <TrashIcon className="h-4 w-4" />
+                                            </Button>
+                                            <Link href={`/dashboard/patients/${patient.id}`}>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-9 px-4 rounded-lg hover:bg-zinc-950 hover:text-white dark:hover:bg-white dark:hover:text-zinc-950 transition-all font-bold text-[10px] uppercase tracking-widest gap-2"
+                                                >
+                                                    Ver Prontuário
+                                                    <ChevronRightIcon className="h-3 w-3" />
+                                                </Button>
+                                            </Link>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -154,6 +202,51 @@ export default function PatientManagement() {
                     </Table>
                 </div>
             )}
+
+            {formMode && (
+                <PatientForm
+                    initialData={formMode === 'edit' ? editingPatient : null}
+                    onSuccess={() => {
+                        setFormMode(null);
+                        setEditingPatient(null);
+                        fetchPatients();
+                    }}
+                    onCancel={() => {
+                        setFormMode(null);
+                        setEditingPatient(null);
+                    }}
+                />
+            )}
+
+            <AlertDialog open={!!deletingPatient} onOpenChange={() => setDeletingPatient(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Excluir paciente</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Deseja desativar o paciente {deletingPatient?.name}? Esta ação pode ser revertida posteriormente.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-red-600 hover:bg-red-700"
+                            onClick={async () => {
+                                if (!deletingPatient) return;
+                                try {
+                                    await apiClient.deletePatient(deletingPatient.id);
+                                    toast.success('Paciente desativado com sucesso');
+                                    setDeletingPatient(null);
+                                    fetchPatients();
+                                } catch (e: any) {
+                                    toast.error(e?.message || 'Erro ao excluir paciente');
+                                }
+                            }}
+                        >
+                            Excluir
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +35,7 @@ import { apiClient } from '@/lib/apiClient';
 type ViewMode = 'day' | 'week' | 'month';
 
 export default function ScheduleManagement() {
+    const router = useRouter();
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [viewMode, setViewMode] = useState<ViewMode>('day');
     const [appointments, setAppointments] = useState<any[]>([]);
@@ -72,11 +74,10 @@ export default function ScheduleManagement() {
                 date_from: format(range.from, 'yyyy-MM-dd'),
                 date_to: format(range.to, 'yyyy-MM-dd')
             });
-            if (data.appointments) {
-                setAppointments(data.appointments);
-            }
+            setAppointments(data?.appointments ?? []);
         } catch (error) {
             toast.error('Erro ao carregar agenda');
+            setAppointments([]);
             console.error(error);
         } finally {
             setLoading(false);
@@ -172,10 +173,10 @@ export default function ScheduleManagement() {
     }, [filteredAppointments]);
 
     const renderDayView = () => (
-        <div className="space-y-3">
+        <div className="space-y-4">
             {loading ? (
                 <div className="flex justify-center py-20">
-                    <div className="h-8 w-8 border-4 border-zinc-100 dark:border-zinc-800 border-t-zinc-950 dark:border-t-zinc-100 rounded-full animate-spin" />
+                    <div className="h-8 w-8 border-4 border-zinc-200 dark:border-zinc-700 border-t-zinc-950 dark:border-t-zinc-100 rounded-full animate-spin" />
                 </div>
             ) : filteredAppointments.length > 0 ? (
                 filteredAppointments.map((apt) => (
@@ -210,27 +211,42 @@ export default function ScheduleManagement() {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <Button variant="ghost" size="sm" className="rounded-lg font-bold text-[10px] uppercase tracking-widest text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                                        Detalhes
-                                    </Button>
-                                    <Button size="sm" className="bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white rounded-lg font-bold text-[10px] uppercase tracking-widest hover:bg-zinc-200 dark:hover:bg-zinc-700">
-                                        Confirmar
-                                    </Button>
+                                    {apt.status === 'agendado' || apt.status === 'confirmado' ? (
+                                        <Button
+                                            size="sm"
+                                            className="bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-lg font-bold text-[10px] uppercase tracking-widest hover:bg-amber-200 dark:hover:bg-amber-900/50"
+                                            onClick={async () => {
+                                                try {
+                                                    await apiClient.updateAppointmentStatus(apt.id, 'em_atendimento');
+                                                    toast.success('Atendimento iniciado');
+                                                    fetchAppointments();
+                                                } catch (e: any) {
+                                                    toast.error(e?.message || 'Erro ao iniciar atendimento');
+                                                }
+                                            }}
+                                        >
+                                            Iniciar Atendimento
+                                        </Button>
+                                    ) : null}
                                 </div>
                             </CardContent>
                         </div>
                     </Card>
                 ))
             ) : (
-                <Card className="border-dashed border-2 border-zinc-200 dark:border-zinc-800 bg-transparent rounded-2xl p-20 text-center space-y-4">
-                    <CalendarIcon className="h-12 w-12 text-zinc-300 mx-auto" />
+                    <Card className="border-dashed border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-900/30 rounded-2xl p-20 text-center space-y-4">
+                    <CalendarIcon className="h-14 w-14 text-zinc-400 dark:text-zinc-500 mx-auto" />
                     <div className="space-y-1">
                         <p className="text-zinc-950 dark:text-white font-bold tracking-tight">Nenhum agendamento encontrado</p>
                         <p className="text-zinc-500 text-sm">
                             {hasActiveFilters ? 'Tente ajustar os filtros de busca.' : 'Aproveite para organizar suas tarefas ou criar um novo horário.'}
                         </p>
                     </div>
-                    <Button variant="outline" className="rounded-xl font-bold uppercase text-[10px] tracking-widest">
+                    <Button
+                        variant="outline"
+                        className="rounded-xl font-bold uppercase text-[10px] tracking-widest"
+                        onClick={() => router.push(`/dashboard/schedule/new?date=${format(selectedDate, 'yyyy-MM-dd')}`)}
+                    >
                         Adicionar Horário
                     </Button>
                 </Card>
@@ -258,15 +274,17 @@ export default function ScheduleManagement() {
                             return (
                                 <div
                                     key={dateKey}
-                                    className={`min-h-[200px] rounded-xl p-3 ${isCurrentDay
-                                        ? 'bg-blue-50 dark:bg-blue-950/20 ring-2 ring-blue-500'
-                                        : 'bg-zinc-50 dark:bg-zinc-900/50'}`}
+                                    className={`min-h-[200px] rounded-xl p-3 border transition-all duration-200 ${
+                                        isCurrentDay
+                                            ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 ring-2 ring-blue-400/50'
+                                            : 'bg-white dark:bg-zinc-900/80 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                                    }`}
                                 >
                                     <div className="text-center mb-3">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                                             {format(day, 'EEE', { locale: ptBR })}
                                         </p>
-                                        <p className={`text-lg font-black ${isCurrentDay ? 'text-blue-600' : 'text-zinc-900 dark:text-white'}`}>
+                                        <p className={`text-lg font-black ${isCurrentDay ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-900 dark:text-white'}`}>
                                             {format(day, 'd')}
                                         </p>
                                     </div>
@@ -308,14 +326,14 @@ export default function ScheduleManagement() {
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-7 gap-1 text-center">
+                        <div className="grid grid-cols-7 gap-1 text-center border-b border-zinc-200 dark:border-zinc-800 pb-2 mb-1">
                             {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => (
-                                <p key={d} className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 py-2">{d}</p>
+                                <p key={d} className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400 py-2">{d}</p>
                             ))}
                         </div>
                         <div className="grid grid-cols-7 gap-1">
                             {Array.from({ length: startPadding }).map((_, i) => (
-                                <div key={`pad-${i}`} className="min-h-[80px]" />
+                                <div key={`pad-${i}`} className="min-h-[88px] rounded-lg bg-zinc-50/50 dark:bg-zinc-900/30" />
                             ))}
                             {days.map((day) => {
                                 const dateKey = format(day, 'yyyy-MM-dd');
@@ -325,14 +343,17 @@ export default function ScheduleManagement() {
                                 return (
                                     <div
                                         key={dateKey}
-                                        className={`min-h-[80px] rounded-lg p-2 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors ${isCurrentDay ? 'bg-blue-50 dark:bg-blue-950/20 ring-1 ring-blue-500' : ''
-                                            }`}
+                                        className={`min-h-[88px] rounded-lg p-2 cursor-pointer transition-all duration-200 border ${
+                                            isCurrentDay
+                                                ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 ring-1 ring-blue-400/50 hover:bg-blue-100 dark:hover:bg-blue-950/50'
+                                                : 'bg-white dark:bg-zinc-900/80 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700'
+                                        }`}
                                         onClick={() => {
                                             setSelectedDate(day);
                                             setViewMode('day');
                                         }}
                                     >
-                                        <p className={`text-sm font-bold ${isCurrentDay ? 'text-blue-600' : 'text-zinc-900 dark:text-white'}`}>
+                                        <p className={`text-sm font-bold ${isCurrentDay ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-900 dark:text-white'}`}>
                                             {format(day, 'd')}
                                         </p>
                                         {dayAppointments.length > 0 && (
@@ -403,30 +424,36 @@ export default function ScheduleManagement() {
                     </div>
 
                     {/* Navigation */}
+                    <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl p-1">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={navigatePrevious}
+                            className="rounded-lg h-9 w-9 hover:bg-white dark:hover:bg-zinc-700"
+                        >
+                            <ChevronLeftIcon className="h-4 w-4" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedDate(new Date())}
+                            className="rounded-lg font-bold text-[10px] uppercase tracking-widest min-w-[70px] hover:bg-white dark:hover:bg-zinc-700"
+                        >
+                            Hoje
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={navigateNext}
+                            className="rounded-lg h-9 w-9 hover:bg-white dark:hover:bg-zinc-700"
+                        >
+                            <ChevronRightIcon className="h-4 w-4" />
+                        </Button>
+                    </div>
                     <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={navigatePrevious}
-                        className="rounded-xl border-zinc-200 dark:border-zinc-800"
+                        className="h-10 px-4 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-xl font-bold flex items-center gap-2 ml-2 uppercase text-[10px] tracking-widest shadow-lg transition-all hover:opacity-90"
+                        onClick={() => router.push(`/dashboard/schedule/new?date=${format(selectedDate, 'yyyy-MM-dd')}`)}
                     >
-                        <ChevronLeftIcon className="h-4 w-4" />
-                    </Button>
-                    <Button
-                        variant="outline"
-                        onClick={() => setSelectedDate(new Date())}
-                        className="rounded-xl border-zinc-200 dark:border-zinc-800 font-bold uppercase text-[10px] tracking-widest"
-                    >
-                        Hoje
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={navigateNext}
-                        className="rounded-xl border-zinc-200 dark:border-zinc-800"
-                    >
-                        <ChevronRightIcon className="h-4 w-4" />
-                    </Button>
-                    <Button className="h-10 px-4 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-xl font-bold flex items-center gap-2 ml-2 uppercase text-[10px] tracking-widest shadow-lg transition-all hover:opacity-90">
                         <PlusIcon className="h-4 w-4 stroke-[3]" />
                         Novo Agendamento
                     </Button>
@@ -522,6 +549,7 @@ export default function ScheduleManagement() {
                     {viewMode === 'month' && renderMonthView()}
                 </div>
             </div>
+
         </div>
     );
 }
