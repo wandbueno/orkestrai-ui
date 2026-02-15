@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useCallback, Suspense, useContext } from '
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import DashboardLayout from '@/components/layout';
+import { dashboardRoutes } from '@/components/routes';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import MessageBoxChat from '@/components/MessageBoxChat';
 import AudioSummaryPlayer from '@/components/AudioSummaryPlayer';
 import { Button } from '@/components/ui/button';
@@ -1641,6 +1643,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
       userDetails={userDetails}
       title={agent.name}
       description={agent.description || 'Agente Sequencial'}
+      customRoutes={shouldShowDashboardSidebar(userDetails?.role) ? dashboardRoutes : undefined}
       agentInfo={{
         agent: {
           id: agent.id,
@@ -2161,7 +2164,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 export default function SequentialAgent(props: Props) {
   return (
     <Suspense fallback={
-      <DashboardLayout user={props.user} userDetails={props.userDetails} title={props.agent.name} description={props.agent.description || ''}>
+      <DashboardLayout user={props.user} userDetails={props.userDetails} title={props.agent.name} description={props.agent.description || ''} customRoutes={shouldShowDashboardSidebar(props.userDetails?.role) ? dashboardRoutes : undefined}>
         <div className="flex h-full items-center justify-center">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950 dark:border-zinc-700 dark:border-t-white"></div>
         </div>

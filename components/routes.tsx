@@ -92,7 +92,8 @@ export const dashboardRoutes: IRoute[] = [
     icon: (
       <BuildingOfficeIcon className="h-4 w-4 text-inherit" />
     ),
-    collapse: false
+    collapse: false,
+    role: 'ADMIN'
   },
   {
     name: 'Usuários',
@@ -133,6 +134,7 @@ export const dashboardRoutes: IRoute[] = [
     icon: (
       <ClipboardDocumentListIcon className="h-4 w-4 text-inherit" />
     ),
-    collapse: false
+    collapse: false,
+    role: 'ADMIN'
   }
 ];

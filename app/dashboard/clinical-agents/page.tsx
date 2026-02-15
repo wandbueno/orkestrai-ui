@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useContext } from 'react';
 import { useRouter } from 'next/navigation';
+import { UserDetailsContext } from '@/contexts/layout';
+import { isAdmin } from '@/lib/roles';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -76,6 +78,8 @@ const AGENTS_PER_PAGE = 12;
 
 export default function ClinicalAgentsPage() {
   const router = useRouter();
+  const userDetails = useContext(UserDetailsContext);
+  const canManageAgents = isAdmin(userDetails?.role);
   const [agents, setAgents] = useState<ClinicalAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -263,14 +267,16 @@ export default function ClinicalAgentsPage() {
           </div>
         </div>
 
-        <Button
-          onClick={() => router.push('/dashboard/clinical-agents/new')}
-          size="lg"
-          className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 h-10"
-        >
-          <PlusIcon className="h-4 w-4 mr-2" />
-          Novo Agente
-        </Button>
+        {canManageAgents && (
+          <Button
+            onClick={() => router.push('/dashboard/clinical-agents/new')}
+            size="lg"
+            className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 h-10"
+          >
+            <PlusIcon className="h-4 w-4 mr-2" />
+            Novo Agente
+          </Button>
+        )}
       </div>
 
       {/* Filtros (mesmo design da página team) */}
@@ -387,14 +393,16 @@ export default function ClinicalAgentsPage() {
             <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center max-w-md">
               Ainda não há agentes configurados para sua organização. Entre em contato com o administrador ou crie um novo agente.
             </p>
-            <Button
-              onClick={() => router.push('/dashboard/clinical-agents/new')}
-              size="lg"
-              className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90"
-            >
-              <PlusIcon className="h-4 w-4 mr-2" />
-              Criar Agente
-            </Button>
+            {canManageAgents && (
+              <Button
+                onClick={() => router.push('/dashboard/clinical-agents/new')}
+                size="lg"
+                className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90"
+              >
+                <PlusIcon className="h-4 w-4 mr-2" />
+                Criar Agente
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : !networkError && agents.length > 0 ? (
@@ -423,6 +431,7 @@ export default function ClinicalAgentsPage() {
                     "h-24 relative",
                     agent.is_active === false ? "bg-zinc-600/90 dark:bg-zinc-800/90 backdrop-blur-sm" : "bg-zinc-900 dark:bg-zinc-800"
                   )}>
+                    {canManageAgents && (
                     <div className="absolute top-3 right-3">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -485,7 +494,8 @@ export default function ClinicalAgentsPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
-                    <div className="absolute top-3 left-3 right-16">
+                    )}
+                    <div className={cn("absolute top-3 left-3", canManageAgents ? "right-16" : "right-3")}>
                       <h3 className="text-white font-bold text-base line-clamp-1">
                         {agent.name}
                       </h3>

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import DashboardLayout from '@/components/layout';
 import { dashboardRoutes } from '@/components/routes';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 
 export default async function DashboardRootLayout({
     children
@@ -20,8 +21,8 @@ export default async function DashboardRootLayout({
     // Get user
     const user = await getUser();
 
-    // Check if user is admin
-    if (!user || user.role !== 'ADMIN') {
+    // Only professionals (ADMIN, PROFISSIONAL_SAUDE, ATENDENTE) can access dashboard
+    if (!user || !shouldShowDashboardSidebar(user.role)) {
         redirect('/ai-chat');
     }
 

@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useCallback, Suspense, useContext } from '
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import DashboardLayout from '@/components/layout';
+import { dashboardRoutes } from '@/components/routes';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import MessageBoxChat from '@/components/MessageBoxChat';
 import AudioSummaryPlayer from '@/components/AudioSummaryPlayer';
 import { ChatInput } from '../../ai-chat/ChatInput';
@@ -1227,6 +1229,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
       userDetails={userDetails}
       title={agent.name}
       description={agent.description || 'Agente LLM'}
+      customRoutes={shouldShowDashboardSidebar(userDetails?.role) ? dashboardRoutes : undefined}
       agentInfo={{
         agent: {
           id: agent.id,
