@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, Fragment, useContext, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/layout';
+import { dashboardRoutes } from '@/components/routes';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -429,6 +431,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
       userDetails={userDetails}
       title="Configurações"
       description="Gerencie suas preferências e dados"
+      customRoutes={shouldShowDashboardSidebar(userDetails?.role) ? dashboardRoutes : undefined}
     >
       <div className="flex h-full w-full flex-col lg:flex-row">
         {/* Mobile Menu Button */}
