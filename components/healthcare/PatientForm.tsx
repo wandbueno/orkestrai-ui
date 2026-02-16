@@ -293,10 +293,11 @@ export default function PatientForm({ initialData, onSuccess, onCancel }: Patien
                                                 <SelectTrigger className="mt-1">
                                                     <SelectValue placeholder="Selecione" />
                                                 </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="M">Masculino</SelectItem>
-                                                    <SelectItem value="F">Feminino</SelectItem>
-                                                    <SelectItem value="Outro">Outro</SelectItem>
+                                                <SelectContent className="z-[10002]">
+                                                    <SelectItem value="masculino">Masculino</SelectItem>
+                                                    <SelectItem value="feminino">Feminino</SelectItem>
+                                                    <SelectItem value="outro">Outro</SelectItem>
+                                                    <SelectItem value="nao_informado">Não informado</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         )}
