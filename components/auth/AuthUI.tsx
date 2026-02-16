@@ -50,7 +50,7 @@ export default function AuthUI(props: any) {
   }, [error, status, searchParams, router]);
 
   return (
-    <div className="my-auto mb-auto mt-8 flex flex-col md:mt-[70px] md:max-w-full lg:mt-[130px] lg:max-w-[420px]">
+    <div className="my-auto mb-auto mt-4 flex flex-col md:mt-6 md:max-w-full lg:mt-8 lg:max-w-[420px]">
       {/* Error Message */}
       {error && (
         <Alert variant="destructive" className="mb-4">

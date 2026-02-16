@@ -5,6 +5,7 @@ import { ThemeProvider } from './theme-provider';
 import { ModelProvider } from '@/contexts/ModelContext';
 import { CookieBanner } from '@/components/lgpd/CookieBanner';
 import TokenSync from '@/components/auth/TokenSync';
+import { Toaster } from '@/components/ui/sonner';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,6 +79,7 @@ export default function RootLayout({
             <TokenSync />
             <main id="skip">{children}</main>
             <CookieBanner />
+            <Toaster />
           </ModelProvider>
         </ThemeProvider>
       </body>

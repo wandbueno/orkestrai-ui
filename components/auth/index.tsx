@@ -27,7 +27,7 @@ export default function DefaultAuthLayout(props: DefaultAuthLayoutProps) {
       {/* Left Column: Auth Form */}
       <div className="flex w-full flex-col justify-center px-5 py-10 md:px-10 lg:px-20 xl:w-[50vw] 2xl:w-[56vw] xl:py-0">
         <div className="mx-auto w-full max-w-[450px] xl:max-w-[500px]">
-          <Link className="mb-10 block w-fit text-zinc-950 dark:text-white" href="/">
+          <Link className="mb-4 block w-fit text-zinc-950 dark:text-white" href="/">
             <div className="flex items-center">
               <ChevronLeftIcon className="mr-3 h-[13px] w-[8px] text-zinc-950 dark:text-white" />
               <p className="text-sm font-medium">Voltar ao site</p>

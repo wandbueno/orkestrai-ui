@@ -7,6 +7,9 @@ import { signUp } from '@/utils/auth-helpers/server';
 import { handleRequest } from '@/utils/auth-helpers/client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { toast } from 'sonner';
+import { signUpSchema } from '@/lib/auth-schemas';
 import { Input } from '../ui/input';
 
 // Define prop type with allowEmail boolean
@@ -20,9 +23,46 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
   const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+  const [formValues, setFormValues] = useState({
+    name: '',
+    email: '',
+    password: '',
+    passwordConfirm: ''
+  });
+
+  const isFormValid =
+    formValues.name.trim().length >= 2 &&
+    formValues.email.trim().length > 0 &&
+    formValues.password.length >= 8 &&
+    formValues.passwordConfirm.length > 0 &&
+    formValues.password === formValues.passwordConfirm &&
+    consentGiven;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    setIsSubmitting(true); // Disable the button while the request is being handled
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    const result = signUpSchema.safeParse({
+      name: formData.get('name'),
+      email: formData.get('email'),
+      password: formData.get('password'),
+      passwordConfirm: formData.get('passwordConfirm'),
+      consent: formData.get('consent')
+    });
+
+    if (!result.success) {
+      const msg =
+        result.error.errors[0]?.message ??
+        result.error.message ??
+        'Verifique os dados e tente novamente.';
+      toast.error(msg);
+      return;
+    }
+
+    setIsSubmitting(true);
     await handleRequest(e, signUp, router);
     setIsSubmitting(false);
   };
@@ -30,9 +70,19 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
   return (
     <div className="mb-8">
       <form
-        noValidate={true}
+        noValidate
         className="mb-4"
         onSubmit={(e) => handleSubmit(e)}
+        onInput={(e) => {
+          const form = e.currentTarget;
+          const fd = new FormData(form);
+          setFormValues({
+            name: String(fd.get('name') ?? '').trim(),
+            email: String(fd.get('email') ?? '').trim(),
+            password: String(fd.get('password') ?? ''),
+            passwordConfirm: String(fd.get('passwordConfirm') ?? '')
+          });
+        }}
       >
         <div className="grid gap-2">
           <div className="grid gap-1">
@@ -46,7 +96,6 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
               type="text"
               name="name"
               autoComplete="name"
-              required
             />
             <label className="text-zinc-950 dark:text-white" htmlFor="email">
               Email
@@ -60,7 +109,6 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
               autoCapitalize="none"
               autoComplete="email"
               autoCorrect="off"
-              required
             />
             <label
               className="text-zinc-950 mt-2 dark:text-white"
@@ -68,34 +116,90 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
             >
               Senha
             </label>
-            <Input
-              id="password"
-              placeholder="Sua senha"
-              type="password"
-              name="password"
-              autoComplete="new-password"
-              className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
-              required
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                placeholder="Sua senha"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete="new-password"
+                className="mr-2.5 mb-2 h-full min-h-[44px] w-full pr-12 px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {showPassword ? (
+                  <EyeSlashIcon className="h-5 w-5" />
+                ) : (
+                  <EyeIcon className="h-5 w-5" />
+                )}
+              </Button>
+            </div>
             <label
               className="text-zinc-950 mt-2 dark:text-white"
               htmlFor="passwordConfirm"
             >
               Confirmar Senha
             </label>
-            <Input
-              id="passwordConfirm"
-              placeholder="Confirme sua senha"
-              type="password"
-              name="passwordConfirm"
-              autoComplete="new-password"
-              className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
-              required
+            <div className="relative">
+              <Input
+                id="passwordConfirm"
+                placeholder="Confirme sua senha"
+                type={showPasswordConfirm ? 'text' : 'password'}
+                name="passwordConfirm"
+                autoComplete="new-password"
+                className="mr-2.5 mb-2 h-full min-h-[44px] w-full pr-12 px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
+                aria-label={
+                  showPasswordConfirm ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'
+                }
+              >
+                {showPasswordConfirm ? (
+                  <EyeSlashIcon className="h-5 w-5" />
+                ) : (
+                  <EyeIcon className="h-5 w-5" />
+                )}
+              </Button>
+            </div>
+          </div>
+          <div className="flex items-start space-x-2 mt-4">
+            <input
+              type="checkbox"
+              id="consent"
+              name="consent"
+              checked={consentGiven}
+              onChange={(e) => setConsentGiven(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary dark:border-zinc-600"
             />
+            <label
+              htmlFor="consent"
+              className="text-xs text-muted-foreground leading-tight cursor-pointer"
+            >
+              Li e concordo com os{' '}
+              <Link href="/terms" className="underline hover:text-primary" target="_blank" rel="noopener noreferrer">
+                Termos de Serviço
+              </Link>
+              ,{' '}
+              <Link href="/privacy" className="underline hover:text-primary" target="_blank" rel="noopener noreferrer">
+                Política de Privacidade
+              </Link>
+              {' '}e com o processamento dos meus dados pessoais para fins de fornecimento do serviço.
+            </label>
           </div>
           <Button
             type="submit"
-            disabled={isSubmitting || !consentGiven}
+            disabled={isSubmitting || !isFormValid}
             className="mt-2 flex h-[unset] w-full items-center justify-center rounded-lg px-4 py-4 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
@@ -120,52 +224,26 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
               'Criar Conta'
             )}
           </Button>
-          <p className="text-xs text-center text-muted-foreground mt-4">
-            Ao criar uma conta, você concorda com nossos{' '}
-            <Link href="/terms" className="underline hover:text-primary">
-              Termos de Serviço
-            </Link>{' '}
-            e{' '}
-            <Link href="/privacy" className="underline hover:text-primary">
-              Política de Privacidade
-            </Link>
-            .
-          </p>
-          <div className="flex items-start space-x-2 mt-4">
-            <input
-              type="checkbox"
-              id="consent"
-              name="consent"
-              required
-              checked={consentGiven}
-              onChange={(e) => setConsentGiven(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-            />
-            <label
-              htmlFor="consent"
-              className="text-xs text-muted-foreground leading-tight cursor-pointer"
-            >
-              Concordo com o processamento dos meus dados pessoais conforme descrito na Política de Privacidade, para fins de fornecimento do serviço.
-            </label>
-          </div>
         </div>
       </form>
-      <p>
-        <Link
-          href="/signin/forgot_password"
-          className="font-medium text-zinc-950 dark:text-white text-sm"
-        >
-          Esqueceu sua senha?
-        </Link>
-      </p>
-      <p className="font-medium text-sm dark:text-white">
-        <Link
-          href="/signin"
-          className="font-medium text-sm dark:text-white"
-        >
-          Já tem uma conta?
-        </Link>
-      </p>
+      <div className="flex flex-col sm:flex-row gap-2 mt-4">
+        <Button variant="outline" asChild className="flex-1 rounded-lg">
+          <Link
+            href="/signin/forgot_password"
+            className="font-medium text-zinc-950 dark:text-white text-sm"
+          >
+            Esqueceu sua senha?
+          </Link>
+        </Button>
+        <Button variant="outline" asChild className="flex-1 rounded-lg">
+          <Link
+            href="/signin"
+            className="font-medium text-zinc-950 dark:text-white text-sm"
+          >
+            Já tem uma conta? Entrar
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }
