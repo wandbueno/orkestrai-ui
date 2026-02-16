@@ -255,10 +255,19 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get('email')).trim();
   const password = String(formData.get('password')).trim();
   const passwordConfirm = String(formData.get('passwordConfirm') || formData.get('password')).trim();
-  const name = String(formData.get('name') || email.split('@')[0]).trim(); // Use name from form or email prefix as default
+  const name = String(formData.get('name') || '').trim();
   const dataProcessingConsent = formData.get('consent') === 'on'; // Checkbox sends 'on' if checked
 
   let redirectPath: string;
+
+  if (!name || name.length < 2) {
+    redirectPath = getErrorRedirect(
+      '/signup',
+      'Nome obrigatório.',
+      'Por favor, informe seu nome (mínimo 2 caracteres) para criar a conta.'
+    );
+    return redirectPath;
+  }
 
   if (!isValidEmail(email)) {
     redirectPath = getErrorRedirect(

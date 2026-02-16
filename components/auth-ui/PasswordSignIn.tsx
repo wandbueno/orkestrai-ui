@@ -6,6 +6,9 @@ import { handleRequest } from '@/utils/auth-helpers/client';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { toast } from 'sonner';
+import { signInSchema } from '@/lib/auth-schemas';
 import { Input } from '../ui/input';
 
 // Define prop type with allowEmail boolean
@@ -21,9 +24,32 @@ export default function PasswordSignIn({
   const routerHook = useRouter();
   const router = redirectMethod === 'client' ? routerHook : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formValues, setFormValues] = useState({ email: '', password: '' });
+
+  const isFormValid =
+    formValues.email.trim().length > 0 && formValues.password.length > 0;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    setIsSubmitting(true); // Disable the button while the request is being handled
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    const result = signInSchema.safeParse({
+      email: formData.get('email'),
+      password: formData.get('password')
+    });
+
+    if (!result.success) {
+      const msg =
+        result.error.errors[0]?.message ??
+        result.error.message ??
+        'Verifique os dados e tente novamente.';
+      toast.error(msg);
+      return;
+    }
+
+    setIsSubmitting(true);
     await handleRequest(e, signInWithPassword, router);
     setIsSubmitting(false);
   };
@@ -31,9 +57,17 @@ export default function PasswordSignIn({
   return (
     <div>
       <form
-        noValidate={true}
+        noValidate
         className="mb-4"
         onSubmit={(e) => handleSubmit(e)}
+        onInput={(e) => {
+          const form = e.currentTarget;
+          const fd = new FormData(form);
+          setFormValues({
+            email: String(fd.get('email') ?? '').trim(),
+            password: String(fd.get('password') ?? '')
+          });
+        }}
       >
         <div className="grid gap-2">
           <div className="grid gap-1">
@@ -56,18 +90,35 @@ export default function PasswordSignIn({
             >
               Senha
             </label>
-            <Input
-              id="password"
-              placeholder="Sua senha"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                placeholder="Sua senha"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete="current-password"
+                className="mr-2.5 mb-2 h-full min-h-[44px] w-full pr-12 px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {showPassword ? (
+                  <EyeSlashIcon className="h-5 w-5" />
+                ) : (
+                  <EyeIcon className="h-5 w-5" />
+                )}
+              </Button>
+            </div>
           </div>
           <Button
             type="submit"
-            className="mt-2 flex h-[unset] w-full items-center justify-center rounded-lg px-4 py-4 text-sm font-medium"
+            disabled={isSubmitting || !isFormValid}
+            className="mt-2 flex h-[unset] w-full items-center justify-center rounded-lg px-4 py-4 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <svg
@@ -93,22 +144,24 @@ export default function PasswordSignIn({
           </Button>
         </div>
       </form>
-      <p>
-        <Link
-          href="/signin/forgot_password"
-          className="font-medium text-zinc-950 dark:text-white text-sm"
-        >
-          Esqueceu sua senha?
-        </Link>
-      </p>
-      <p>
-        <Link
-          href="/signup"
-          className="font-medium text-zinc-950 dark:text-white text-sm"
-        >
-          Não tem uma conta? Criar conta
-        </Link>
-      </p>
+      <div className="flex flex-col sm:flex-row gap-2 mt-4">
+        <Button variant="outline" asChild className="flex-1 rounded-lg">
+          <Link
+            href="/signin/forgot_password"
+            className="font-medium text-zinc-950 dark:text-white text-sm"
+          >
+            Esqueceu sua senha?
+          </Link>
+        </Button>
+        <Button variant="outline" asChild className="flex-1 rounded-lg">
+          <Link
+            href="/signup"
+            className="font-medium text-zinc-950 dark:text-white text-sm"
+          >
+            Criar nova conta
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }
