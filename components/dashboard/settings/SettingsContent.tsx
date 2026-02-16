@@ -21,13 +21,16 @@ import {
   RocketLaunchIcon,
   LockClosedIcon,
   LinkIcon,
-  SpeakerWaveIcon
+  SpeakerWaveIcon,
+  EyeIcon,
+  EyeSlashIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { apiClient } from '@/lib/apiClient';
 import { toast } from 'sonner';
+import { passwordSchema } from '@/lib/auth-schemas';
 import PricingPlans from './PricingPlans';
 import {
   Dialog,
@@ -38,6 +41,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import ConnectorsTab from './ConnectorsTab';
+import { PasswordRulesIndicator } from '@/components/auth-ui/PasswordRulesIndicator';
 import { PrivacyDashboard } from '@/components/lgpd/PrivacyDashboard';
 import SummaryPreferencesTab from './SummaryPreferencesTab';
 
@@ -113,6 +117,16 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [newPasswordFocused, setNewPasswordFocused] = useState(false);
+
+  const isPasswordFormValid =
+    currentPassword.trim().length > 0 &&
+    passwordSchema.safeParse(newPassword).success &&
+    newPassword === confirmPassword &&
+    currentPassword !== newPassword;
 
   // Token usage states
   const [tokenStats, setTokenStats] = useState<any>(null);
@@ -811,7 +825,15 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                 </div>
 
                 {/* Password Change Modal */}
-                <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+                <Dialog
+                  open={showPasswordModal}
+                  onOpenChange={(open) => {
+                    setShowPasswordModal(open);
+                    if (!open) {
+                      setNewPasswordFocused(false);
+                    }
+                  }}
+                >
                   <DialogContent className="sm:max-w-[500px]">
                     <DialogHeader>
                       <DialogTitle className="text-xl font-semibold text-zinc-950 dark:text-white">
@@ -827,45 +849,94 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         <Label htmlFor="modal-currentPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
                           Senha atual
                         </Label>
-                        <Input
-                          id="modal-currentPassword"
-                          type="password"
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          placeholder="Digite sua senha atual"
-                          className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
-                        />
+                        <div className="relative">
+                          <Input
+                            id="modal-currentPassword"
+                            type={showCurrentPassword ? 'text' : 'password'}
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            placeholder="Digite sua senha atual"
+                            className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 pr-12"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                            aria-label={showCurrentPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                          >
+                            {showCurrentPassword ? (
+                              <EyeSlashIcon className="h-5 w-5" />
+                            ) : (
+                              <EyeIcon className="h-5 w-5" />
+                            )}
+                          </Button>
+                        </div>
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="modal-newPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
                           Nova senha
                         </Label>
-                        <Input
-                          id="modal-newPassword"
-                          type="password"
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="Mínimo de 8 caracteres"
-                          className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
-                        />
-                        <p className="text-xs text-zinc-500 dark:text-zinc-500">
-                          A senha deve ter no mínimo 8 caracteres
-                        </p>
+                        <PasswordRulesIndicator password={newPassword} isFocused={newPasswordFocused}>
+                          <div className="relative">
+                            <Input
+                              id="modal-newPassword"
+                              type={showNewPassword ? 'text' : 'password'}
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              onFocus={() => setNewPasswordFocused(true)}
+                              onBlur={() => setNewPasswordFocused(false)}
+                              placeholder="Nova senha"
+                              className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 pr-12"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                              onClick={() => setShowNewPassword(!showNewPassword)}
+                              aria-label={showNewPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                            >
+                              {showNewPassword ? (
+                                <EyeSlashIcon className="h-5 w-5" />
+                              ) : (
+                                <EyeIcon className="h-5 w-5" />
+                              )}
+                            </Button>
+                          </div>
+                        </PasswordRulesIndicator>
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="modal-confirmPassword" className="text-sm font-medium text-zinc-950 dark:text-white">
                           Confirmar nova senha
                         </Label>
-                        <Input
-                          id="modal-confirmPassword"
-                          type="password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Digite a nova senha novamente"
-                          className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
-                        />
+                        <div className="relative">
+                          <Input
+                            id="modal-confirmPassword"
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Digite a nova senha novamente"
+                            className="bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 pr-12"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                          >
+                            {showConfirmPassword ? (
+                              <EyeSlashIcon className="h-5 w-5" />
+                            ) : (
+                              <EyeIcon className="h-5 w-5" />
+                            )}
+                          </Button>
+                        </div>
                       </div>
 
                       <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-2">
@@ -876,6 +947,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                             setCurrentPassword('');
                             setNewPassword('');
                             setConfirmPassword('');
+                            setNewPasswordFocused(false);
                           }}
                           className="w-full sm:w-auto"
                           disabled={changingPassword}
@@ -884,13 +956,17 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                         </Button>
                         <Button
                           onClick={async () => {
-                            // Validation
                             if (!currentPassword) {
                               toast.error('Digite sua senha atual');
                               return;
                             }
-                            if (!newPassword || newPassword.length < 8) {
-                              toast.error('A nova senha deve ter no mínimo 8 caracteres');
+                            const pwdResult = passwordSchema.safeParse(newPassword);
+                            if (!pwdResult.success) {
+                              const msg =
+                                pwdResult.error.errors[0]?.message ??
+                                pwdResult.error.message ??
+                                'Verifique os requisitos da senha.';
+                              toast.error(msg);
                               return;
                             }
                             if (newPassword !== confirmPassword) {
@@ -919,14 +995,15 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                               setCurrentPassword('');
                               setNewPassword('');
                               setConfirmPassword('');
+                              setNewPasswordFocused(false);
                             } catch (error: any) {
                               toast.error(error.message || 'Erro ao alterar senha. Verifique se a senha atual está correta.');
                             } finally {
                               setChangingPassword(false);
                             }
                           }}
-                          disabled={changingPassword}
-                          className="bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 w-full sm:w-auto"
+                          disabled={changingPassword || !isPasswordFormValid}
+                          className="bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {changingPassword ? 'Alterando...' : 'Alterar senha'}
                         </Button>

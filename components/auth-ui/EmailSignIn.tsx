@@ -95,7 +95,7 @@ export default function EmailSignIn({
               href="/signup"
               className="font-medium text-sm dark:text-white"
             >
-              Não tem uma conta? Criar conta
+              Criar conta
             </Link>
           </p>
         </>

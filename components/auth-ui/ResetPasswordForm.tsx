@@ -5,9 +5,13 @@ import { updatePassword } from '@/utils/auth-helpers/server';
 import { handleRequest } from '@/utils/auth-helpers/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import { resetPasswordSchema } from '@/lib/auth-schemas';
 import { Input } from '../ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import Link from 'next/link';
+import { PasswordRulesIndicator } from './PasswordRulesIndicator';
+import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 
 interface ResetPasswordFormProps {
   token: string;
@@ -29,6 +33,9 @@ export default function ResetPasswordForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordValue, setPasswordValue] = useState('');
+  const [passwordFocused, setPasswordFocused] = useState(false);
   
   // Get error/status messages from URL params or props
   const error = initialError || searchParams?.get('error');
@@ -51,6 +58,24 @@ export default function ResetPasswordForm({
   }, [error, status, token, email, router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    const result = resetPasswordSchema.safeParse({
+      password: formData.get('password'),
+      passwordConfirm: formData.get('passwordConfirm')
+    });
+
+    if (!result.success) {
+      const msg =
+        result.error.errors[0]?.message ??
+        result.error.message ??
+        'Verifique os dados e tente novamente.';
+      toast.error(msg);
+      return;
+    }
+
     setIsSubmitting(true);
     await handleRequest(e, updatePassword, router);
     setIsSubmitting(false);
@@ -87,9 +112,13 @@ export default function ResetPasswordForm({
       
       <div className="my-8">
         <form
-          noValidate={true}
+          noValidate
           className="mb-4"
           onSubmit={(e) => handleSubmit(e)}
+          onInput={(e) => {
+            const form = e.currentTarget;
+            setPasswordValue(String(new FormData(form).get('password') ?? ''));
+          }}
         >
           {/* Hidden fields for token and email */}
           <input type="hidden" name="token" value={token} />
@@ -100,16 +129,34 @@ export default function ResetPasswordForm({
               <label className="text-zinc-950 dark:text-white" htmlFor="password">
                 Nova Senha
               </label>
-              <Input
-                className="mr-2.5 mb-2 h-full min-h-[44px] w-full px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
-                id="password"
-                placeholder="Digite sua nova senha"
-                type="password"
-                name="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-              />
+              <PasswordRulesIndicator password={passwordValue} isFocused={passwordFocused}>
+                <div className="relative">
+                  <Input
+                    className="mr-2.5 mb-2 h-full min-h-[44px] w-full pr-12 px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
+                    id="password"
+                    placeholder="Digite sua nova senha"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    autoComplete="new-password"
+                    onFocus={() => setPasswordFocused(true)}
+                    onBlur={() => setPasswordFocused(false)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? (
+                      <EyeSlashIcon className="h-5 w-5" />
+                    ) : (
+                      <EyeIcon className="h-5 w-5" />
+                    )}
+                  </Button>
+                </div>
+              </PasswordRulesIndicator>
               <label
                 className="text-zinc-950 dark:text-white"
                 htmlFor="passwordConfirm"
@@ -123,8 +170,6 @@ export default function ResetPasswordForm({
                 type="password"
                 name="passwordConfirm"
                 autoComplete="new-password"
-                minLength={8}
-                required
               />
             </div>
             <Button

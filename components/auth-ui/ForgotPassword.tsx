@@ -80,22 +80,24 @@ export default function ForgotPassword({
           </Button>
         </div>
       </form>
-      <p>
-        <Link
-          href="/signin"
-          className="font-medium text-sm dark:text-white"
-        >
-          Entrar com email e senha
-        </Link>
-      </p>
-      <p>
-        <Link
-          href="/signup"
-          className="font-medium text-sm dark:text-white"
-        >
-          Não tem uma conta? Criar conta
-        </Link>
-      </p>
+      <div className="flex flex-col sm:flex-row gap-2 mt-4">
+        <Button variant="outline" asChild className="flex-1 rounded-lg">
+          <Link
+            href="/signin"
+            className="font-medium text-zinc-950 dark:text-white text-sm"
+          >
+            Entrar com email e senha
+          </Link>
+        </Button>
+        <Button variant="outline" asChild className="flex-1 rounded-lg">
+          <Link
+            href="/signup"
+            className="font-medium text-zinc-950 dark:text-white text-sm"
+          >
+            Criar conta
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

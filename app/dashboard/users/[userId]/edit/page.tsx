@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { apiClient, UserResponse, CargoResponse } from '@/lib/apiClient';
 import { toast } from 'sonner';
+import { passwordSchema } from '@/lib/auth-schemas';
 import {
     ArrowLeftIcon,
     UserIcon,
@@ -32,7 +33,10 @@ import {
     LockClosedIcon,
     BriefcaseIcon,
     ArrowPathIcon as Loader2,
+    EyeIcon,
+    EyeSlashIcon,
 } from '@heroicons/react/24/outline';
+import { PasswordRulesIndicator } from '@/components/auth-ui/PasswordRulesIndicator';
 
 const ROLES = [
     { id: 'ADMIN', name: 'Administrador' },
@@ -54,6 +58,8 @@ export default function EditUserPage() {
     const [isActive, setIsActive] = useState(true);
     const [cargoId, setCargoId] = useState<string>('');
     const [newPassword, setNewPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [passwordFocused, setPasswordFocused] = useState(false);
     const [cargos, setCargos] = useState<CargoResponse[]>([]);
     const [loadingCargos, setLoadingCargos] = useState(false);
 
@@ -96,9 +102,16 @@ export default function EditUserPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user) return;
-        if (newPassword && newPassword.length < 8) {
-            toast.error('A senha deve ter no mínimo 8 caracteres');
-            return;
+        if (newPassword && newPassword.trim()) {
+            const pwdResult = passwordSchema.safeParse(newPassword.trim());
+            if (!pwdResult.success) {
+                const msg =
+                    pwdResult.error.errors[0]?.message ??
+                    pwdResult.error.message ??
+                    'Verifique os requisitos da senha.';
+                toast.error(msg);
+                return;
+            }
         }
         setSaving(true);
         try {
@@ -114,8 +127,13 @@ export default function EditUserPage() {
                 payload.password = newPassword.trim();
             }
             await apiClient.updateUserAdmin(userId, payload);
-            toast.success('Usuário atualizado com sucesso');
-            router.push('/dashboard/users');
+            // Blur and close popover before redirect
+            if (typeof document !== 'undefined') {
+                (document.activeElement as HTMLElement)?.blur();
+            }
+            setPasswordFocused(false);
+            setNewPassword('');
+            router.push('/dashboard/users?updated=1');
         } catch (error: any) {
             toast.error(error.message || 'Erro ao atualizar usuário');
         } finally {
@@ -271,16 +289,36 @@ export default function EditUserPage() {
                                     <LockClosedIcon className="h-3 w-3" />
                                     Nova senha
                                 </Label>
-                                <Input
-                                    id="newPassword"
-                                    type="password"
-                                    value={newPassword}
-                                    onChange={(e) => setNewPassword(e.target.value)}
-                                    placeholder="Deixe em branco para não alterar"
-                                    minLength={8}
-                                    className="h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold"
-                                />
-                                <p className="text-[10px] text-zinc-500 font-medium">Mínimo 8 caracteres. Apenas administradores podem alterar a senha de outros usuários.</p>
+                                <PasswordRulesIndicator password={newPassword} isFocused={passwordFocused}>
+                                    <div className="relative">
+                                        <Input
+                                            id="newPassword"
+                                            type={showPassword ? 'text' : 'password'}
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
+                                            onFocus={() => setPasswordFocused(true)}
+                                            onBlur={() => setPasswordFocused(false)}
+                                            placeholder="Deixe em branco para não alterar"
+                                            autoComplete="new-password"
+                                            className="h-12 pr-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                        >
+                                            {showPassword ? (
+                                                <EyeSlashIcon className="h-5 w-5" />
+                                            ) : (
+                                                <EyeIcon className="h-5 w-5" />
+                                            )}
+                                        </Button>
+                                    </div>
+                                </PasswordRulesIndicator>
+                                <p className="text-[10px] text-zinc-500 font-medium">Apenas administradores podem alterar a senha de outros usuários.</p>
                             </div>
                         </div>
                     </CardContent>

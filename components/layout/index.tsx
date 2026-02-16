@@ -3,7 +3,6 @@
 import Navbar from '@/components/navbar/NavbarAdmin';
 import { routes as defaultRoutes } from '@/components/routes';
 import Sidebar from '@/components/sidebar/Sidebar';
-import { Toaster } from '@/components/ui/sonner';
 import { getActiveRoute } from '@/utils/navigation';
 import { usePathname } from 'next/navigation';
 import {
@@ -91,7 +90,6 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
           <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
             <AgentContext.Provider value={props.agentInfo || { agent: null, fileSearchProps: null }}>
               <div className="dark:bg-background-900 flex h-full w-full bg-white">
-                <Toaster />
                 <Sidebar routes={routes} open={open} setOpen={setOpen} />
                 <div className={`h-full w-full dark:bg-zinc-950 ${isScrollablePage ? 'overflow-y-auto' : 'overflow-hidden'}`}>
                   <main

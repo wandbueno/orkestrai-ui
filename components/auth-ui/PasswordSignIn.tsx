@@ -158,7 +158,7 @@ export default function PasswordSignIn({
             href="/signup"
             className="font-medium text-zinc-950 dark:text-white text-sm"
           >
-            Criar nova conta
+            Não tem uma conta? Criar conta
           </Link>
         </Button>
       </div>

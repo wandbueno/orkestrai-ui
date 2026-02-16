@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
     Table,
     TableBody,
@@ -98,6 +98,7 @@ function DeleteUserModal({
 
 export default function UserManagement() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [users, setUsers] = useState<AdminUserListItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchName, setSearchName] = useState('');
@@ -125,6 +126,15 @@ export default function UserManagement() {
     useEffect(() => {
         fetchUsers();
     }, []);
+
+    // Show success toast when redirected from edit page
+    useEffect(() => {
+        if (searchParams?.get('updated') === '1') {
+            toast.success('Usuário atualizado com sucesso');
+            const t = setTimeout(() => router.replace('/dashboard/users'), 100);
+            return () => clearTimeout(t);
+        }
+    }, [searchParams, router]);
 
     useEffect(() => {
         apiClient.getMyOrganization().then((org) => {

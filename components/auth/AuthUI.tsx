@@ -49,8 +49,14 @@ export default function AuthUI(props: any) {
     }
   }, [error, status, searchParams, router]);
 
+  const isForgotPassword = props.viewProp === 'forgot_password';
+
   return (
-    <div className="my-auto mb-auto mt-4 flex flex-col md:mt-6 md:max-w-full lg:mt-8 lg:max-w-[420px]">
+    <div
+      className={`my-auto mb-auto mt-1 flex flex-col md:max-w-full lg:max-w-[420px] ${
+        isForgotPassword ? 'min-h-[70vh] justify-center' : ''
+      }`}
+    >
       {/* Error Message */}
       {error && (
         <Alert variant="destructive" className="mb-4">
@@ -93,19 +99,21 @@ export default function AuthUI(props: any) {
                 ? 'Digite seu email para receber um link mágico!'
                 : 'Digite seu email e senha para entrar!'}
       </p>
-      {/* OAuth Sign In - Render if allowOauth is true and not update_password view */}
-      {props.viewProp !== 'update_password' && props.allowOauth ? (
+      {/* OAuth Sign In - Render if allowOauth is true, not update_password, and not forgot_password */}
+      {props.viewProp !== 'update_password' && props.viewProp !== 'forgot_password' && props.allowOauth ? (
         <>
           <OauthSignIn />
           {props.viewProp !== 'signup' && <Separator />}
         </>
       ) : (
-        // Debug: Show why OAuth is not rendering (only in development)
-        process.env.NODE_ENV === 'development' && (
-          <div className="text-xs text-red-500 mt-2 p-2 bg-red-50 border border-red-200 rounded">
-            OAuth não renderizado: viewProp={props.viewProp}, allowOauth={String(props.allowOauth)}
-          </div>
-        )
+        // Debug: Show why OAuth is not rendering (only in development, exclude forgot_password and update_password)
+        process.env.NODE_ENV === 'development' &&
+          props.viewProp !== 'forgot_password' &&
+          props.viewProp !== 'update_password' && (
+            <div className="text-xs text-red-500 mt-2 p-2 bg-red-50 border border-red-200 rounded">
+              OAuth não renderizado: viewProp={props.viewProp}, allowOauth={String(props.allowOauth)}
+            </div>
+          )
       )}
       {props.viewProp === 'password_signin' && (
         <PasswordSignIn

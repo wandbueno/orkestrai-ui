@@ -11,6 +11,7 @@ import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { signUpSchema } from '@/lib/auth-schemas';
 import { Input } from '../ui/input';
+import { PasswordRulesIndicator } from './PasswordRulesIndicator';
 
 // Define prop type with allowEmail boolean
 interface SignUpProps {
@@ -25,6 +26,7 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
   const [consentGiven, setConsentGiven] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [formValues, setFormValues] = useState({
     name: '',
     email: '',
@@ -116,30 +118,34 @@ export default function SignUp({ allowEmail, redirectMethod }: SignUpProps) {
             >
               Senha
             </label>
-            <div className="relative">
-              <Input
-                id="password"
-                placeholder="Sua senha"
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                autoComplete="new-password"
-                className="mr-2.5 mb-2 h-full min-h-[44px] w-full pr-12 px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-              >
-                {showPassword ? (
-                  <EyeSlashIcon className="h-5 w-5" />
-                ) : (
-                  <EyeIcon className="h-5 w-5" />
-                )}
-              </Button>
-            </div>
+            <PasswordRulesIndicator password={formValues.password} isFocused={passwordFocused}>
+              <div className="relative">
+                <Input
+                  id="password"
+                  placeholder="Sua senha"
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  autoComplete="new-password"
+                  className="mr-2.5 mb-2 h-full min-h-[44px] w-full pr-12 px-4 py-3 focus:outline-0 dark:placeholder:text-zinc-400"
+                  onFocus={() => setPasswordFocused(true)}
+                  onBlur={() => setPasswordFocused(false)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                >
+                  {showPassword ? (
+                    <EyeSlashIcon className="h-5 w-5" />
+                  ) : (
+                    <EyeIcon className="h-5 w-5" />
+                  )}
+                </Button>
+              </div>
+            </PasswordRulesIndicator>
             <label
               className="text-zinc-950 mt-2 dark:text-white"
               htmlFor="passwordConfirm"

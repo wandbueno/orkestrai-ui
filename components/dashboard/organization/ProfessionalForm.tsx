@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { passwordSchema } from '@/lib/auth-schemas';
 import { IMaskInput } from 'react-imask';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,7 +56,13 @@ const professionalSchema = z.object({
     cargo_id: z.string().min(1, 'Cargo é obrigatório'),
     role: z.string().min(1, 'Nível de acesso é obrigatório'),
     is_active: z.boolean().default(true),
-    password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres').max(128, 'Senha deve ter no máximo 128 caracteres').optional().or(z.literal('')),
+    password: z
+      .union([
+        z.literal(''),
+        passwordSchema
+      ])
+      .optional()
+      .default(''),
 });
 
 type ProfessionalFormValues = z.infer<typeof professionalSchema>;
@@ -283,8 +290,8 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
                                     <Input
                                         id="password"
                                         type="password"
-                                        placeholder="Digite uma nova senha ou deixe vazio"
-                                        maxLength={128}
+                                        placeholder="Digite uma nova senha ou deixe vazio (mín. 8, maiúscula, minúscula, número, especial)"
+                                        maxLength={100}
                                         className={cn(
                                             "h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold transition-all focus:ring-zinc-950",
                                             errors.password && "border-red-500 focus:ring-red-500"
