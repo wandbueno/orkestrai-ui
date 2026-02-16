@@ -22,13 +22,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { apiClient, UserResponse } from '@/lib/apiClient';
+import { apiClient, UserResponse, CargoResponse } from '@/lib/apiClient';
 import { toast } from 'sonner';
 import {
     ArrowLeftIcon,
     UserIcon,
     EnvelopeIcon,
     ShieldCheckIcon,
+    LockClosedIcon,
+    BriefcaseIcon,
     ArrowPathIcon as Loader2,
 } from '@heroicons/react/24/outline';
 
@@ -50,6 +52,10 @@ export default function EditUserPage() {
     const [name, setName] = useState('');
     const [role, setRole] = useState<string>('PACIENTE');
     const [isActive, setIsActive] = useState(true);
+    const [cargoId, setCargoId] = useState<string>('');
+    const [newPassword, setNewPassword] = useState('');
+    const [cargos, setCargos] = useState<CargoResponse[]>([]);
+    const [loadingCargos, setLoadingCargos] = useState(false);
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -60,6 +66,7 @@ export default function EditUserPage() {
                 setName(data.name);
                 setRole(data.role ?? 'PACIENTE');
                 setIsActive(data.is_active ?? true);
+                setCargoId(data.cargo_id ?? '__none__');
             } catch (error: any) {
                 toast.error(error.message || 'Usuário não encontrado');
                 router.push('/dashboard/users');
@@ -70,12 +77,43 @@ export default function EditUserPage() {
         fetchUser();
     }, [userId, router]);
 
+    useEffect(() => {
+        if (!user?.organization_id) return;
+        const fetchCargos = async () => {
+            try {
+                setLoadingCargos(true);
+                const list = await apiClient.getCargos(user.organization_id!);
+                setCargos(list);
+            } catch (error) {
+                toast.error('Erro ao carregar cargos');
+            } finally {
+                setLoadingCargos(false);
+            }
+        };
+        fetchCargos();
+    }, [user?.organization_id]);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user) return;
+        if (newPassword && newPassword.length < 8) {
+            toast.error('A senha deve ter no mínimo 8 caracteres');
+            return;
+        }
         setSaving(true);
         try {
-            await apiClient.updateUserAdmin(userId, { name, role, is_active: isActive });
+            const payload: Parameters<typeof apiClient.updateUserAdmin>[1] = {
+                name,
+                role,
+                is_active: isActive,
+                ...(cargoId && cargoId !== '__none__'
+                    ? { cargo_id: cargoId }
+                    : user.organization_id ? { clear_cargo: true } : {}),
+            };
+            if (newPassword.trim()) {
+                payload.password = newPassword.trim();
+            }
+            await apiClient.updateUserAdmin(userId, payload);
             toast.success('Usuário atualizado com sucesso');
             router.push('/dashboard/users');
         } catch (error: any) {
@@ -199,6 +237,50 @@ export default function EditUserPage() {
                                         className="data-[state=checked]:bg-zinc-950"
                                     />
                                 </div>
+                                {user.organization_id && (
+                                    <div className="space-y-2 md:col-span-2">
+                                        <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-2">
+                                            <BriefcaseIcon className="h-3 w-3" />
+                                            Cargo
+                                        </Label>
+                                        <Select value={cargoId || '__none__'} onValueChange={setCargoId}>
+                                            <SelectTrigger className="h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold">
+                                                <SelectValue placeholder={loadingCargos ? 'Carregando...' : 'Selecione o cargo'} />
+                                            </SelectTrigger>
+                                            <SelectContent className="rounded-xl border-zinc-100 dark:border-zinc-800">
+                                                <SelectItem value="__none__" className="font-bold py-3">Nenhum</SelectItem>
+                                                {cargos.map((c) => (
+                                                    <SelectItem key={c.id} value={c.id} className="font-bold py-3">
+                                                        {c.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="space-y-6 pt-6 border-t border-zinc-100 dark:border-zinc-800">
+                            <div className="flex items-center gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-4">
+                                <span className="flex items-center justify-center h-6 w-6 rounded-full bg-zinc-950 dark:bg-zinc-100 text-[10px] font-black text-white dark:text-zinc-950">03</span>
+                                <h3 className="text-xs font-black text-zinc-950 dark:text-white uppercase tracking-widest">Alterar Senha (apenas admin)</h3>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="newPassword" className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-2">
+                                    <LockClosedIcon className="h-3 w-3" />
+                                    Nova senha
+                                </Label>
+                                <Input
+                                    id="newPassword"
+                                    type="password"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    placeholder="Deixe em branco para não alterar"
+                                    minLength={8}
+                                    className="h-12 bg-zinc-50/50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 rounded-lg font-bold"
+                                />
+                                <p className="text-[10px] text-zinc-500 font-medium">Mínimo 8 caracteres. Apenas administradores podem alterar a senha de outros usuários.</p>
                             </div>
                         </div>
                     </CardContent>

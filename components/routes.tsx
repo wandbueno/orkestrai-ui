@@ -79,7 +79,7 @@ export const dashboardRoutes: IRoute[] = [
     collapse: false
   },
   {
-    name: 'Agentes da Organização',
+    name: 'Agentes',
     path: '/dashboard/clinical-agents',
     icon: (
       <UserGroupOutlineIcon className="h-4 w-4 text-inherit" />

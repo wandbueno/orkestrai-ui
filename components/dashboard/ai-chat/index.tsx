@@ -5,6 +5,8 @@ import MessageBoxChat from '@/components/MessageBoxChat';
 import AudioSummaryPlayer from '@/components/AudioSummaryPlayer';
 import { ChatInput } from './ChatInput';
 import DashboardLayout from '@/components/layout';
+import { dashboardRoutes } from '@/components/routes';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/Logo';
 import Image from 'next/image';
@@ -1152,6 +1154,7 @@ export default function Chat(props: Props) {
       userDetails={props.userDetails}
       title="OrkestrAI"
       description="Chat with AI agents"
+      customRoutes={shouldShowDashboardSidebar(props.userDetails?.role) ? dashboardRoutes : undefined}
     >
       <div className="relative flex h-full w-full flex-col overflow-hidden">
         {/* Messages Area - uses flex-1 to fill available space above the input */}

@@ -26,6 +26,7 @@ import {
   MagnifyingGlassIcon,
   FunnelIcon,
   XMarkIcon,
+  PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 import {
   DropdownMenu,
@@ -231,7 +232,11 @@ export default function ClinicalAgentsPage() {
   };
 
   const handleStartChat = (agentId: string) => {
-    router.push(`/agents/${agentId}`);
+    const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    const appointmentId = params.get('appointment_id');
+    const patientId = params.get('patient_id');
+    const qs = (appointmentId || patientId) ? `?appointment_id=${appointmentId || ''}&patient_id=${patientId || ''}` : '';
+    router.push(`/agents/${agentId}${qs}`);
   };
 
   const formatRoleName = (role: string): string => {
@@ -445,6 +450,21 @@ export default function ClinicalAgentsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-52 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const isOrgAgent = !!(agent.organization_id || agent.branch_id);
+                              router.push(
+                                isOrgAgent
+                                  ? `/dashboard/clinical-agents/${agent.id}/edit`
+                                  : `/agents/${agent.id}/edit`
+                              );
+                            }}
+                            className="text-zinc-950 dark:text-white focus:bg-zinc-100 dark:focus:bg-zinc-800 cursor-pointer"
+                          >
+                            <PencilSquareIcon className="h-4 w-4 mr-2 text-zinc-500" />
+                            <span className="text-sm">Editar</span>
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={(e) => {
                               e.stopPropagation();

@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useContext, useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { UserDetailsContext } from '@/contexts/layout';
+import { canCreateAppointments } from '@/lib/roles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +38,8 @@ type ViewMode = 'day' | 'week' | 'month';
 
 export default function ScheduleManagement() {
     const router = useRouter();
+    const userDetails = useContext(UserDetailsContext);
+    const canCreate = canCreateAppointments(userDetails?.role);
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [viewMode, setViewMode] = useState<ViewMode>('day');
     const [appointments, setAppointments] = useState<any[]>([]);
@@ -180,7 +184,11 @@ export default function ScheduleManagement() {
                 </div>
             ) : filteredAppointments.length > 0 ? (
                 filteredAppointments.map((apt) => (
-                    <Card key={apt.id} className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 hover:ring-zinc-400 dark:hover:ring-zinc-600 transition-all overflow-hidden group">
+                    <Card
+                        key={apt.id}
+                        className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 hover:ring-zinc-400 dark:hover:ring-zinc-600 transition-all overflow-hidden group cursor-pointer"
+                        onClick={() => router.push(`/dashboard/schedule/${apt.id}`)}
+                    >
                         <div className="flex">
                             <div className={`w-1.5 ${apt.status === 'confirmado' ? 'bg-emerald-500' : apt.status === 'agendado' ? 'bg-blue-500' : apt.status === 'cancelado' ? 'bg-red-500' : 'bg-zinc-300'}`} />
                             <CardContent className="p-5 flex-1 flex items-center justify-between">
@@ -242,13 +250,15 @@ export default function ScheduleManagement() {
                             {hasActiveFilters ? 'Tente ajustar os filtros de busca.' : 'Aproveite para organizar suas tarefas ou criar um novo horário.'}
                         </p>
                     </div>
-                    <Button
-                        variant="outline"
-                        className="rounded-xl font-bold uppercase text-[10px] tracking-widest"
-                        onClick={() => router.push(`/dashboard/schedule/new?date=${format(selectedDate, 'yyyy-MM-dd')}`)}
-                    >
-                        Adicionar Horário
-                    </Button>
+                    {canCreate && (
+                        <Button
+                            variant="outline"
+                            className="rounded-xl font-bold uppercase text-[10px] tracking-widest"
+                            onClick={() => router.push(`/dashboard/schedule/new?date=${format(selectedDate, 'yyyy-MM-dd')}`)}
+                        >
+                            Adicionar Horário
+                        </Button>
+                    )}
                 </Card>
             )}
         </div>
@@ -450,13 +460,15 @@ export default function ScheduleManagement() {
                             <ChevronRightIcon className="h-4 w-4" />
                         </Button>
                     </div>
-                    <Button
-                        className="h-10 px-4 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-xl font-bold flex items-center gap-2 ml-2 uppercase text-[10px] tracking-widest shadow-lg transition-all hover:opacity-90"
-                        onClick={() => router.push(`/dashboard/schedule/new?date=${format(selectedDate, 'yyyy-MM-dd')}`)}
-                    >
-                        <PlusIcon className="h-4 w-4 stroke-[3]" />
-                        Novo Agendamento
-                    </Button>
+                    {canCreate && (
+                        <Button
+                            className="h-10 px-4 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-xl font-bold flex items-center gap-2 ml-2 uppercase text-[10px] tracking-widest shadow-lg transition-all hover:opacity-90"
+                            onClick={() => router.push(`/dashboard/schedule/new?date=${format(selectedDate, 'yyyy-MM-dd')}`)}
+                        >
+                            <PlusIcon className="h-4 w-4 stroke-[3]" />
+                            Novo Agendamento
+                        </Button>
+                    )}
                 </div>
             </div>
 

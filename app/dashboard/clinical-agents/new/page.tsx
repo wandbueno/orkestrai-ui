@@ -69,6 +69,8 @@ const ACTION_LABELS: Record<string, { name: string; description: string }> = {
   'saude.paciente.buscar': { name: 'Buscar Paciente', description: 'Buscar dados de pacientes' },
   'saude.paciente.cadastrar_dados_basicos': { name: 'Cadastrar Paciente', description: 'Cadastrar dados básicos do paciente' },
   'saude.prontuario.buscar': { name: 'Buscar Prontuário', description: 'Buscar prontuário médico' },
+  'saude.prontuario.adicionar_registro': { name: 'Adicionar Registro', description: 'Adicionar registro ao prontuário (anamnese, prescrição, etc)' },
+  'saude.triagem.gravar': { name: 'Gravar Triagem', description: 'Gravar dados de triagem no prontuário do paciente' },
   'saude.exames.buscar': { name: 'Buscar Exames', description: 'Buscar resultados de exames' },
 };
 
@@ -194,7 +196,27 @@ function CustomSteps({ activeStep }: { activeStep: number }) {
   );
 }
 
-export default function CreateClinicalAgentPage() {
+interface ClinicalAgentFormProps {
+  mode?: 'create' | 'edit';
+  agentId?: string;
+  initialAgent?: {
+    id: string;
+    name: string;
+    description?: string;
+    instruction?: string;
+    model: string;
+    tools?: string[];
+    use_file_search?: boolean;
+    icon?: string | null;
+    categories?: { id: number }[];
+    allowed_roles?: string[];
+    organization_id?: string;
+    branch_id?: string;
+    vertical?: string;
+  };
+}
+
+export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: ClinicalAgentFormProps) {
   const router = useRouter();
   const { theme, systemTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -207,16 +229,18 @@ export default function CreateClinicalAgentPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
 
   // Form state
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [instruction, setInstruction] = useState('');
-  const [model, setModel] = useState('');
-  const [selectedTools, setSelectedTools] = useState<string[]>([]);
-  const [useFileSearch, setUseFileSearch] = useState(false);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
-  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
-  const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
+  const [name, setName] = useState(initialAgent?.name ?? '');
+  const [description, setDescription] = useState(initialAgent?.description ?? '');
+  const [instruction, setInstruction] = useState(initialAgent?.instruction ?? '');
+  const [model, setModel] = useState(initialAgent?.model ?? '');
+  const [selectedTools, setSelectedTools] = useState<string[]>(initialAgent?.tools ?? []);
+  const [useFileSearch, setUseFileSearch] = useState(initialAgent?.use_file_search ?? false);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>(
+    initialAgent?.categories?.map((c) => c.id) ?? []
+  );
+  const [selectedIcon, setSelectedIcon] = useState<string | null>(initialAgent?.icon ?? null);
+  const [selectedRoles, setSelectedRoles] = useState<string[]>(initialAgent?.allowed_roles ?? []);
+  const [selectedBranchId, setSelectedBranchId] = useState<string | null>(initialAgent?.branch_id ?? null);
   const [verticalTools, setVerticalTools] = useState<Array<{ id: string; name: string; description: string }>>([]);
   const [loadingVerticalTools, setLoadingVerticalTools] = useState(false);
   const [toolsSearchQuery, setToolsSearchQuery] = useState('');
@@ -303,7 +327,7 @@ export default function CreateClinicalAgentPage() {
         }
 
         setModels(allModels);
-        if (allModels.length > 0) {
+        if (allModels.length > 0 && mode === 'create') {
           setModel(allModels[0].id);
         }
       } catch (error) {
@@ -432,13 +456,10 @@ export default function CreateClinicalAgentPage() {
       const agentData: any = {
         name: name.trim(),
         description: description.trim() || undefined,
-        agent_type: 'llm',
         instruction: instruction.trim(),
         model: model,
         tools: selectedTools.length > 0 ? selectedTools : undefined,
         use_file_search: useFileSearch,
-        is_favorite: false,
-        is_public: false,
         icon: selectedIcon || undefined,
         category_ids: selectedCategoryIds,
         vertical: organization.vertical,
@@ -447,8 +468,16 @@ export default function CreateClinicalAgentPage() {
         allowed_roles: selectedRoles,
       };
 
-      await apiClient.post('/api/agents', agentData);
-      toast.success('Agente criado com sucesso!');
+      if (mode === 'edit' && agentId) {
+        await apiClient.put(`/api/agents/${agentId}`, agentData);
+        toast.success('Agente atualizado com sucesso!');
+      } else {
+        agentData.agent_type = 'llm';
+        agentData.is_favorite = false;
+        agentData.is_public = false;
+        await apiClient.post('/api/agents', agentData);
+        toast.success('Agente criado com sucesso!');
+      }
       router.push('/dashboard/clinical-agents');
     } catch (error: any) {
       toast.error(error.message || 'Falha ao criar agente.');
@@ -519,10 +548,12 @@ export default function CreateClinicalAgentPage() {
           </Button>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-zinc-900 dark:text-white leading-tight">
-              Criar Agente Clínico
+              {mode === 'edit' ? 'Editar Agente Clínico' : 'Criar Agente Clínico'}
             </h1>
             <p className="text-xs sm:text-sm md:text-base text-zinc-600 dark:text-zinc-400 mt-1">
-              Configure um agente de IA especializado para sua organização de saúde
+              {mode === 'edit'
+                ? 'Atualize as configurações do agente de IA da sua organização'
+                : 'Configure um agente de IA especializado para sua organização de saúde'}
             </p>
           </div>
         </div>
@@ -1071,12 +1102,12 @@ export default function CreateClinicalAgentPage() {
                     {loading ? (
                       <div className="flex items-center gap-2">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Criando...</span>
+                        <span>{mode === 'edit' ? 'Salvando...' : 'Criando...'}</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
                         <RocketLaunchIcon className="w-4 h-4" />
-                        <span>Criar Agente</span>
+                        <span>{mode === 'edit' ? 'Salvar Alterações' : 'Criar Agente'}</span>
                       </div>
                     )}
                   </Button>
@@ -1088,4 +1119,8 @@ export default function CreateClinicalAgentPage() {
       </div>
     </div>
   );
+}
+
+export default function CreateClinicalAgentPage() {
+  return <ClinicalAgentForm mode="create" />;
 }
