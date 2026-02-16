@@ -81,22 +81,26 @@ export default function BranchManagementPage() {
         {
             title: 'Gestão de Equipe',
             description: 'Gerencie profissionais, escalas e permissões desta unidade.',
-            icon: UsersIcon
+            icon: UsersIcon,
+            href: `/dashboard/organization/${branchId}/team`
         },
         {
             title: 'Pacientes & Prontuários',
             description: 'Histórico clínico, anamneses e documentos dos pacientes.',
-            icon: HeartIcon
+            icon: HeartIcon,
+            href: '/dashboard/patients'
         },
         {
             title: 'Agenda & Atendimento',
             description: 'Controle de horários, confirmações e salas de espera.',
-            icon: CalendarIcon
+            icon: CalendarIcon,
+            href: '/dashboard/schedule'
         },
         {
             title: 'Exames & Laudos',
             description: 'Gerenciamento de solicitações e resultados laboratoriais.',
-            icon: BeakerIcon
+            icon: BeakerIcon,
+            href: '/dashboard/exams'
         }
     ];
 
@@ -213,15 +217,11 @@ export default function BranchManagementPage() {
                             </Card>
                         );
 
-                        if (card.title === 'Gestão de Equipe') {
-                            return (
-                                <Link key={index} href={`/dashboard/organization/${branchId}/team`}>
-                                    {cardContent}
-                                </Link>
-                            );
-                        }
-
-                        return cardContent;
+                        return (
+                            <Link key={index} href={card.href}>
+                                {cardContent}
+                            </Link>
+                        );
                     })}
                 </div>
             </div>
