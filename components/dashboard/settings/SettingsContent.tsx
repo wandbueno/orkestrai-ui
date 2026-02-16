@@ -1237,13 +1237,19 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
                             </span>
                           </div>
 
-                          {getUsagePercentage() > 90 && (
+                          {(getUsagePercentage() >= 100 || getTokenValue(tokenStats?.tokens?.remaining) <= 0) ? (
+                            <div className="mt-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                              <p className="text-sm text-red-800 dark:text-red-200">
+                                Limite de uso atingido. Procure o administrador da sua unidade ou organização.
+                              </p>
+                            </div>
+                          ) : getUsagePercentage() > 90 ? (
                             <div className="mt-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
                               <p className="text-sm text-red-800 dark:text-red-200">
                                 ⚠️ Você está próximo do limite mensal. Considere fazer upgrade do seu plano.
                               </p>
                             </div>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     </div>

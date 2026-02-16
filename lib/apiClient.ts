@@ -317,6 +317,9 @@ class ApiClient {
       if (data.enabled_mcps !== undefined && Array.isArray(data.enabled_mcps)) {
         formData.append('enabled_mcps', JSON.stringify(data.enabled_mcps));
       }
+      if (data.session_metadata && typeof data.session_metadata === 'object') {
+        formData.append('session_metadata', JSON.stringify(data.session_metadata));
+      }
 
       // Add files (limit to 5)
       const filesToUpload = files.slice(0, 5);
@@ -510,7 +513,14 @@ class ApiClient {
     return this.get(`/api/user/${userId}`);
   }
 
-  async updateUserAdmin(userId: string, data: { name?: string; role?: string; is_active?: boolean }): Promise<UserResponse> {
+  async updateUserAdmin(userId: string, data: {
+    name?: string;
+    role?: string;
+    is_active?: boolean;
+    cargo_id?: string | null;
+    clear_cargo?: boolean;
+    password?: string;
+  }): Promise<UserResponse> {
     return this.axiosInstance.patch(`/api/user/${userId}`, data).then(res => res.data);
   }
 
@@ -624,6 +634,10 @@ class ApiClient {
     return this.get(`/api/saude/patients${qs ? `?${qs}` : ''}`);
   }
 
+  async getAppointmentDetails(appointmentId: string): Promise<any> {
+    return this.get(`/api/saude/appointments/${appointmentId}`);
+  }
+
   async getAppointments(params?: { date_from?: string; date_to?: string; patient_id?: string; branch_id?: string; status?: string }): Promise<{ count: number; appointments: any[] }> {
     const searchParams = new URLSearchParams();
     if (params?.date_from) searchParams.set('date_from', params.date_from);
@@ -666,6 +680,27 @@ class ApiClient {
   async updateAppointmentStatus(appointmentId: string, status: string): Promise<{ id: string; status: string; message: string }> {
     return this.patch(`/api/saude/appointments/${appointmentId}/status`, { status });
   }
+
+  async getPatientRecords(
+    patientId: string,
+    params?: { record_type?: string; appointment_id?: string; limit?: number; offset?: number }
+  ): Promise<{ total: number; records: any[] }> {
+    const searchParams = new URLSearchParams();
+    if (params?.record_type) searchParams.set('record_type', params.record_type);
+    if (params?.appointment_id) searchParams.set('appointment_id', params.appointment_id);
+    if (params?.limit) searchParams.set('limit', String(params.limit));
+    if (params?.offset) searchParams.set('offset', String(params.offset));
+    const qs = searchParams.toString();
+    return this.get(`/api/saude/patients/${patientId}/records${qs ? `?${qs}` : ''}`);
+  }
+
+  async getAppointmentRecords(appointmentId: string): Promise<{ records: any[] }> {
+    return this.get(`/api/saude/appointments/${appointmentId}/records`);
+  }
+
+  async getRecordDetail(recordId: string): Promise<any> {
+    return this.get(`/api/saude/records/${recordId}`);
+  }
 }
 
 // Export singleton instance
@@ -685,6 +720,10 @@ export interface UserResponse {
   role?: string | null;
   avatar_url?: string | null;
   preferences?: Record<string, any>;
+  branch_id?: string | null;
+  organization_id?: string | null;
+  cargo_id?: string | null;
+  cargo_name?: string | null;
 }
 
 /** User list item from admin list (includes branch and cargo for display). */
@@ -703,6 +742,7 @@ export interface ChatRequest {
   file_search_store_ids?: number[];  // IDs of File Search Stores for RAG
   file_search_file_ids?: number[];   // Specific file IDs for RAG (optional)
   enabled_mcps?: string[];  // List of enabled MCP provider names for this conversation
+  session_metadata?: Record<string, any>;  // e.g. {appointment_id, patient_id} for triagem
 }
 
 export interface ChatResponse {

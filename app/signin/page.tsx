@@ -4,6 +4,7 @@ import ClearAuthData from '@/components/auth/ClearAuthData';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getUser } from '@/utils/auth/queries';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import {
   getAuthTypes,
   getViewTypes,
@@ -53,7 +54,10 @@ export default async function SignIn({
       // Use same domain as other login methods for consistency
       domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
     });
-    return redirect('/ai-chat');
+    // Dashboard roles (ADMIN, PROFISSIONAL_SAUDE, ATENDENTE) go to dashboard; PACIENTE to ai-chat
+    const userAfterOAuth = await getUser();
+    const targetPath = userAfterOAuth && shouldShowDashboardSidebar(userAfterOAuth.role) ? '/dashboard' : '/ai-chat';
+    return redirect(targetPath);
   }
 
   // CRITICAL: If token was just cleared, don't process any tokens or check user
@@ -86,12 +90,13 @@ export default async function SignIn({
     );
   }
 
-  // Check if the user is already logged in and redirect to ai-chat if so
-  // Only check if we're not in a cleared state
+  // Check if the user is already logged in - redirect to appropriate home
+  // Dashboard roles (ADMIN, PROFISSIONAL_SAUDE, ATENDENTE) -> /dashboard; PACIENTE -> /ai-chat
   const user = await getUser();
 
   if (user) {
-    return redirect('/ai-chat');
+    const targetPath = shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
+    return redirect(targetPath);
   }
 
   // Default to password_signin view

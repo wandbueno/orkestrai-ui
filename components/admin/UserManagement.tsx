@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
     Table,
     TableBody,
@@ -33,6 +34,7 @@ import {
     XMarkIcon,
     PencilSquareIcon,
     TrashIcon,
+    PlusIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
@@ -95,6 +97,7 @@ function DeleteUserModal({
 }
 
 export default function UserManagement() {
+    const router = useRouter();
     const [users, setUsers] = useState<AdminUserListItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchName, setSearchName] = useState('');
@@ -181,13 +184,31 @@ export default function UserManagement() {
         }
     };
 
+    const firstBranchId = branches[0]?.id;
+    const handleAddUser = () => {
+        if (firstBranchId) {
+            router.push(`/dashboard/organization/${firstBranchId}/team?create=true`);
+        } else {
+            toast.error('Nenhuma unidade encontrada. Cadastre uma unidade primeiro.');
+        }
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-20">
-            <div className="space-y-2">
-                <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Usuários da Organização</h1>
-                <p className="text-zinc-500 dark:text-zinc-400 font-medium">
-                    Gerencie permissões e acesso dos usuários da sua organização.
-                </p>
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div className="space-y-2">
+                    <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Usuários da Organização</h1>
+                    <p className="text-zinc-500 dark:text-zinc-400 font-medium">
+                        Gerencie permissões e acesso dos usuários da sua organização.
+                    </p>
+                </div>
+                <Button
+                    onClick={handleAddUser}
+                    className="h-12 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 text-white rounded-xl shadow-md font-black text-xs uppercase tracking-wider transition-all shrink-0"
+                >
+                    <PlusIcon className="h-4 w-4 mr-2 stroke-[3]" />
+                    Adicionar novo usuário
+                </Button>
             </div>
 
             {/* Filters Section - same design as team page (DESIGN_SYSTEM.md) */}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
     Card,
     CardHeader,
@@ -111,6 +111,7 @@ function DeleteConfirmationModal({
 export default function TeamManagementPage() {
     const params = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const branchId = params.branchId as string;
 
     const [loading, setLoading] = useState(true);
@@ -185,6 +186,14 @@ export default function TeamManagementPage() {
         if (!branchId) return;
         fetchProfessionals();
     }, [branchId, currentPage, searchName, filterRole, filterCargoId]);
+
+    // Abrir formulário de criação quando ?create=true na URL
+    useEffect(() => {
+        if (searchParams.get('create') === 'true' && branch && view === 'list') {
+            setView('create');
+            router.replace(`/dashboard/organization/${branchId}/team`, { scroll: false });
+        }
+    }, [searchParams, branch, branchId, view, router]);
 
     const totalPages = Math.ceil(totalProfessionals / itemsPerPage) || 1;
     const currentItems = team ?? [];

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { UserResponse } from '@/lib/apiClient';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import { useTheme } from 'next-themes';
 import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 import { Logo } from '@/components/ui/Logo';
@@ -71,9 +72,9 @@ export default function LandingNavbar({ user }: LandingNavbarProps) {
                     </button>
 
                     {user ? (
-                        <Link href={user.role === 'ADMIN' ? '/dashboard' : '/ai-chat'}>
+                        <Link href={shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat'}>
                             <Button className="transition-all bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100">
-                                {user.role === 'ADMIN' ? 'Dashboard' : 'AI Chat'}
+                                {shouldShowDashboardSidebar(user.role) ? 'Dashboard' : 'AI Chat'}
                             </Button>
                         </Link>
                     ) : (

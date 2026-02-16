@@ -117,7 +117,7 @@ export default function ClinicalAgentsUserPage() {
       if (error.message?.includes('403') || error.message?.includes('Usuário sem organização')) {
         setHasOrganization(false);
       } else {
-        toast.error('Erro ao carregar agentes da organização.');
+        toast.error('Erro ao carregar agentes.');
       }
     } finally {
       setLoading(false);
@@ -167,7 +167,7 @@ export default function ClinicalAgentsUserPage() {
       <DashboardLayout
         user={user}
         userDetails={userDetails}
-        title="Agentes da Organização"
+        title="Agentes"
         description="Agentes de IA especializados para sua organização"
       >
         <div className="flex items-center justify-center h-[60vh]">
@@ -183,7 +183,7 @@ export default function ClinicalAgentsUserPage() {
       <DashboardLayout
         user={user}
         userDetails={userDetails}
-        title="Agentes da Organização"
+        title="Agentes"
         description="Agentes de IA especializados para sua organização"
       >
         <div className="mx-auto max-w-2xl text-center py-16">
@@ -219,7 +219,7 @@ export default function ClinicalAgentsUserPage() {
     <DashboardLayout
       user={user}
       userDetails={userDetails}
-      title="Agentes da Organização"
+      title="Agentes"
       description="Agentes de IA especializados para sua organização"
     >
       <div className="mx-auto max-w-7xl space-y-6">
@@ -237,7 +237,7 @@ export default function ClinicalAgentsUserPage() {
             <div>
               <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans flex items-center gap-2">
                 <SparklesIcon className="h-8 w-8 text-zinc-700 dark:text-zinc-300" />
-                Agentes da Organização
+                Agentes
               </h1>
               <p className="text-base text-zinc-600 dark:text-zinc-400 mt-1">
                 Agentes de IA configurados para sua organização

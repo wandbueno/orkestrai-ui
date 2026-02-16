@@ -683,6 +683,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         .filter(([_, enabled]) => enabled)
         .map(([provider, _]) => provider);
 
+      const appointmentIdDefault = searchParams?.get('appointment_id');
+      const patientIdDefault = searchParams?.get('patient_id');
+      const sessionMetadataDefault = (appointmentIdDefault || patientIdDefault) ? { appointment_id: appointmentIdDefault || undefined, patient_id: patientIdDefault || undefined } : undefined;
+
       const requestBody = {
         message: defaultMessage,
         agent_id: agent.id,
@@ -691,6 +695,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
         enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
+        session_metadata: sessionMetadataDefault,  // For triagem: appointment_id, patient_id from URL
       };
 
       // Accumulated response content from API
@@ -980,6 +985,10 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         .filter(([_, enabled]) => enabled)
         .map(([provider, _]) => provider);
 
+      const appointmentId = searchParams?.get('appointment_id');
+      const patientId = searchParams?.get('patient_id');
+      const sessionMetadata = (appointmentId || patientId) ? { appointment_id: appointmentId || undefined, patient_id: patientId || undefined } : undefined;
+
       const requestBody = {
         message: messageText,
         agent_id: agent.id,
@@ -992,6 +1001,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
         file_search_store_ids: agent.use_file_search && selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
         file_search_file_ids: agent.use_file_search && selectedFileIds.length > 0 ? selectedFileIds : undefined,
         enabled_mcps: enabledMcpsArray,  // Always send array, empty [] means no MCPs enabled
+        session_metadata: sessionMetadata,  // For triagem: appointment_id, patient_id from URL
       };
 
       // Debug: Log the model being sent
