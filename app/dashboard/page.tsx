@@ -78,7 +78,7 @@ export default function DashboardOverview() {
           <BuildingOfficeIcon className="h-16 w-16 text-zinc-900 dark:text-white" />
         </div>
         <div className="space-y-3">
-          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Bem-vindo ao OrkestrAI Saúde</h1>
+          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Bem-vindo ao OrkestrAI</h1>
           <p className="text-lg text-zinc-500 dark:text-zinc-400">
             Para começar a gerenciar sua rede, é necessário primeiro cadastrar sua organização principal (Matriz).
           </p>
