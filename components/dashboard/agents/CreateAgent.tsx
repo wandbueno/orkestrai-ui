@@ -284,7 +284,7 @@ export default function CreateAgent(props: Props) {
 
   // Workflow config
   const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>([]);
-  const [selectedLoopAgent, setSelectedLoopAgent] = useState<string | null>(null);
+  const [selectedLoopAgents, setSelectedLoopAgents] = useState<string[]>([]);
   const [loopCondition, setLoopCondition] = useState('');
   const [maxIterations, setMaxIterations] = useState('5');
 
@@ -481,8 +481,12 @@ export default function CreateAgent(props: Props) {
     );
   };
 
-  const handleLoopAgentSelect = (agentId: string) => {
-    setSelectedLoopAgent(agentId);
+  const handleLoopAgentToggle = (agentId: string) => {
+    setSelectedLoopAgents((prev) =>
+      prev.includes(agentId)
+        ? prev.filter((id) => id !== agentId)
+        : [...prev, agentId]
+    );
   };
 
   const validateStep0 = () => {
@@ -525,8 +529,8 @@ export default function CreateAgent(props: Props) {
         return false;
       }
     } else if (agentType === 'loop') {
-      if (!selectedLoopAgent) {
-        toast.error('Agente para loop é obrigatório');
+      if (selectedLoopAgents.length < 1) {
+        toast.error('Selecione pelo menos 1 agente para o loop');
         return false;
       }
     } else if (agentType === 'custom') {
@@ -590,10 +594,10 @@ export default function CreateAgent(props: Props) {
           agents: selectedWorkflowAgents
         };
       }
-      // Loop Workflow
+      // Loop Workflow (ADK: sub_agents - lista de agentes executados em sequência a cada iteração)
       else if (agentType === 'loop') {
         agentData.workflow_config = {
-          agent: selectedLoopAgent,
+          sub_agents: selectedLoopAgents,
           ...(loopCondition && { condition: loopCondition }),
           max_iterations: parseInt(maxIterations) || 5
         };
@@ -681,7 +685,7 @@ export default function CreateAgent(props: Props) {
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 gap-3 sm:gap-4">
-                              {agentTypes.filter(type => type.id !== 'loop').map((type) => {
+                              {agentTypes.map((type) => {
                                 const Icon = getAgentTypeIcon(type.icon, type.id);
                                 const isSelected = agentType === type.id;
                                 return (
@@ -692,6 +696,13 @@ export default function CreateAgent(props: Props) {
                                       if ((type.id === 'sequential' || type.id === 'parallel') && llmAgentCount < 2) {
                                         toast.info('Requisito de Orquestração', {
                                           description: 'Para criar um fluxo sequencial ou paralelo, você precisa ter pelo menos 2 agentes LLM criados para serem orquestrados.',
+                                          duration: 5000,
+                                        });
+                                        return;
+                                      }
+                                      if (type.id === 'loop' && llmAgentCount < 1) {
+                                        toast.info('Requisito de Loop', {
+                                          description: 'Para criar um fluxo loop, você precisa ter pelo menos 1 agente LLM criado para ser executado em loop.',
                                           duration: 5000,
                                         });
                                         return;
@@ -1174,22 +1185,20 @@ export default function CreateAgent(props: Props) {
                           </div>
                         )}
 
-                        {/* Loop Workflow Configuration */}
+                        {/* Loop Workflow Configuration (ADK: sub_agents - múltiplos agentes em sequência por iteração) */}
                         {agentType === 'loop' && (
                           <div className="space-y-6">
                             <div className="space-y-3">
                               <div className="flex items-center justify-between">
                                 <Label className="text-base font-semibold text-zinc-900 dark:text-white">
-                                  Selecione o Agente <span className="text-red-500">*</span>
+                                  Selecione os Agentes <span className="text-red-500">*</span>
                                 </Label>
-                                {selectedLoopAgent && (
-                                  <Badge variant="outline" className="font-normal text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
-                                    1 selecionado
-                                  </Badge>
-                                )}
+                                <Badge variant="outline" className="font-normal text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
+                                  {selectedLoopAgents.length} selecionados
+                                </Badge>
                               </div>
                               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                                O agente será executado repetidamente até que a condição seja satisfeita ou o limite de iterações seja atingido.
+                                Os agentes serão executados em sequência a cada iteração, repetindo até o limite de iterações ou condição de parada. Selecione pelo menos 1 agente (ex.: Crítico + Refinador).
                               </p>
 
                               {loadingUserAgents ? (
@@ -1206,13 +1215,13 @@ export default function CreateAgent(props: Props) {
                               ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                                   {userAgents.map((agent) => {
-                                    const isSelected = selectedLoopAgent === agent.id;
+                                    const isSelected = selectedLoopAgents.includes(agent.id);
                                     const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
                                     return (
                                       <motion.button
                                         key={agent.id}
                                         type="button"
-                                        onClick={() => handleLoopAgentSelect(agent.id)}
+                                        onClick={() => handleLoopAgentToggle(agent.id)}
                                         className={cn(
                                           "relative p-4 rounded-lg border-2 text-left transition-all duration-200",
                                           isSelected
@@ -1487,39 +1496,44 @@ export default function CreateAgent(props: Props) {
                           )}
 
                           {/* Loop Workflow Review */}
-                          {agentType === 'loop' && selectedLoopAgent && (
+                          {agentType === 'loop' && selectedLoopAgents.length > 0 && (
                             <div className="space-y-5">
                               <div>
                                 <Label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-bold mb-3 block">
-                                  Agente Selecionado
+                                  Agentes Selecionados ({selectedLoopAgents.length})
                                 </Label>
-                                {(() => {
-                                  const agent = userAgents.find(a => a.id === selectedLoopAgent);
-                                  if (!agent) return null;
-                                  const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
-                                  return (
-                                    <div className="p-4 bg-gradient-to-br from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
-                                      <div className="flex items-start gap-3">
-                                        <div className="p-2 rounded-lg bg-white dark:bg-zinc-950 shrink-0">
-                                          <AgentIcon className="h-5 w-5 text-zinc-700 dark:text-zinc-400" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                          <h5 className="font-semibold text-base text-zinc-900 dark:text-white">
-                                            {agent.name}
-                                          </h5>
-                                          {agent.description && (
-                                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                                              {agent.description}
-                                            </p>
-                                          )}
-                                          <Badge variant="secondary" className="text-xs px-2 py-1 mt-2">
-                                            {agentTypes.find(t => t.id === agent.agent_type)?.name || agent.agent_type}
-                                          </Badge>
+                                <div className="space-y-3">
+                                  {selectedLoopAgents.map((agentId, idx) => {
+                                    const agent = userAgents.find(a => a.id === agentId);
+                                    if (!agent) return null;
+                                    const AgentIcon = getAgentTypeIcon(agentTypes.find(t => t.id === agent.agent_type)?.icon || 'sparkles', agent.agent_type);
+                                    return (
+                                      <div key={agentId} className="p-4 bg-gradient-to-br from-zinc-50 to-zinc-100 dark:from-zinc-900 dark:to-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
+                                        <div className="flex items-start gap-3">
+                                          <div className="p-2 rounded-lg bg-white dark:bg-zinc-950 shrink-0">
+                                            <AgentIcon className="h-5 w-5 text-zinc-700 dark:text-zinc-400" />
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Etapa {idx + 1}</span>
+                                              <h5 className="font-semibold text-base text-zinc-900 dark:text-white">
+                                                {agent.name}
+                                              </h5>
+                                            </div>
+                                            {agent.description && (
+                                              <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                                                {agent.description}
+                                              </p>
+                                            )}
+                                            <Badge variant="secondary" className="text-xs px-2 py-1 mt-2">
+                                              {agentTypes.find(t => t.id === agent.agent_type)?.name || agent.agent_type}
+                                            </Badge>
+                                          </div>
                                         </div>
                                       </div>
-                                    </div>
-                                  );
-                                })()}
+                                    );
+                                  })}
+                                </div>
                               </div>
                               {loopCondition && (
                                 <div>

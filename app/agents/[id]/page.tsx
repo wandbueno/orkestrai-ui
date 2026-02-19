@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import LLMAgent from '@/components/dashboard/agents/agent-types/LLMAgent';
 import SequentialAgent from '@/components/dashboard/agents/agent-types/SequentialAgent';
+import LoopAgent from '@/components/dashboard/agents/agent-types/LoopAgent';
 
 interface PageProps {
   params: Promise<{
@@ -83,19 +84,7 @@ export default async function AgentPage({ params }: PageProps) {
       return <SequentialAgent user={user} userDetails={userDetails} agent={agent} />;
     
     case 'loop':
-      // TODO: Create LoopAgent component
-      return (
-        <div className="flex h-screen items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-zinc-950 dark:text-white">
-              Loop Agent
-            </h1>
-            <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-              Em desenvolvimento
-            </p>
-          </div>
-        </div>
-      );
+      return <LoopAgent user={user} userDetails={userDetails} agent={agent} />;
     
     case 'parallel':
       // TODO: Create ParallelAgent component
