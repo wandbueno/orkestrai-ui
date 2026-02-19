@@ -166,15 +166,27 @@ function formatModelName(modelId: string): string {
   return modelId;
 }
 
-function getAgentTypeIcon(iconName: string) {
+function getAgentTypeIcon(iconName: string, agentTypeId?: string) {
+  const normalizedName = iconName?.endsWith('Icon') ? iconName : iconName + 'Icon';
+  const typeId = agentTypeId || '';
   const iconMap: { [key: string]: any } = {
     'sparkles': SparklesIcon,
+    'SparklesIcon': SparklesIcon,
+    'llm': SparklesIcon,
     'arrow-right': ArrowRightIcon,
+    'ArrowRightIcon': ArrowRightIcon,
+    'sequential': ArrowRightIcon,
     'arrow-path': ArrowPathIcon,
+    'ArrowPathIcon': ArrowPathIcon,
+    'loop': ArrowPathIcon,
     'squares': Squares2X2Icon,
+    'Squares2X2Icon': Squares2X2Icon,
+    'parallel': Squares2X2Icon,
     'code': CodeBracketIcon,
+    'CodeBracketIcon': CodeBracketIcon,
+    'custom': CodeBracketIcon,
   };
-  return iconMap[iconName] || SparklesIcon;
+  return iconMap[normalizedName] || iconMap[iconName] || iconMap[typeId] || SparklesIcon;
 }
 
 const steps = [

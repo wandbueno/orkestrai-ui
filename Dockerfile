@@ -25,9 +25,8 @@ ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-https://orkestrai.com.b
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://orkestrai.com.br}
 ENV NODE_ENV=production
 
-# Build da aplicação
-# Usar --no-lint para evitar erros de lint durante o build do Docker
-RUN npm run build || (echo "Build failed, checking for errors..." && exit 1)
+# Build da aplicação (ESLint é ignorado via ignoreDuringBuilds em next.config.js)
+RUN npm run build
 
 # Stage 3: Runner
 FROM node:20-alpine AS runner
