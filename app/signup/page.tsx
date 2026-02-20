@@ -2,6 +2,7 @@ import DefaultAuth from '@/components/auth';
 import AuthUI from '@/components/auth/AuthUI';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/utils/auth/queries';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import {
   getAuthTypes,
   getRedirectMethod
@@ -24,11 +25,12 @@ export default async function SignUp({
   // Await searchParams in Next.js 15
   const resolvedSearchParams = await searchParams;
 
-  // Check if the user is already logged in and redirect to ai-chat if so
+  // Check if the user is already logged in and redirect by role (dashboard vs ai-chat)
   const user = await getUser();
 
   if (user) {
-    return redirect('/ai-chat');
+    const targetPath = shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
+    return redirect(targetPath);
   }
 
   // Use signup view

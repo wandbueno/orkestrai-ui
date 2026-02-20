@@ -3,6 +3,7 @@ import AuthUI from '@/components/auth/AuthUI';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getUser } from '@/utils/auth/queries';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 import {
   getAuthTypes,
   getViewTypes,
@@ -51,11 +52,12 @@ export default async function SignIn({
     return redirect(`/signin`);
   }
 
-  // Check if the user is already logged in and redirect to the account page if so
+  // Check if the user is already logged in and redirect by role (dashboard vs ai-chat)
   const user = await getUser();
 
   if (user && viewProp !== 'update_password') {
-    return redirect('/ai-chat');
+    const targetPath = shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
+    return redirect(targetPath);
   } else if (!user && viewProp === 'update_password') {
     return redirect('/signin');
   }

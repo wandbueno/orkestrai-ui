@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { getURL, getErrorRedirect, getStatusRedirect } from '@/utils/helpers';
 import { getAuthTypes } from '@/utils/auth-helpers/settings';
+import { getUser } from '@/utils/auth/queries';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 
 function isValidEmail(email: string) {
   var regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
@@ -221,7 +223,8 @@ export async function signInWithPassword(formData: FormData) {
       // Invalidate all cached pages to ensure fresh data for the new user
       revalidatePath('/', 'layout');
 
-      redirectPath = '/ai-chat';
+      const user = await getUser();
+      redirectPath = user && shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
     }
   } catch (error: any) {
     // Better error handling for connection issues
@@ -393,7 +396,8 @@ export async function signUp(formData: FormData) {
     // Invalidate all cached pages to ensure fresh data for the new user
     revalidatePath('/', 'layout');
 
-    redirectPath = '/ai-chat';
+    const user = await getUser();
+    redirectPath = user && shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
   } catch (error: any) {
     // Better error handling for connection issues
     let errorMessage = 'You could not be signed up.';

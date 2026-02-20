@@ -26,6 +26,12 @@ export default function DashboardOverview() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
+        // Sync token from httpOnly cookie so apiClient has it (avoids race with TokenSync on first load after login)
+        const tokenRes = await fetch('/api/auth/token');
+        if (tokenRes.ok) {
+          const { token } = await tokenRes.json();
+          if (token) apiClient.setToken(token);
+        }
         const data = await apiClient.getMyOrganization();
         setOrgData(data);
 

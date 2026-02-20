@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
 
 /**
  * Proxy (Next.js 16) - Proteção de rotas usando o cookie auth_token.
@@ -36,7 +37,7 @@ export default async function proxy(request: NextRequest) {
     return response;
   }
 
-  // If accessing auth route with valid token, redirect to ai-chat
+  // If accessing auth route with valid token, redirect to dashboard or ai-chat by role
   // Skip redirect for update_password page, status/error redirects, cleared flag, and OAuth callbacks
   if (isAuthRoute && authToken && !pathname.includes('update_password') && !pathname.startsWith('/api/auth/callback/')) {
     const url = new URL(request.url);
@@ -48,8 +49,21 @@ export default async function proxy(request: NextRequest) {
       !url.searchParams.has('error') &&
       !url.searchParams.has('cleared') &&
       !url.searchParams.has('token')) {
-      const response = NextResponse.redirect(new URL('/ai-chat', request.url));
-      // Add no-cache headers
+      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
+      let targetPath = '/ai-chat';
+      try {
+        const meRes = await fetch(`${apiBase}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+          cache: 'no-store',
+        });
+        if (meRes.ok) {
+          const user = await meRes.json();
+          targetPath = user?.role && shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
+        }
+      } catch {
+        // keep default /ai-chat
+      }
+      const response = NextResponse.redirect(new URL(targetPath, request.url));
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
       response.headers.set('Pragma', 'no-cache');
       response.headers.set('Expires', '0');

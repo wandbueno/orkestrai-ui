@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { shouldShowDashboardSidebar } from '@/lib/roles';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.orkestrai.com.br';
 
 // Get the base URL for redirects - use production URL in production
 function getBaseUrl(): string {
@@ -9,6 +12,20 @@ function getBaseUrl(): string {
   }
   // In development, use localhost
   return 'http://localhost:3000';
+}
+
+async function getRedirectPathForToken(token: string): Promise<string> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      cache: 'no-store',
+    });
+    if (!res.ok) return '/ai-chat';
+    const user = await res.json();
+    return user?.role && shouldShowDashboardSidebar(user.role) ? '/dashboard' : '/ai-chat';
+  } catch {
+    return '/ai-chat';
+  }
 }
 
 export async function GET(request: NextRequest) {
@@ -44,8 +61,8 @@ export async function GET(request: NextRequest) {
       domain: process.env.NODE_ENV === 'production' ? '.orkestrai.com.br' : undefined,
     });
 
-    // Redirect to dashboard using production URL
-    return NextResponse.redirect(new URL('/ai-chat', baseUrl));
+    const targetPath = await getRedirectPathForToken(token);
+    return NextResponse.redirect(new URL(targetPath, baseUrl));
   }
 
   // CRITICAL: Only handle cleared=true if we DON'T have a valid OAuth callback
