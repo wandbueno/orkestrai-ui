@@ -186,7 +186,7 @@ export default function ScheduleManagement() {
                 filteredAppointments.map((apt) => (
                     <Card
                         key={apt.id}
-                        className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 hover:ring-zinc-400 dark:hover:ring-zinc-600 transition-all overflow-hidden group cursor-pointer"
+                        className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-600 transition-all overflow-hidden group cursor-pointer"
                         onClick={() => router.push(`/dashboard/schedule/${apt.id}`)}
                     >
                         <div className="flex">
@@ -392,9 +392,9 @@ export default function ScheduleManagement() {
     };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+        <div className="space-y-6 animate-in fade-in duration-700 w-full min-w-0 pb-20">
             {/* Header */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-4">
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Agenda Médica</h1>
                     <p className="text-zinc-500 dark:text-zinc-400 font-medium lowercase capitalize-first">
@@ -473,7 +473,7 @@ export default function ScheduleManagement() {
             </div>
 
             {/* Filters */}
-            <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+            <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                 <CardContent className="p-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="relative flex-1 min-w-[200px]">
@@ -525,7 +525,7 @@ export default function ScheduleManagement() {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 {/* Summary Sidebar */}
                 <div className="lg:col-span-1 space-y-4">
-                    <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+                    <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-black uppercase tracking-widest text-zinc-400">Resumo</CardTitle>
                         </CardHeader>

@@ -79,7 +79,7 @@ export default function DashboardOverview() {
   // STATE 1: No Organization Created
   if (!orgData) {
     return (
-      <div className="flex flex-col items-center justify-center h-[70vh] max-w-2xl mx-auto text-center space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex flex-col items-center justify-center h-[70vh] max-w-2xl w-full min-w-0 mx-auto text-center space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 px-4">
         <div className="p-6 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800">
           <BuildingOfficeIcon className="h-16 w-16 text-zinc-900 dark:text-white" />
         </div>
@@ -90,9 +90,9 @@ export default function DashboardOverview() {
           </p>
         </div>
         <Link href="/dashboard/organization">
-          <Button className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100 px-8 py-6 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all group border-none">
+          <Button size="lg" className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg shadow-sm group">
             Cadastrar Organização
-            <ArrowRightIcon className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+            <ArrowRightIcon className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </Button>
         </Link>
       </div>
@@ -113,7 +113,7 @@ export default function DashboardOverview() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="col-span-1 md:col-span-2 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
+          <Card className="col-span-1 md:col-span-2 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden rounded-2xl">
             <CardHeader className="bg-zinc-50/50 dark:bg-zinc-950/40 border-b border-zinc-100 dark:border-zinc-800 pb-4">
               <div className="flex items-center gap-2">
                 <CheckBadgeIcon className="h-5 w-5 text-zinc-900 dark:text-white" />
@@ -150,7 +150,7 @@ export default function DashboardOverview() {
               <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">Cadastre sua primeira clínica ou filial para iniciar as operações.</p>
             </div>
             <Link href="/dashboard/organization" className="w-full">
-              <Button className="w-full bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100 rounded-xl group py-6 border-none">
+              <Button size="lg" className="w-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg">
                 <PlusIcon className="h-4 w-4 mr-2" />
                 Cadastrar Unidade
               </Button>
@@ -182,7 +182,7 @@ export default function DashboardOverview() {
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
@@ -200,7 +200,7 @@ export default function DashboardOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
@@ -218,7 +218,7 @@ export default function DashboardOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
@@ -236,7 +236,7 @@ export default function DashboardOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm group hover:border-zinc-900 dark:hover:border-zinc-100 transition-colors">
+        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
@@ -302,7 +302,7 @@ export default function DashboardOverview() {
                 Expanda sua rede agora mesmo adicionando uma nova unidade operacional.
               </p>
               <Link href="/dashboard/organization">
-                <Button className="w-full bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold rounded-xl py-6 border-none shadow-sm">
+                <Button size="lg" variant="outline" className="w-full rounded-lg border-zinc-200 dark:border-zinc-700">
                   <PlusIcon className="h-4 w-4 mr-2" />
                   Nova Unidade
                 </Button>

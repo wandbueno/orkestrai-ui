@@ -60,7 +60,7 @@ function DeleteUserModal({
 }) {
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-3xl shadow-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+            <DialogContent className="max-w-md p-0 overflow-hidden rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="p-10 space-y-8">
                     <div className="flex flex-col items-center text-center space-y-4">
                         <div className="h-20 w-20 bg-red-50 dark:bg-red-950/30 rounded-full flex items-center justify-center text-red-500">
@@ -204,8 +204,8 @@ export default function UserManagement() {
     };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-20">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="space-y-6 animate-in fade-in duration-700 w-full min-w-0 pb-20">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-8 pb-4">
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Usuários da Organização</h1>
                     <p className="text-zinc-500 dark:text-zinc-400 font-medium">
@@ -222,7 +222,7 @@ export default function UserManagement() {
             </div>
 
             {/* Filters Section - same design as team page (DESIGN_SYSTEM.md) */}
-            <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+            <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                     <CardContent className="p-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 items-end">
                             <div className="lg:col-span-2 space-y-2">
@@ -298,7 +298,7 @@ export default function UserManagement() {
                     <div className="h-10 w-10 rounded-full border-4 border-zinc-100 dark:border-zinc-800 border-t-zinc-950 dark:border-t-zinc-100 animate-spin" />
                 </div>
             ) : (
-                <div className="border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm">
+                <div className="border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm">
                     <Table>
                         <TableHeader>
                             <TableRow className="bg-zinc-50/50 dark:bg-zinc-800/50 hover:bg-zinc-50/50 border-b border-zinc-100 dark:border-zinc-800">

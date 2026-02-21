@@ -50,3 +50,15 @@ export const UserDetailsContext = createContext<UserDetails | undefined | null>(
 );
 export const SidebarCollapsedContext = createContext<SidebarCollapsedContextType | undefined>(undefined);
 export const AgentContext = createContext<AgentContextType | undefined>(undefined);
+
+export interface ClinicalAgentNavActions {
+  onBack: () => void;
+  onRevisar: () => void;
+  isRevisarDisabled: boolean;
+}
+
+/** Used by clinical agent create/edit page: title + back/revisar buttons in navbar */
+export const ClinicalAgentNavContext = createContext<{
+  setTitle: (title: string | null) => void;
+  setNavActions: (actions: ClinicalAgentNavActions | null) => void;
+} | undefined>(undefined);

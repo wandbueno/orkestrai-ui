@@ -135,11 +135,9 @@ function Sidebar(props: SidebarProps) {
         )}
       >
         <Card
-          onClick={() => isCollapsed && setIsCollapsed(false)}
           className={cn(
             "h-full w-full overflow-hidden !rounded-none !border-0 !border-r !shadow-none relative flex flex-col",
-            "bg-white border-r-zinc-200 dark:bg-zinc-900 dark:border-r-zinc-800",
-            isCollapsed && "cursor-pointer"
+            "bg-white border-r-zinc-200 dark:bg-zinc-900 dark:border-r-zinc-800"
           )}
         >
           {/* Mobile Close Button */}
@@ -157,7 +155,7 @@ function Sidebar(props: SidebarProps) {
             isCollapsed ? "px-2" : "px-4"
           )}>
             {/* Fixed Header - Logo */}
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 mb-6">
               <div className={cn(
                 "transition-all duration-300",
                 isCollapsed ? "flex flex-col items-center gap-3" : "flex items-center justify-between"
@@ -184,7 +182,6 @@ function Sidebar(props: SidebarProps) {
                   )}
                 </Button>
               </div>
-              <div className="mb-8 mt-8 h-px bg-zinc-200 dark:bg-zinc-800" />
             </div>
 
             {/* Scrollable Content - Menu Items */}
@@ -214,7 +211,7 @@ function Sidebar(props: SidebarProps) {
             </div>
 
             {/* Fixed Footer - Profile */}
-            <div className="flex-shrink-0 pt-4 border-t border-zinc-200 dark:border-zinc-800 mt-auto">
+            <div className="flex-shrink-0 pt-4 mt-auto">
               <div className={cn(
                 isCollapsed ? "" : ""
               )}>

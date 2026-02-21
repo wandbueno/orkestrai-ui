@@ -27,7 +27,7 @@ export default function AnamneseCard({ record, defaultExpanded = false }: Anamne
   const summary = typeof queixa === 'string' ? queixa.slice(0, 80) + (queixa.length > 80 ? '...' : '') : '—';
 
   return (
-    <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+    <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
       <CardHeader
         className="cursor-pointer py-4 px-5 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition-colors"
         onClick={() => setExpanded(!expanded)}

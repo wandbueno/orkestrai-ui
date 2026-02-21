@@ -6,7 +6,7 @@ import NavLink from '@/components/link/NavLink';
 import { usePathname, useRouter } from 'next/navigation';
 import { useContext, useState, useEffect } from 'react';
 import { OpenContext, SidebarCollapsedContext, AgentContext, UserContext } from '@/contexts/layout';
-import { Bars3Icon, SparklesIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { Bars3Icon, SparklesIcon, Cog6ToothIcon, ArrowLeftIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import ModelSelector from './ModelSelector';
 import FileSearchSelector from '@/components/dashboard/ai-chat/FileSearchSelector';
@@ -144,13 +144,16 @@ const ProviderLogo = ({ providerKey, className = "h-3 w-3" }: { providerKey: str
   return <SparklesIcon className={className} />;
 };
 
+import type { ClinicalAgentNavActions } from '@/contexts/layout';
+
 export default function AdminNavbar(props: {
   brandText: string;
+  clinicalAgentNavActions?: ClinicalAgentNavActions | null;
   [x: string]: any;
 }) {
   const pathname = usePathname();
   const pageTitle = getPageTitle(pathname);
-  const { brandText } = props;
+  const { brandText, clinicalAgentNavActions } = props;
   const router = useRouter();
   const openContext = useContext(OpenContext);
   const { open, setOpen } = openContext || { open: false, setOpen: () => { } };
@@ -217,17 +220,19 @@ export default function AdminNavbar(props: {
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
 
+  const isClinicalAgentPage = pathname === '/dashboard/clinical-agents/new' || (pathname?.startsWith('/dashboard/clinical-agents/') && pathname?.endsWith('/edit'));
+
   // Calculate navbar position and width based on sidebar state
   // Sidebar: collapsed = 64px, expanded = 300px
-  // Add spacing: collapsed = 64px + 34px = 98px, expanded = 300px + 38px = 338px
+  // On clinical agent page: no gap (left = 64/300, right = 0); else add spacing
   const navbarStyle = isXlScreen ? {
-    left: isCollapsed ? '98px' : '338px',
-    right: '18px'
+    left: isClinicalAgentPage ? (isCollapsed ? '64px' : '300px') : (isCollapsed ? '98px' : '338px'),
+    right: isClinicalAgentPage ? 0 : 18,
   } : {};
 
   return (
     <nav
-      className={`fixed top-3 z-[0] flex flex-row items-center justify-between rounded-lg bg-white/30 py-2.5 backdrop-blur-xl transition-all dark:bg-transparent md:top-4 md:p-2 xl:top-[20px] ${!isXlScreen ? 'right-3 w-[calc(100vw_-_24px)] max-w-[calc(100vw_-_24px)] md:right-[30px] md:w-[calc(100vw_-_8%)] md:max-w-none lg:w-[calc(100vw_-_6%)]' : ''}`}
+      className={`fixed top-3 z-10 flex flex-row items-center justify-between rounded-lg bg-white/30 py-2.5 backdrop-blur-xl transition-all dark:bg-transparent md:top-4 md:p-2 xl:top-[20px] ${!isXlScreen ? 'right-3 w-[calc(100vw_-_24px)] max-w-[calc(100vw_-_24px)] md:right-[30px] md:w-[calc(100vw_-_8%)] md:max-w-none lg:w-[calc(100vw_-_6%)]' : ''}`}
       style={navbarStyle}
     >
       <div className="ml-[6px] flex items-center gap-2 md:gap-3 relative flex-1 min-w-0">
@@ -239,6 +244,26 @@ export default function AdminNavbar(props: {
         >
           <Bars3Icon className="h-7 w-7 md:h-6 md:w-6 text-zinc-600 dark:text-zinc-400 stroke-[1.5]" />
         </button>
+
+        {/* Back button - clinical agent create/edit (left of title) */}
+        {clinicalAgentNavActions && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={clinicalAgentNavActions.onBack}
+            className="hidden md:flex h-8 w-8 shrink-0 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            aria-label="Voltar"
+          >
+            <ArrowLeftIcon className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
+          </Button>
+        )}
+
+        {/* Page title (brand) - hidden on dashboard home (page has its own "Dashboard Executivo") */}
+        {brandText ? (
+          <h1 className="hidden md:block text-base font-semibold text-zinc-900 dark:text-white truncate min-w-0 max-w-[240px] xl:max-w-[320px]">
+            {brandText}
+          </h1>
+        ) : null}
 
         {/* Model Selector - Show on AI Chat and Agent pages */}
         {(pathname?.startsWith('/ai-chat') || pathname?.startsWith('/agents/')) && (
@@ -306,6 +331,21 @@ export default function AdminNavbar(props: {
               enabled={agentInfo.use_file_search || false}
             />
           </div>
+        )}
+
+        {/* Revisar e criar - clinical agent create/edit */}
+        {clinicalAgentNavActions && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={clinicalAgentNavActions.onRevisar}
+            disabled={clinicalAgentNavActions.isRevisarDisabled}
+            className="hidden md:inline-flex border-zinc-300 dark:border-zinc-600 shrink-0"
+          >
+            <RocketLaunchIcon className="h-4 w-4 mr-1.5" />
+            Revisar e criar
+          </Button>
         )}
 
         {/* Config Menu - Show on Agent pages when agent is owned by user */}

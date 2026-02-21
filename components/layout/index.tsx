@@ -10,7 +10,9 @@ import {
   UserContext,
   UserDetailsContext,
   SidebarCollapsedContext,
-  AgentContext
+  AgentContext,
+  ClinicalAgentNavContext,
+  type ClinicalAgentNavActions,
 } from '@/contexts/layout';
 import React from 'react';
 
@@ -53,6 +55,8 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
   // Sidebar collapsed state - initialize as false to avoid hydration mismatch
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
+  const [clinicalAgentNavTitle, setClinicalAgentNavTitle] = React.useState<string | null>(null);
+  const [clinicalAgentNavActions, setClinicalAgentNavActions] = React.useState<ClinicalAgentNavActions | null>(null);
 
   // Load from localStorage only after mount to avoid hydration mismatch
   React.useEffect(() => {
@@ -72,16 +76,53 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
     }
   }, [isCollapsed, mounted]);
 
+  // Auto-collapse sidebar on clinical agent create/edit pages to maximize canvas and form space
+  const isClinicalAgentNewPage = pathname === '/dashboard/clinical-agents/new';
+  const isClinicalAgentEditPage = pathname?.startsWith('/dashboard/clinical-agents/') && pathname?.endsWith('/edit');
+  React.useEffect(() => {
+    if (mounted && (isClinicalAgentNewPage || isClinicalAgentEditPage)) {
+      setIsCollapsed(true);
+    }
+  }, [mounted, isClinicalAgentNewPage, isClinicalAgentEditPage]);
+
+  // Clear clinical agent navbar title and actions when leaving the page
+  React.useEffect(() => {
+    if (!(isClinicalAgentNewPage || isClinicalAgentEditPage)) {
+      setClinicalAgentNavTitle(null);
+      setClinicalAgentNavActions(null);
+    }
+  }, [pathname, isClinicalAgentNewPage, isClinicalAgentEditPage]);
+
   // Hide footer on AI Chat page, Agent pages, Library page, and Files page
   const isChatPage = pathname?.includes('/ai-chat');
   const isAgentListPage = pathname === '/agents'; // List of agents page
+  const isClinicalAgentsListPage = pathname === '/dashboard/clinical-agents'; // List of clinical agents (not new/edit)
   const isAgentPage = pathname?.includes('/agents/') && !pathname?.includes('/agents/new') && !pathname?.includes('/edit');
   const isNewAgentPage = pathname?.includes('/agents/new');
   const isEditAgentPage = pathname?.includes('/agents/') && pathname?.includes('/edit');
   const isLibraryPage = pathname?.includes('/library');
   const isFilesPage = pathname?.includes('/files');
   const isChatLikePage = isChatPage || isAgentPage; // Pages with chat-like layout
-  const isScrollablePage = isLibraryPage || isFilesPage || isNewAgentPage || isEditAgentPage || isAgentListPage;
+  // Scrollable pages get proper top padding (below navbar) and horizontal margins; canvas pages (new/edit) use different layout
+  const isScrollablePage = isLibraryPage || isFilesPage || isNewAgentPage || isEditAgentPage || isAgentListPage || isClinicalAgentsListPage || isClinicalAgentNewPage || isClinicalAgentEditPage;
+
+  const isDashboardSection = pathname?.startsWith('/dashboard');
+  const hideNavbarTitle =
+    isDashboardSection ||
+    isChatPage ||
+    isAgentListPage ||
+    isNewAgentPage ||
+    isAgentPage ||
+    isLibraryPage ||
+    isFilesPage;
+  const navbarBrandText =
+    isClinicalAgentNewPage
+      ? (clinicalAgentNavTitle || 'Novo Agente')
+      : isClinicalAgentEditPage
+        ? (clinicalAgentNavTitle || 'Editar Agente Clínico')
+        : hideNavbarTitle
+          ? ''
+          : getActiveRoute(routes, pathname);
 
   return (
     <UserContext.Provider value={props.user}>
@@ -89,21 +130,41 @@ const DashboardLayout: React.FC<Props> = (props: Props) => {
         <OpenContext.Provider value={{ open, setOpen }}>
           <SidebarCollapsedContext.Provider value={{ isCollapsed, setIsCollapsed }}>
             <AgentContext.Provider value={props.agentInfo || { agent: null, fileSearchProps: null }}>
-              <div className="dark:bg-background-900 flex h-full w-full bg-white">
-                <Sidebar routes={routes} open={open} setOpen={setOpen} />
-                <div className={`h-full w-full dark:bg-zinc-950 ${isScrollablePage ? 'overflow-y-auto' : 'overflow-hidden'}`}>
-                  <main
-                    className={`mx-2.5 flex-none transition-all duration-300 dark:bg-zinc-950 md:pr-2 ${isCollapsed ? 'xl:ml-[88px]' : 'xl:ml-[328px]'
-                      }`}
+              <ClinicalAgentNavContext.Provider
+                value={React.useMemo(
+                  () => ({
+                    setTitle: setClinicalAgentNavTitle,
+                    setNavActions: setClinicalAgentNavActions,
+                  }),
+                  []
+                )}
+              >
+                <div className="dark:bg-background-900 flex h-full w-full min-w-0 bg-white">
+                  <Sidebar routes={routes} open={open} setOpen={setOpen} />
+                  {/* Content wrapper: canvas uses full width; all other pages on xl+ use margin+calc so width = viewport - sidebar (sidebar is fixed) and content is never clipped */}
+                  <div
+                    className={
+                      (isClinicalAgentNewPage || isClinicalAgentEditPage)
+                        ? 'h-full min-w-0 w-full overflow-hidden dark:bg-zinc-950 transition-[margin,width] duration-300'
+                        : `h-full min-w-0 w-full dark:bg-zinc-950 transition-[margin,width] duration-300 ${isCollapsed ? 'xl:ml-[64px] xl:w-[calc(100%-64px)]' : 'xl:ml-[300px] xl:w-[calc(100%-300px)]'} ${isScrollablePage ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`
+                    }
                   >
-                    <div className={`mx-auto ${isChatLikePage ? 'h-screen' : isScrollablePage ? 'min-h-screen' : ''} ${isChatLikePage ? 'px-2 pb-0 !pt-[70px] md:!pt-[80px]' : 'p-2 !pt-[90px] md:!pt-[118px]'} max-w-full ${isScrollablePage ? 'overflow-y-auto' : isChatLikePage ? 'overflow-hidden' : 'overflow-y-auto'
-                      }`}>
-                      {props.children}
-                    </div>
-                    <Navbar brandText={getActiveRoute(routes, pathname)} />
-                  </main>
+                    <main
+                      className={`flex-none min-w-0 transition-all duration-300 dark:bg-zinc-950 relative w-full max-w-full
+                        ${(isClinicalAgentNewPage || isClinicalAgentEditPage)
+                          ? 'mx-0 pr-0 pl-0 overflow-hidden xl:ml-0'
+                          : 'px-5 md:px-6 overflow-x-hidden'}
+                        ${(isClinicalAgentNewPage || isClinicalAgentEditPage) ? (isCollapsed ? 'xl:ml-[64px]' : 'xl:ml-[300px]') : ''}`}
+                    >
+                      <div className={`max-w-full min-w-0 ${isChatLikePage ? 'h-screen px-2 pb-0 !pt-[70px] md:!pt-[80px]' : (isClinicalAgentNewPage || isClinicalAgentEditPage) ? 'h-screen overflow-hidden p-0 !pt-[80px] md:!pt-[88px] w-full' : isScrollablePage ? 'min-h-screen py-2 !pt-[90px] md:!pt-[118px] w-full overflow-x-hidden' : 'min-h-screen py-2 !pt-[90px] md:!pt-[118px] w-full overflow-x-hidden'} ${(isClinicalAgentNewPage || isClinicalAgentEditPage) ? '' : isChatLikePage ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}
+                        }`}>
+                        {props.children}
+                      </div>
+                      <Navbar brandText={navbarBrandText} clinicalAgentNavActions={clinicalAgentNavActions} />
+                    </main>
+                  </div>
                 </div>
-              </div>
+              </ClinicalAgentNavContext.Provider>
             </AgentContext.Provider>
           </SidebarCollapsedContext.Provider>
         </OpenContext.Provider>

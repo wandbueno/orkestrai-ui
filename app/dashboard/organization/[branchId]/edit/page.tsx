@@ -58,21 +58,16 @@ export default function EditBranchPage() {
         return (
             <div className="text-center py-20">
                 <h2 className="text-2xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans mb-4">Unidade não encontrada</h2>
-                <Button onClick={() => router.back()}>Voltar</Button>
+                <Button variant="outline" onClick={() => router.back()} className="rounded-lg">Voltar</Button>
             </div>
         );
     }
 
     return (
-        <div className="max-w-[1200px] mx-auto pb-20 space-y-8 animate-in fade-in duration-700">
+        <div className="max-w-[1200px] w-full min-w-0 mx-auto pb-20 space-y-8 animate-in fade-in duration-700">
             {/* Header */}
             <div className="flex items-center gap-6">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleCancel}
-                    className="h-12 w-12 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all shadow-sm"
-                >
+                <Button variant="ghost" size="icon" onClick={handleCancel} className="h-10 w-10 rounded-lg">
                     <ArrowLeftIcon className="h-5 w-5" />
                 </Button>
                 <div>

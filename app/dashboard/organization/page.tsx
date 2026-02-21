@@ -100,7 +100,7 @@ export default function OrganizationPage() {
 
     // View: Dashboard (Organization info + Branches list)
     return (
-        <div className="space-y-6 animate-in fade-in duration-700 max-w-[1600px] mx-auto pb-20">
+        <div className="space-y-6 animate-in fade-in duration-700 w-full min-w-0 pb-20">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 pb-4">
                 <div className="space-y-1">
                     <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Minha Rede</h1>
@@ -108,19 +108,13 @@ export default function OrganizationPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     <Link href="/dashboard/organization/edit">
-                        <Button
-                            variant="outline"
-                            className="h-10 px-5 rounded-lg border-2 border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-950 dark:text-white font-bold text-xs uppercase tracking-wider transition-all hover:scale-[1.02] active:scale-[0.98]"
-                        >
-                            <PencilSquareIcon className="h-4 w-4 mr-2 stroke-[3]" />
+                        <Button variant="outline" size="default" className="h-10 rounded-lg border-zinc-200 dark:border-zinc-700">
+                            <PencilSquareIcon className="h-4 w-4 mr-2" />
                             Editar Organização
                         </Button>
                     </Link>
-                    <Button
-                        onClick={() => setView('create-branch')}
-                        className="h-10 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-white rounded-lg shadow-md shadow-black/5 font-bold text-xs uppercase tracking-wider transition-all hover:scale-[1.02] active:scale-[0.98]"
-                    >
-                        <PlusIcon className="h-4 w-4 mr-2 stroke-[3]" />
+                    <Button size="lg" onClick={() => setView('create-branch')} className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg">
+                        <PlusIcon className="h-4 w-4 mr-2" />
                         Adicionar Unidade
                     </Button>
                 </div>
@@ -128,7 +122,7 @@ export default function OrganizationPage() {
 
             <div className="space-y-12">
                 {/* Detalhes da Matriz - Agora no Topo */}
-                <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm shadow-black/[0.04] dark:shadow-black/10 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+                <Card className="bg-white dark:bg-zinc-900 shadow-sm shadow-black/[0.04] dark:shadow-black/10 overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
                     <CardContent className="p-8">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
                             <div className="md:col-span-1 space-y-4">
@@ -202,7 +196,7 @@ export default function OrganizationPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
                             {organization.branches.map((branch) => (
                                 <Link key={branch.id} href={`/dashboard/organization/${branch.id}`} className="block">
-                                    <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition-all duration-300 rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 group overflow-hidden cursor-pointer">
+                                    <Card className="bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition-all duration-300 rounded-2xl border border-zinc-200 dark:border-zinc-800 group overflow-hidden cursor-pointer">
                                         <CardContent className="p-6 space-y-5">
                                             <div className="flex justify-between items-start">
                                                 <div className="space-y-1.5">
@@ -245,7 +239,7 @@ export default function OrganizationPage() {
                             ))}
                         </div>
                     ) : (
-                        <Card className="p-16 border-2 border-dashed border-zinc-100 dark:border-zinc-800 bg-zinc-50/30 dark:bg-zinc-950/20 rounded-2xl">
+                        <Card className="p-16 border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/30 dark:bg-zinc-950/20 rounded-2xl">
                             <div className="flex flex-col items-center text-center space-y-6">
                                 <div className="h-20 w-20 bg-white dark:bg-zinc-900 rounded-2xl flex items-center justify-center shadow-md ring-1 ring-zinc-50 dark:ring-zinc-800">
                                     <BuildingStorefrontIcon className="h-10 w-10 text-zinc-200" />
@@ -255,10 +249,7 @@ export default function OrganizationPage() {
                                     <p className="text-xs text-zinc-400 font-medium">
                                         Nenhuma unidade secundária encontrada. Adicione sua primeira filial para começar a gerenciar múltiplos pontos de atendimento.
                                     </p>
-                                    <Button
-                                        onClick={() => setView('create-branch')}
-                                        className="h-12 px-8 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 text-white rounded-xl shadow-md font-black text-xs uppercase tracking-wider mt-6"
-                                    >
+                                    <Button size="lg" onClick={() => setView('create-branch')} className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg mt-6">
                                         Criar Primeira Unidade
                                     </Button>
                                 </div>

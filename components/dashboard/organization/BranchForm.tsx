@@ -179,7 +179,7 @@ export default function BranchForm({ organization, initialData, onSuccess, onCan
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)}>
-                <Card className="border-none bg-white dark:bg-zinc-900 shadow-xl shadow-black/5 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+                <Card className="bg-white dark:bg-zinc-900 shadow-xl shadow-black/5 overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
                     <CardHeader className="bg-zinc-50/50 dark:bg-zinc-950/40 p-10 border-b border-zinc-100 dark:border-zinc-800">
                         <div className="flex items-center justify-between gap-4">
                             <div className="space-y-1">

@@ -57,10 +57,10 @@ export default function PatientDetailPage() {
   const lastRecord = records[0];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 max-w-[1200px] mx-auto pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-[1200px] w-full min-w-0 mx-auto pb-20">
       <div className="flex items-center gap-4">
         <Link href="/dashboard/patients">
-          <Button variant="ghost" size="sm" className="rounded-xl">
+          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-lg">
             <ChevronLeftIcon className="h-5 w-5" />
           </Button>
         </Link>
@@ -75,7 +75,7 @@ export default function PatientDetailPage() {
       </div>
 
       {/* Resumo fixo - data nascimento, último atendimento, alergias */}
-      <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+      <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
         <CardContent className="p-5">
           <div className="flex flex-wrap gap-4">
             <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export default function PatientDetailPage() {
         </TabsContent>
 
         <TabsContent value="dados" className="mt-4">
-          <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+          <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
             <CardContent className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

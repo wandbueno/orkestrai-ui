@@ -175,7 +175,7 @@ export default function ProfessionalForm({ branchId, organizationId, initialData
     };
 
     return (
-        <Card className="border-none bg-white dark:bg-zinc-900 shadow-xl shadow-black/5 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+        <Card className="bg-white dark:bg-zinc-900 shadow-xl shadow-black/5 overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
             <CardHeader className="bg-zinc-50/50 dark:bg-zinc-950/40 p-10 border-b border-zinc-100 dark:border-zinc-800">
                 <div className="flex items-center gap-4">
                     <div className="p-3 bg-zinc-950 dark:bg-white rounded-xl shadow-lg shadow-black/10">
@@ -433,7 +433,7 @@ export function SuccessProfessionalModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-3xl shadow-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+            <DialogContent className="max-w-md p-0 overflow-hidden rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="p-10 space-y-8">
                     <div className="flex flex-col items-center text-center space-y-4">
                         <div className="h-20 w-20 bg-emerald-50 dark:bg-emerald-950/30 rounded-full flex items-center justify-center text-emerald-500">
