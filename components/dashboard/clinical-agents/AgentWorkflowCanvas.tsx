@@ -15,7 +15,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { cn } from '@/lib/utils';
 import {
-  ChatBubbleLeftRightIcon,
+  CheckIcon,
   CpuChipIcon,
   WrenchScrewdriverIcon,
   BookOpenIcon,
@@ -23,7 +23,7 @@ import {
   DocumentCheckIcon,
   SparklesIcon,
 } from '@heroicons/react/24/outline';
-import { BoltIcon, PlusCircleIcon } from '@heroicons/react/24/solid';
+import { PlusCircleIcon } from '@heroicons/react/24/solid';
 
 export type WorkflowPanelId = 'details' | 'model' | 'tools' | 'rag' | 'permissions' | 'review';
 
@@ -34,6 +34,8 @@ export interface AgentWorkflowCanvasProps {
   modelLabel?: string;
   toolsCount?: number;
   useFileSearch?: boolean;
+  /** Steps that are complete (required fields filled) – show check in node */
+  completedSteps?: Set<WorkflowPanelId> | Record<WorkflowPanelId, boolean>;
 }
 
 interface AgentNodeData {
@@ -43,6 +45,7 @@ interface AgentNodeData {
   modelLabel?: string;
   toolsCount?: number;
   useFileSearch?: boolean;
+  completedSteps?: Set<WorkflowPanelId> | Record<WorkflowPanelId, boolean>;
 }
 
 const HANDLES: { id: WorkflowPanelId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -54,17 +57,10 @@ const HANDLES: { id: WorkflowPanelId; label: string; icon: React.ComponentType<{
   { id: 'review', label: 'Revisão', icon: DocumentCheckIcon },
 ];
 
-function TriggerNode({ data }: NodeProps) {
-  return (
-    <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 bg-zinc-200/90 dark:bg-zinc-800/90 border-zinc-300 dark:border-zinc-700 shadow-lg min-w-[200px]">
-      <BoltIcon className="h-4 w-4 text-amber-500 shrink-0" />
-      <ChatBubbleLeftRightIcon className="h-5 w-5 text-zinc-600 dark:text-zinc-400 shrink-0" />
-      <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 whitespace-nowrap">
-        {(data?.label as string) ?? 'Quando mensagem de chat recebida'}
-      </span>
-      <Handle type="source" position={Position.Right} className="!w-3 !h-3 !border-2 !bg-zinc-400 dark:!bg-zinc-500" />
-    </div>
-  );
+function isStepCompleted(completedSteps: AgentNodeData['completedSteps'], stepId: WorkflowPanelId): boolean {
+  if (!completedSteps) return false;
+  if (completedSteps instanceof Set) return completedSteps.has(stepId);
+  return !!completedSteps[stepId];
 }
 
 function AgentNode({ data }: NodeProps) {
@@ -75,6 +71,7 @@ function AgentNode({ data }: NodeProps) {
   const modelLabel = d?.modelLabel;
   const toolsCount = d?.toolsCount ?? 0;
   const useFileSearch = d?.useFileSearch ?? false;
+  const completedSteps = d?.completedSteps;
 
   return (
     <div className="rounded-xl border-2 bg-zinc-200/90 dark:bg-zinc-800/90 border-zinc-300 dark:border-zinc-700 shadow-xl min-w-[260px] overflow-hidden">
@@ -90,6 +87,7 @@ function AgentNode({ data }: NodeProps) {
         {HANDLES.map((h) => {
           const Icon = h.icon;
           const isSelected = activePanel === h.id;
+          const completed = isStepCompleted(completedSteps, h.id);
           const subtitle =
             h.id === 'model' && modelLabel
               ? modelLabel
@@ -114,9 +112,15 @@ function AgentNode({ data }: NodeProps) {
                   ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
                   : 'hover:bg-zinc-300/80 dark:hover:bg-zinc-700/80 text-zinc-800 dark:text-zinc-200'
               )}
-              aria-label={`Configurar ${h.label}`}
+              aria-label={completed ? `${h.label} (concluído)` : `Configurar ${h.label}`}
             >
-              <PlusCircleIcon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+              {completed ? (
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 dark:bg-emerald-500 text-white" aria-hidden>
+                  <CheckIcon className="h-3 w-3" />
+                </span>
+              ) : (
+                <PlusCircleIcon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+              )}
               <Icon className="h-3.5 w-3.5 shrink-0" />
               <span className="font-medium truncate flex-1">{h.label}</span>
               {subtitle && <span className="text-[10px] opacity-80 truncate max-w-[80px]">{subtitle}</span>}
@@ -128,28 +132,19 @@ function AgentNode({ data }: NodeProps) {
   );
 }
 
-const nodeTypes = { trigger: TriggerNode, agent: AgentNode };
+const nodeTypes = { agent: AgentNode };
 
 const defaultNodes: Node[] = [
   {
-    id: 'trigger',
-    type: 'trigger',
-    position: { x: 120, y: 320 },
-    data: { label: 'Quando mensagem de chat recebida' },
-    draggable: true,
-  },
-  {
     id: 'agent',
     type: 'agent',
-    position: { x: 560, y: 280 },
+    position: { x: 120, y: 280 },
     data: {} as Record<string, unknown>,
     draggable: true,
   },
 ];
 
-const defaultEdges: Edge[] = [
-  { id: 'e-trigger-agent', source: 'trigger', target: 'agent', type: 'smoothstep' },
-];
+const defaultEdges: Edge[] = [];
 
 export default function AgentWorkflowCanvas({
   activePanel,
@@ -158,6 +153,7 @@ export default function AgentWorkflowCanvas({
   modelLabel,
   toolsCount = 0,
   useFileSearch = false,
+  completedSteps,
 }: AgentWorkflowCanvasProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges);
@@ -169,6 +165,7 @@ export default function AgentWorkflowCanvas({
     modelLabel,
     toolsCount,
     useFileSearch,
+    completedSteps,
   };
 
   useEffect(() => {
@@ -180,7 +177,7 @@ export default function AgentWorkflowCanvas({
         return n;
       })
     );
-  }, [activePanel, agentName, modelLabel, toolsCount, useFileSearch, onSelectNode]);
+  }, [activePanel, agentName, modelLabel, toolsCount, useFileSearch, onSelectNode, completedSteps]);
 
   return (
     <div className="w-full h-full rounded-none overflow-hidden bg-zinc-50 dark:bg-zinc-950 relative">
