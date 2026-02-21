@@ -76,10 +76,10 @@ export default function AppointmentDetailPage() {
   const statusColor = STATUS_COLORS[appointment.status] || '';
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 max-w-[1000px] mx-auto pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-[1000px] w-full min-w-0 mx-auto pb-20">
       <div className="flex items-center gap-4">
         <Link href="/dashboard/schedule">
-          <Button variant="ghost" size="sm" className="rounded-xl">
+          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-lg">
             <ChevronLeftIcon className="h-5 w-5" />
           </Button>
         </Link>
@@ -93,7 +93,7 @@ export default function AppointmentDetailPage() {
         </div>
       </div>
 
-      <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+      <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
         <CardContent className="p-6">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">

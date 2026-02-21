@@ -68,8 +68,8 @@ export default function PatientManagement() {
     }, [searchName]);
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-20">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-6 animate-in fade-in duration-700 w-full min-w-0 pb-20">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 pb-4">
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Gestão de Pacientes</h1>
                     <p className="text-zinc-500 dark:text-zinc-400 font-medium">
@@ -88,7 +88,7 @@ export default function PatientManagement() {
                 </Button>
             </div>
 
-            <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+            <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                 <CardContent className="p-6">
                     <div className="relative">
                         <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />

@@ -71,7 +71,7 @@ function DeleteConfirmationModal({
 }) {
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-3xl shadow-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+            <DialogContent className="max-w-md p-0 overflow-hidden rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="p-10 space-y-8">
                     <div className="flex flex-col items-center text-center space-y-4">
                         <div className="h-20 w-20 bg-red-50 dark:bg-red-950/30 rounded-full flex items-center justify-center text-red-500">
@@ -264,7 +264,7 @@ export default function TeamManagementPage() {
     }
 
     return (
-        <div className="space-y-10 animate-in fade-in duration-700 max-w-[1600px] mx-auto pb-20">
+        <div className="space-y-10 animate-in fade-in duration-700 w-full min-w-0 pb-20">
             <SuccessProfessionalModal
                 isOpen={showSuccessModal}
                 onClose={() => setShowSuccessModal(false)}
@@ -287,12 +287,7 @@ export default function TeamManagementPage() {
             {/* Top Bar Navigation */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-6">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => view === 'create' ? setView('list') : router.back()}
-                        className="h-12 w-12 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all shadow-sm"
-                    >
+                    <Button variant="ghost" size="icon" onClick={() => view === 'create' ? setView('list') : router.back()} className="h-10 w-10 rounded-lg">
                         <ArrowLeftIcon className="h-5 w-5" />
                     </Button>
                     <div>
@@ -305,18 +300,15 @@ export default function TeamManagementPage() {
                     </div>
                 </div>
 
-                <Button
-                    onClick={() => setView('create')}
-                    className="h-12 px-8 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 text-white rounded-xl shadow-md font-black text-xs uppercase tracking-wider transition-all"
-                >
-                    <PlusIcon className="h-4 w-4 mr-2 stroke-[3]" />
+                <Button size="lg" onClick={() => setView('create')} className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg">
+                    <PlusIcon className="h-4 w-4 mr-2" />
                     Novo Profissional
                 </Button>
             </div>
 
             {/* Filters Section */}
             {((team ?? []).length > 0 || totalProfessionals > 0 || searchName || filterCargoId !== 'all' || filterRole !== 'all') && (
-                <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+                <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                     <CardContent className="p-6">
                         <div className="grid grid-cols-1 md:grid-cols-5 gap-6 items-end">
                             <div className="md:col-span-2 space-y-2">
@@ -365,12 +357,7 @@ export default function TeamManagementPage() {
                                 </Select>
                             </div>
                             <div className="space-y-2 flex justify-end md:justify-end">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={handleClearFilters}
-                                    className="h-12 px-6 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-bold text-xs uppercase tracking-wider"
-                                >
+                                <Button type="button" variant="outline" onClick={handleClearFilters} className="h-10 rounded-lg border-zinc-200 dark:border-zinc-700">
                                     <XMarkIcon className="h-4 w-4 mr-2" />
                                     Limpar
                                 </Button>
@@ -383,7 +370,7 @@ export default function TeamManagementPage() {
             {/* List Section */}
             <div className="space-y-6">
                 {currentItems.length > 0 ? (
-                    <div className="border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm">
+                    <div className="border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-zinc-50/50 dark:bg-zinc-800/50 hover:bg-zinc-50/50 border-b border-zinc-100 dark:border-zinc-800">

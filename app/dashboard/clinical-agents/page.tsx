@@ -250,42 +250,34 @@ export default function ClinicalAgentsPage() {
   };
 
   return (
-    <div className="w-full space-y-6 p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.push('/dashboard')}
-            className="h-10 w-10"
-          >
-            <ArrowLeftIcon className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
-          </Button>
-          <div>
-            <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">
-              Agentes da Organização
-            </h1>
-            <p className="text-base text-zinc-600 dark:text-zinc-400 mt-1">
-              Agentes de IA configurados para sua organização
-            </p>
-          </div>
+    <div className="space-y-6 animate-in fade-in duration-700 w-full min-w-0 pb-20">
+      {/* Header - mesmo padrão da página organization */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 pb-4">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">
+            Agentes da Organização
+          </h1>
+          <p className="text-zinc-500 dark:text-zinc-400 font-medium">
+            Agentes de IA configurados para sua organização
+          </p>
         </div>
-
-        {canManageAgents && (
-          <Button
-            onClick={() => router.push('/dashboard/clinical-agents/new')}
-            size="lg"
-            className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 h-10"
-          >
-            <PlusIcon className="h-4 w-4 mr-2" />
-            Novo Agente
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {canManageAgents && (
+            <Button
+              onClick={() => router.push('/dashboard/clinical-agents/new')}
+              size="lg"
+              className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg"
+            >
+              <PlusIcon className="h-4 w-4 mr-2" />
+              Novo Agente
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Filtros (mesmo design da página team) */}
-      <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+      <div className="space-y-12">
+      {/* Filtros */}
+      <Card className="bg-white dark:bg-zinc-900 shadow-sm shadow-black/[0.04] dark:shadow-black/10 overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 items-end">
             <div className="lg:col-span-2 space-y-2">
@@ -331,12 +323,7 @@ export default function ClinicalAgentsPage() {
               </Select>
             </div>
             <div className="space-y-2 flex justify-end lg:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleClearFilters}
-                className="h-12 px-6 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-bold text-xs uppercase tracking-wider"
-              >
+              <Button type="button" variant="outline" onClick={handleClearFilters} className="h-10 rounded-lg border-zinc-200 dark:border-zinc-700">
                 <XMarkIcon className="h-4 w-4 mr-2" />
                 Limpar
               </Button>
@@ -347,7 +334,7 @@ export default function ClinicalAgentsPage() {
 
       {/* Network error state */}
       {networkError && (
-        <Card className="border-2 border-dashed border-zinc-200 dark:border-zinc-800">
+        <Card className="border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl">
           <CardContent className="flex flex-col items-center justify-center py-16">
             <div className="w-20 h-20 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-4">
               <ExclamationTriangleIcon className="h-10 w-10 text-zinc-500 dark:text-zinc-400" />
@@ -374,7 +361,7 @@ export default function ClinicalAgentsPage() {
       {!networkError && loading && agents.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <Card key={i} className="animate-pulse overflow-hidden border-zinc-200 dark:border-zinc-800">
+            <Card key={i} className="animate-pulse overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
               <div className="h-32 bg-zinc-200 dark:bg-zinc-800" />
               <CardHeader>
                 <div className="h-5 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded" />
@@ -387,33 +374,38 @@ export default function ClinicalAgentsPage() {
           ))}
         </div>
       ) : !networkError && agents.length === 0 ? (
-        <Card className="border-2 border-dashed border-zinc-200 dark:border-zinc-800">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <div className="w-20 h-20 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-4">
-              <SparklesIcon className="h-10 w-10 text-zinc-500 dark:text-zinc-400" />
+        <Card className="p-16 border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/30 dark:bg-zinc-950/20 rounded-2xl">
+          <div className="flex flex-col items-center text-center space-y-6">
+            <div className="h-20 w-20 bg-white dark:bg-zinc-900 rounded-2xl flex items-center justify-center shadow-md ring-1 ring-zinc-50 dark:ring-zinc-800">
+              <SparklesIcon className="h-10 w-10 text-zinc-200 dark:text-zinc-600" />
             </div>
-            <h3 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans mb-2">
-              Nenhum agente disponível
-            </h3>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center max-w-md">
-              Ainda não há agentes configurados para sua organização. Entre em contato com o administrador ou crie um novo agente.
-            </p>
-            {canManageAgents && (
-              <Button
-                onClick={() => router.push('/dashboard/clinical-agents/new')}
-                size="lg"
-                className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90"
-              >
-                <PlusIcon className="h-4 w-4 mr-2" />
-                Criar Agente
-              </Button>
-            )}
-          </CardContent>
+            <div className="max-w-md space-y-3">
+              <h4 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans">Nenhum agente disponível</h4>
+              <p className="text-xs text-zinc-400 font-medium">
+                Ainda não há agentes configurados para sua organização. Crie um novo agente para começar.
+              </p>
+              {canManageAgents && (
+                <Button onClick={() => router.push('/dashboard/clinical-agents/new')} size="lg" className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg mt-6">
+                  <PlusIcon className="h-4 w-4 mr-2" />
+                  Criar Agente
+                </Button>
+              )}
+            </div>
+          </div>
         </Card>
       ) : !networkError && agents.length > 0 ? (
-        <>
-          <div className="border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 p-6">
+        <div className="space-y-8">
+          <div className="flex items-center justify-between border-b border-zinc-50 dark:border-zinc-800 pb-6">
+            <div className="flex items-center gap-4">
+              <div className="h-8 w-1 bg-zinc-950 dark:bg-zinc-100 rounded-full" />
+              <h3 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans flex items-center gap-3">
+                <ChatBubbleLeftRightIcon className="h-5 w-5 text-zinc-300" />
+                Lista de Agentes
+              </h3>
+            </div>
+            <span className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">{totalAgents} registros encontrados</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {agents.map((agent) => {
               const displayText = agent.description || agent.instruction || '';
               const truncatedText = displayText.length > 120
@@ -424,10 +416,10 @@ export default function ClinicalAgentsPage() {
                 <Card
                   key={agent.id}
                   className={cn(
-                    "overflow-hidden border-zinc-200 dark:border-zinc-800 transition-all duration-300 group",
+                    "bg-white dark:bg-zinc-900 shadow-sm overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 transition-all duration-300 group",
                     agent.is_active === false
-                      ? "opacity-90 backdrop-blur-sm bg-white/70 dark:bg-zinc-900/50 cursor-default"
-                      : "hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg cursor-pointer"
+                      ? "opacity-90 cursor-default"
+                      : "hover:shadow-md cursor-pointer"
                   )}
                   onClick={() => agent.is_active !== false && handleStartChat(agent.id)}
                 >
@@ -619,10 +611,10 @@ export default function ClinicalAgentsPage() {
                 </Card>
               );
             })}
-            </div>
+          </div>
 
-            {/* Pagination (estilo team) */}
-            <div className="px-8 py-5 bg-zinc-50/30 dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Pagination */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
               <p className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">
                 Exibindo {agents.length} de {totalAgents} agentes
               </p>
@@ -650,9 +642,9 @@ export default function ClinicalAgentsPage() {
                 </Button>
               </div>
             </div>
-          </div>
-        </>
+        </div>
       ) : null}
+      </div>
 
       {/* Agent Configuration Dialog */}
       <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>

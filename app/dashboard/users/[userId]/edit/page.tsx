@@ -151,14 +151,9 @@ export default function EditUserPage() {
     }
 
     return (
-        <div className="max-w-3xl mx-auto pb-20 space-y-8 animate-in fade-in duration-300">
+        <div className="max-w-3xl w-full min-w-0 mx-auto pb-20 space-y-8 animate-in fade-in duration-300">
             <div className="flex items-center gap-6">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.push('/dashboard/users')}
-                    className="h-12 w-12 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
+                <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard/users')} className="h-10 w-10 rounded-lg">
                     <ArrowLeftIcon className="h-5 w-5" />
                 </Button>
                 <div>
@@ -168,7 +163,7 @@ export default function EditUserPage() {
             </div>
 
             <form onSubmit={handleSubmit}>
-                <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+                <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                     <CardHeader className="bg-zinc-50/50 dark:bg-zinc-950/40 p-10 border-b border-zinc-100 dark:border-zinc-800">
                         <div className="flex items-center gap-4">
                             <div className="h-14 w-14 rounded-2xl bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">

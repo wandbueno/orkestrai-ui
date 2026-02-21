@@ -72,7 +72,7 @@ export default function BranchManagementPage() {
         return (
             <div className="text-center py-20">
                 <h2 className="text-2xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans">Unidade não encontrada</h2>
-                <Button onClick={() => router.back()} className="mt-4">Voltar</Button>
+                <Button variant="outline" onClick={() => router.back()} className="mt-4 rounded-lg">Voltar</Button>
             </div>
         );
     }
@@ -105,15 +105,10 @@ export default function BranchManagementPage() {
     ];
 
     return (
-        <div className="space-y-12 animate-in fade-in duration-700 max-w-[1600px] mx-auto pb-20">
+        <div className="space-y-12 animate-in fade-in duration-700 w-full min-w-0 pb-20">
             {/* Top Bar Navigation */}
             <div className="flex items-center gap-6">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.back()}
-                    className="h-12 w-12 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all shadow-sm"
-                >
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-10 w-10 rounded-lg">
                     <ArrowLeftIcon className="h-5 w-5" />
                 </Button>
                 <div>
@@ -128,7 +123,7 @@ export default function BranchManagementPage() {
             </div>
 
             {/* Main Info Card - Streamlined */}
-            <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm shadow-black/[0.04] dark:shadow-black/10 overflow-hidden rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800">
+            <Card className="bg-white dark:bg-zinc-900 shadow-sm shadow-black/[0.04] dark:shadow-black/10 overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <CardContent className="p-8">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
                         <div className="flex items-center gap-8">
@@ -165,7 +160,7 @@ export default function BranchManagementPage() {
                                 </div>
                             </div>
                             <Link href={`/dashboard/organization/${branchId}/edit`}>
-                                <Button size="sm" variant="outline" className="h-11 px-8 rounded-xl font-black text-[10px] uppercase tracking-widest border-zinc-200 hover:bg-zinc-950 hover:text-white hover:border-zinc-950 dark:hover:bg-white dark:hover:text-zinc-950 transition-all shadow-sm">
+                                <Button variant="outline" className="h-10 rounded-lg border-zinc-200 dark:border-zinc-700">
                                     Editar Unidade
                                 </Button>
                             </Link>
@@ -191,7 +186,7 @@ export default function BranchManagementPage() {
                         const cardContent = (
                             <Card
                                 key={index}
-                                className="border-none bg-white dark:bg-zinc-900 shadow-sm hover:shadow-xl transition-all duration-500 rounded-2xl ring-1 ring-zinc-100 dark:ring-zinc-800 group cursor-pointer overflow-hidden p-8"
+                                className="bg-white dark:bg-zinc-900 shadow-sm hover:shadow-xl transition-all duration-500 rounded-2xl border border-zinc-200 dark:border-zinc-800 group cursor-pointer overflow-hidden p-8"
                             >
                                 <div className="flex justify-between items-start mb-6">
                                     <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800 transition-transform group-hover:scale-110 duration-500">

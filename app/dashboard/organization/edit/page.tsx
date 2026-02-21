@@ -55,10 +55,7 @@ export default function EditOrganizationPage() {
             <div className="max-w-2xl mx-auto py-20 text-center space-y-6">
                 <h2 className="text-2xl font-black text-zinc-950 dark:text-white tracking-tight uppercase font-sans">Organização não encontrada</h2>
                 <p className="text-zinc-500 dark:text-zinc-400 text-sm">Nenhuma organização vinculada ao seu usuário. Crie uma organização primeiro.</p>
-                <Button
-                    onClick={() => router.push('/dashboard/organization')}
-                    className="h-12 px-8 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 text-white rounded-xl font-black text-xs uppercase tracking-wider"
-                >
+                <Button size="lg" onClick={() => router.push('/dashboard/organization')} className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-lg">
                     Voltar para Minha Rede
                 </Button>
             </div>
@@ -66,14 +63,9 @@ export default function EditOrganizationPage() {
     }
 
     return (
-        <div className="max-w-4xl mx-auto pb-20 space-y-10 py-10 animate-in fade-in duration-700">
+        <div className="max-w-4xl w-full min-w-0 mx-auto pb-20 space-y-10 py-10 animate-in fade-in duration-700">
             <div className="flex items-center gap-6">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleCancel}
-                    className="h-12 w-12 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all shadow-sm"
-                >
+                <Button variant="ghost" size="icon" onClick={handleCancel} className="h-10 w-10 rounded-lg">
                     <ArrowLeftIcon className="h-5 w-5" />
                 </Button>
                 <div>

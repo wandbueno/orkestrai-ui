@@ -213,7 +213,7 @@ export default function AppointmentSchedulePage() {
     const consultationType = watch('consultation_type');
 
     return (
-        <div className="max-w-[900px] mx-auto pb-20 space-y-8 animate-in fade-in duration-700">
+        <div className="max-w-[900px] w-full min-w-0 mx-auto pb-20 space-y-8 animate-in fade-in duration-700">
             {/* Header */}
             <div className="flex items-center gap-6">
                 <Button
@@ -230,7 +230,7 @@ export default function AppointmentSchedulePage() {
                 </div>
             </div>
 
-            <Card className="border-none bg-white dark:bg-zinc-900 shadow-sm rounded-2xl ring-1 ring-zinc-200 dark:ring-zinc-800 overflow-hidden">
+            <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                 <CardHeader className="border-b border-zinc-200 dark:border-zinc-800">
                     <CardTitle className="text-lg font-bold">Dados da consulta</CardTitle>
                     <CardDescription>Preencha os dados da consulta. Selecione a unidade e o paciente.</CardDescription>
