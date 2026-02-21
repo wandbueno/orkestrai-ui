@@ -29,6 +29,7 @@ import {
   ArrowPathIcon,
   ArrowsPointingOutIcon,
   WrenchScrewdriverIcon,
+  ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 import CategorySelector from '@/components/dashboard/agents/CategorySelector';
@@ -52,6 +53,26 @@ const PANEL_SUBTITLES: Record<WorkflowPanelId, string> = {
   permissions: 'Quem pode usar este agente',
   review: 'Confira e crie o agente',
 };
+
+/** Ordem deve bater com o nó no canvas: Detalhes → Modelo → Base de Conhecimento (RAG) → Ferramentas → Papéis → Revisão */
+const WORKFLOW_PANEL_ORDER: WorkflowPanelId[] = ['details', 'model', 'rag', 'tools', 'permissions', 'review'];
+
+const MIN_INSTRUCTION_LENGTH = 120;
+
+function toTitleCase(str: string): string {
+  return str
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function getNextPanel(current: WorkflowPanelId): WorkflowPanelId | null {
+  const i = WORKFLOW_PANEL_ORDER.indexOf(current);
+  if (i < 0 || i >= WORKFLOW_PANEL_ORDER.length - 1) return null;
+  return WORKFLOW_PANEL_ORDER[i + 1];
+}
 
 // Agent type (from API /api/agents/types)
 interface AgentTypeOption {
@@ -176,6 +197,16 @@ const ProviderLogo = ({ providerKey, className = "h-6 w-6" }: { providerKey: str
         className={className}
       />
     );
+  } else if (normalizedKey === 'meta' || normalizedKey === 'llama' || normalizedKey === 'tensoria' || normalizedKey === 'ollama') {
+    return (
+      <Image
+        src="/img/meta-color.svg"
+        alt="Llama"
+        width={size}
+        height={size}
+        className={className}
+      />
+    );
   }
 
   return <SparklesIcon className={className} />;
@@ -217,7 +248,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
   const { theme, systemTheme } = useTheme();
   const clinicalNav = useContext(ClinicalAgentNavContext);
   const [mounted, setMounted] = useState(false);
-  const [activePanel, setActivePanel] = useState<WorkflowPanelId | null>(null);
+  const [activePanel, setActivePanel] = useState<WorkflowPanelId | null>('details');
   const [loading, setLoading] = useState(false);
   const [loadingModels, setLoadingModels] = useState(true);
   const [loadingOrg, setLoadingOrg] = useState(true);
@@ -245,7 +276,6 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
 
   // Agent type selection (create only): null = show type step, set = show canvas
   const [selectedAgentType, setSelectedAgentType] = useState<string | null>(mode === 'edit' ? (initialAgent as { agent_type?: string } | undefined)?.agent_type ?? 'llm' : null);
-  const [typeStepSelection, setTypeStepSelection] = useState<string | null>(null); // which card is selected on type step
   const [agentTypes, setAgentTypes] = useState<AgentTypeOption[]>([]);
   const [loadingAgentTypes, setLoadingAgentTypes] = useState(false);
 
@@ -348,9 +378,6 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
         }
 
         setModels(allModels);
-        if (allModels.length > 0 && mode === 'create') {
-          setModel(allModels[0].id);
-        }
       } catch (error) {
         toast.error('Falha ao carregar modelos.');
       } finally {
@@ -378,10 +405,43 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
 
   const isRevisarEnabled =
     !!name.trim() &&
-    !!instruction.trim() &&
+    instruction.trim().length >= MIN_INSTRUCTION_LENGTH &&
     selectedCategoryIds.length > 0 &&
     !!model &&
     selectedRoles.length > 0;
+
+  const isStepComplete = useCallback((panelId: WorkflowPanelId): boolean => {
+    switch (panelId) {
+      case 'details':
+        return !!name.trim() && instruction.trim().length >= MIN_INSTRUCTION_LENGTH && selectedCategoryIds.length > 0;
+      case 'model':
+        return !!model;
+      case 'tools':
+        return selectedTools.length > 0;
+      case 'rag':
+        return true;
+      case 'permissions':
+        return selectedRoles.length > 0;
+      case 'review':
+        return isRevisarEnabled;
+      default:
+        return false;
+    }
+  }, [name, instruction, selectedCategoryIds, model, selectedTools, selectedRoles, isRevisarEnabled]);
+
+  const completedSteps = useMemo(() => {
+    const set = new Set<WorkflowPanelId>();
+    (WORKFLOW_PANEL_ORDER as WorkflowPanelId[]).forEach((id) => {
+      if (isStepComplete(id)) set.add(id);
+    });
+    return set;
+  }, [isStepComplete]);
+
+  /** Ferramentas e RAG são opcionais: sempre pode avançar; o check no nó só aparece quando preenchido. */
+  const canAdvanceFrom = useCallback((panelId: WorkflowPanelId): boolean => {
+    if (panelId === 'tools' || panelId === 'rag') return true;
+    return isStepComplete(panelId);
+  }, [isStepComplete]);
 
   useEffect(() => {
     if (!clinicalNav?.setNavActions) return;
@@ -453,8 +513,8 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
       toast.error('Selecione pelo menos uma categoria');
       return false;
     }
-    if (!instruction.trim()) {
-      toast.error('Instrução é obrigatória');
+    if (instruction.trim().length < MIN_INSTRUCTION_LENGTH) {
+      toast.error(`A instrução do sistema deve ter no mínimo ${MIN_INSTRUCTION_LENGTH} caracteres.`);
       return false;
     }
     return true;
@@ -493,7 +553,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
     try {
       setLoading(true);
       const agentData: any = {
-        name: name.trim(),
+        name: toTitleCase(name.trim()),
         description: description.trim() || undefined,
         instruction: instruction.trim(),
         model: model,
@@ -582,8 +642,8 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
       { id: 'custom', name: 'Custom Agent', description: 'Lógica única com código personalizado. Flexibilidade total para integrações e fluxos de controle específicos.', icon: 'code', features: ['flexible', 'custom_logic', 'specialized'] },
     ] as AgentTypeOption[];
     return (
-      <div className="w-full h-full flex flex-col bg-zinc-50 dark:bg-zinc-950 min-h-0 overflow-y-auto">
-        <div className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className="w-full h-full flex flex-col bg-zinc-50 dark:bg-zinc-950 min-h-0 min-w-0 overflow-y-auto overflow-x-auto">
+        <div className="flex-1 w-full min-w-0 max-w-full px-6 sm:px-8 md:px-10 lg:px-12 pr-8 sm:pr-10 md:pr-12 lg:pr-16 py-8 sm:py-12 box-border">
           <div className="space-y-2 mb-8">
             <h1 className="text-2xl sm:text-3xl font-black text-zinc-950 dark:text-white tracking-tighter uppercase font-sans">Tipo de Agente</h1>
             <p className="text-zinc-500 dark:text-zinc-400 font-medium text-sm sm:text-base">
@@ -591,51 +651,40 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
             </p>
           </div>
           {loadingAgentTypes ? (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
               {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-32 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 animate-pulse" />
+                <div key={i} className="h-32 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 animate-pulse min-w-0" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
               {typesToShow.map((type) => {
                 const Icon = getAgentTypeIcon(type.icon, type.id);
-                const isSelected = typeStepSelection === type.id;
                 const whenToUse = CLINICAL_WHEN_TO_USE[type.id];
                 return (
                   <motion.button
                     key={type.id}
                     type="button"
-                    onClick={() => setTypeStepSelection(type.id)}
+                    onClick={() => setSelectedAgentType(type.id)}
                     className={cn(
-                      'relative p-5 sm:p-6 rounded-2xl border-2 text-left transition-all duration-200 w-full',
-                      isSelected
-                        ? 'border-violet-500 dark:border-violet-400 bg-violet-50/80 dark:bg-violet-950/30 shadow-lg'
-                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-white dark:bg-zinc-900'
+                      'relative p-5 sm:p-6 rounded-2xl border-2 text-left transition-all duration-200 w-full min-w-0',
+                      'border-zinc-200 dark:border-zinc-800 hover:border-violet-400 dark:hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-950/20 bg-white dark:bg-zinc-900'
                     )}
                     whileHover={{ scale: 1.005 }}
                     whileTap={{ scale: 0.995 }}
                   >
                     <div className="flex items-start gap-4">
-                      <div className={cn(
-                        'p-3 rounded-xl shrink-0',
-                        isSelected ? 'bg-violet-500 dark:bg-violet-400 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
-                      )}>
+                      <div className="p-3 rounded-xl shrink-0 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
                         <Icon className="h-6 w-6" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <h3 className={cn(
-                            'font-bold text-base sm:text-lg',
-                            isSelected ? 'text-violet-700 dark:text-violet-300' : 'text-zinc-900 dark:text-zinc-100'
-                          )}>
+                          <h3 className="font-bold text-base sm:text-lg text-zinc-900 dark:text-zinc-100">
                             {type.name}
                           </h3>
-                          {isSelected && (
-                            <span className="shrink-0 w-6 h-6 rounded-full bg-violet-500 dark:bg-violet-400 flex items-center justify-center text-white">
-                              <CheckIcon className="w-4 h-4" />
-                            </span>
-                          )}
+                          <span className="shrink-0 text-zinc-400 dark:text-zinc-500">
+                            <ChevronRightIcon className="h-5 w-5" aria-hidden />
+                          </span>
                         </div>
                         <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-2">
                           {type.description}
@@ -651,10 +700,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                             <Badge
                               key={f}
                               variant="secondary"
-                              className={cn(
-                                'text-[10px] px-2 py-0.5',
-                                isSelected ? 'bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
-                              )}
+                              className="text-[10px] px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
                             >
                               {f}
                             </Badge>
@@ -668,26 +714,13 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
             </div>
           )}
           {!loadingAgentTypes && typesToShow.length > 0 && (
-            <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-end">
+            <div className="mt-8 flex justify-start">
               <Button
                 variant="outline"
                 onClick={() => router.push('/dashboard/clinical-agents')}
                 className="rounded-xl border-zinc-200 dark:border-zinc-700"
               >
                 Cancelar
-              </Button>
-              <Button
-                onClick={() => {
-                  if (typeStepSelection) {
-                    setSelectedAgentType(typeStepSelection);
-                  } else {
-                    toast.error('Selecione um tipo de agente para continuar.');
-                  }
-                }}
-                disabled={!typeStepSelection}
-                className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-xl"
-              >
-                Continuar para configuração
               </Button>
             </div>
           )}
@@ -712,6 +745,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
             modelLabel={model ? formatModelName(model) : undefined}
             toolsCount={selectedTools.length}
             useFileSearch={useFileSearch}
+            completedSteps={completedSteps}
           />
         </div>
 
@@ -760,6 +794,10 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                             id="name"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
+                            onBlur={(e) => {
+                              const v = e.target.value.trim();
+                              if (v) setName(toTitleCase(v));
+                            }}
                             placeholder="Ex: Assistente de Triagem"
                             className="h-11 sm:h-12 text-sm sm:text-base bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800"
                             autoFocus
@@ -796,6 +834,9 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                           <Label htmlFor="instruction" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
                             Instrução do Sistema (Prompt) <span className="text-zinc-500 dark:text-zinc-400">*</span>
                           </Label>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                            Mínimo de {MIN_INSTRUCTION_LENGTH} caracteres.
+                          </p>
                           <div className="relative">
                             <Textarea
                               id="instruction"
@@ -804,8 +845,11 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                               placeholder="Defina a personalidade, objetivos e regras do seu agente..."
                               className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base bg-zinc-100 dark:bg-zinc-900/90 border-0 rounded-lg font-mono resize-y focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600"
                             />
-                            <div className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[10px] sm:text-xs text-zinc-500 bg-white/80 dark:bg-zinc-900/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md">
-                              {instruction.length} caracteres
+                            <div className={cn(
+                              'absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[10px] sm:text-xs bg-white/80 dark:bg-zinc-900/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md',
+                              instruction.trim().length >= MIN_INSTRUCTION_LENGTH ? 'text-zinc-500' : 'text-amber-600 dark:text-amber-400'
+                            )}>
+                              {instruction.length} / {MIN_INSTRUCTION_LENGTH} caracteres
                             </div>
                           </div>
                         </div>
@@ -824,7 +868,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                             placeholder="Buscar por nome ou provedor..."
                             value={modelsSearchQuery}
                             onChange={(e) => setModelsSearchQuery(e.target.value)}
-                            className="pl-9 bg-zinc-50/80 dark:bg-zinc-900/50 border-0 rounded-lg text-sm placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600"
+                            className="pl-9 bg-zinc-100 dark:bg-zinc-800/70 border-0 rounded-lg text-sm placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600"
                           />
                         </div>
 
@@ -913,7 +957,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                                 placeholder="Buscar por nome ou descrição..."
                                 value={toolsSearchQuery}
                                 onChange={(e) => setToolsSearchQuery(e.target.value)}
-                                className="pl-9 bg-zinc-50/80 dark:bg-zinc-900/50 border-0 rounded-lg text-sm placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600 w-full"
+                                className="pl-9 bg-zinc-100 dark:bg-zinc-800/70 border-0 rounded-lg text-sm placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600 w-full"
                               />
                             </div>
                             <Button
@@ -1026,6 +1070,12 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                     {/* Panel: Permissions */}
                     {activePanel === 'permissions' && (
                     <div className="space-y-4 sm:space-y-6 md:space-y-8">
+                      <div className="space-y-2 mb-4">
+                        <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Escolha quem pode acessar</h3>
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                          Selecione os perfis de usuário que poderão utilizar este agente. Você pode marcar mais de um e alterar depois.
+                        </p>
+                      </div>
                       <div className="space-y-4">
                         <div className="flex flex-col gap-1.5">
                           {AVAILABLE_ROLES.map((role) => {
@@ -1196,12 +1246,14 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
 
                       <div className="space-y-1.5">
                         <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">RAG</Label>
-                        <Badge variant={useFileSearch ? "default" : "secondary"} className={cn(
-                          "rounded-md px-2.5 py-1 text-xs border-0",
-                          useFileSearch && "bg-green-600 text-white"
-                        )}>
-                          {useFileSearch ? 'Habilitado' : 'Desabilitado'}
-                        </Badge>
+                        <div className="py-1">
+                          <Badge variant={useFileSearch ? "default" : "secondary"} className={cn(
+                            "rounded px-1.5 py-0.5 text-[10px] border-0 inline-block mt-0.5",
+                            useFileSearch && "bg-green-600 text-white"
+                          )}>
+                            {useFileSearch ? 'Habilitado' : 'Desabilitado'}
+                          </Badge>
+                        </div>
                       </div>
 
                       <div className="space-y-1.5">
@@ -1227,11 +1279,15 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                         </p>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Instrução do Sistema</Label>
-                        <div className="p-4 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-sm font-mono leading-relaxed max-h-[180px] overflow-y-auto border-0">
-                          {instruction || <span className="text-zinc-400 dark:text-zinc-500 italic">Nenhuma instrução</span>}
-                        </div>
+                      <div className="space-y-2 sm:space-y-3">
+                        <Label className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">Instrução do Sistema (Prompt)</Label>
+                        <Textarea
+                          readOnly
+                          value={instruction || ''}
+                          placeholder="Nenhuma instrução"
+                          className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base bg-zinc-100 dark:bg-zinc-900/90 border-0 rounded-lg font-mono resize-y cursor-default text-zinc-700 dark:text-zinc-300 leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0"
+                          rows={10}
+                        />
                       </div>
                     </div>
                   )}
@@ -1239,9 +1295,9 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
               </AnimatePresence>
             </div>
 
-                {/* Footer: show only on Review panel */}
-                {activePanel === 'review' && (
-                  <div className="shrink-0 bg-zinc-50 dark:bg-zinc-900/50 px-4 py-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-end">
+                {/* Footer: Avançar for all steps except review; Review shows Criar/Salvar */}
+                <div className="shrink-0 bg-zinc-50 dark:bg-zinc-900/50 px-4 sm:px-6 py-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-end">
+                  {activePanel === 'review' ? (
                     <Button
                       type="button"
                       onClick={handleSubmit}
@@ -1260,8 +1316,21 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                         </div>
                       )}
                     </Button>
-                  </div>
-                )}
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        const next = getNextPanel(activePanel);
+                        if (next) setActivePanel(next);
+                      }}
+                      disabled={!canAdvanceFrom(activePanel)}
+                      className="min-w-[120px] bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 rounded-xl disabled:opacity-50 disabled:pointer-events-none flex items-center gap-2"
+                    >
+                      <span>Avançar</span>
+                      <ChevronRightIcon className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
         </div>
