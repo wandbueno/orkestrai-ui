@@ -211,6 +211,26 @@ export const LUCIDE_TO_HEROICONS_MAP: Record<string, string> = {
   'Gift': 'GiftIcon',
 };
 
+/** Resolve icon name (Heroicons or Lucide) to a Heroicon component for use in lists/cards. */
+export function getAgentIconComponent(iconName: string | null): React.ComponentType<{ className?: string }> {
+  if (!iconName || typeof iconName !== 'string') {
+    return SparklesIcon;
+  }
+  try {
+    let heroIconName = iconName;
+    if (!iconName.endsWith('Icon')) {
+      heroIconName = LUCIDE_TO_HEROICONS_MAP[iconName] || iconName;
+    }
+    const IconComponent = (HeroIcons as any)[heroIconName];
+    if (IconComponent) {
+      return IconComponent;
+    }
+  } catch (error) {
+    console.warn(`Icon not found: ${iconName}`);
+  }
+  return SparklesIcon;
+}
+
 interface IconPickerProps {
   selectedIcon: string | null;
   onIconSelect: (iconName: string | null) => void;
@@ -246,29 +266,8 @@ export default function IconPicker({ selectedIcon, onIconSelect, className }: Ic
       ? ICON_CATEGORIES[selectedCategory as keyof typeof ICON_CATEGORIES] || []
       : allIcons;
 
-  // Get icon component from Heroicons
-  const getIconComponent = (iconName: string | null) => {
-    if (!iconName || typeof iconName !== 'string') {
-      return SparklesIcon;
-    }
-    try {
-      // First, check if it's already a Heroicons name
-      let heroIconName = iconName;
-
-      // If it doesn't end with 'Icon', try to map from old Lucide name
-      if (!iconName.endsWith('Icon')) {
-        heroIconName = LUCIDE_TO_HEROICONS_MAP[iconName] || iconName;
-      }
-
-      const IconComponent = (HeroIcons as any)[heroIconName];
-      if (IconComponent) {
-        return IconComponent;
-      }
-    } catch (error) {
-      console.warn(`Icon not found: ${iconName}`);
-    }
-    return SparklesIcon;
-  };
+  // Get icon component from Heroicons (uses shared resolver below)
+  const getIconComponent = (iconName: string | null) => getAgentIconComponent(iconName);
 
   // Get selected icon component
   const SelectedIcon = getIconComponent(selectedIcon);

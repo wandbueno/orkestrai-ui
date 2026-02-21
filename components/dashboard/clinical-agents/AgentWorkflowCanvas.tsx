@@ -22,10 +22,18 @@ import {
   ShieldCheckIcon,
   DocumentCheckIcon,
   SparklesIcon,
+  QueueListIcon,
 } from '@heroicons/react/24/outline';
 import { PlusCircleIcon } from '@heroicons/react/24/solid';
 
-export type WorkflowPanelId = 'details' | 'model' | 'tools' | 'rag' | 'permissions' | 'review';
+export type WorkflowPanelId = 'details' | 'model' | 'tools' | 'rag' | 'permissions' | 'review' | 'workflow';
+
+export type WorkflowType = 'sequential' | 'loop' | 'parallel';
+
+export interface WorkflowAgentItem {
+  id: string;
+  name: string;
+}
 
 export interface AgentWorkflowCanvasProps {
   activePanel: WorkflowPanelId | null;
@@ -36,6 +44,11 @@ export interface AgentWorkflowCanvasProps {
   useFileSearch?: boolean;
   /** Steps that are complete (required fields filled) – show check in node */
   completedSteps?: Set<WorkflowPanelId> | Record<WorkflowPanelId, boolean>;
+  /** When set, show workflow graph with selected agents as nodes (sequential/loop/parallel) */
+  workflowType?: WorkflowType | null;
+  workflowAgents?: WorkflowAgentItem[];
+  /** Name of the main workflow agent (orchestrator); shown as first node with sub-agents plugged in */
+  mainWorkflowAgentName?: string;
 }
 
 interface AgentNodeData {
@@ -53,9 +66,61 @@ const HANDLES: { id: WorkflowPanelId; label: string; icon: React.ComponentType<{
   { id: 'model', label: 'Modelo de IA', icon: CpuChipIcon },
   { id: 'rag', label: 'Base de Conhecimento', icon: BookOpenIcon },
   { id: 'tools', label: 'Ferramentas', icon: WrenchScrewdriverIcon },
+  { id: 'workflow', label: 'Agentes do fluxo', icon: SparklesIcon },
   { id: 'permissions', label: 'Papéis autorizados', icon: ShieldCheckIcon },
   { id: 'review', label: 'Revisão', icon: DocumentCheckIcon },
 ];
+
+const NODE_WIDTH = 200;
+const NODE_HEIGHT = 56;
+const GAP = 80;
+
+function WorkflowAgentNode({ data }: NodeProps) {
+  const name = (data?.label as string) || 'Agente';
+  return (
+    <div className="rounded-xl border-2 bg-zinc-200/90 dark:bg-zinc-800/90 border-zinc-300 dark:border-zinc-700 shadow-lg min-w-[180px] px-4 py-3 flex items-center gap-2">
+      <Handle type="target" position={Position.Left} className="!w-3 !h-3 !border-2 !bg-zinc-400 dark:!bg-zinc-500" />
+      <CpuChipIcon className="h-5 w-5 text-zinc-600 dark:text-zinc-400 shrink-0" />
+      <span className="text-sm font-semibold text-zinc-900 dark:text-white truncate flex-1">{name}</span>
+      <Handle type="source" position={Position.Right} className="!w-3 !h-3 !border-2 !bg-zinc-400 dark:!bg-zinc-500" />
+    </div>
+  );
+}
+
+/** Nó principal do fluxo (sequencial/loop/parallel) ao qual os subagentes são conectados */
+function WorkflowMainNode({ data }: NodeProps) {
+  const label = (data?.label as string) || 'Fluxo';
+  const workflowType = (data?.workflowType as WorkflowType) || 'sequential';
+  const onOpenPanel = data?.onOpenPanel as ((panelId: WorkflowPanelId) => void) | undefined;
+  const openPanelId = (data?.openPanelId as WorkflowPanelId) || 'details';
+  const typeLabel = workflowType === 'sequential' ? 'Sequencial' : workflowType === 'parallel' ? 'Paralelo' : 'Loop';
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpenPanel?.(openPanelId);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          onOpenPanel?.(openPanelId);
+        }
+      }}
+      className="rounded-xl border-2 bg-violet-100 dark:bg-violet-950/60 border-violet-400 dark:border-violet-600 shadow-lg min-w-[200px] px-4 py-3 flex items-center gap-2 cursor-pointer hover:bg-violet-200/80 dark:hover:bg-violet-900/50 transition-colors"
+      aria-label={`Abrir painel de ${openPanelId}`}
+    >
+      <QueueListIcon className="h-5 w-5 text-violet-600 dark:text-violet-400 shrink-0" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[10px] uppercase tracking-wide text-violet-600 dark:text-violet-400 font-medium">{typeLabel}</p>
+        <span className="text-sm font-semibold text-zinc-900 dark:text-white truncate block">{label}</span>
+      </div>
+      <Handle type="source" position={Position.Right} className="!w-3 !h-3 !border-2 !bg-violet-500 dark:!bg-violet-400" />
+    </div>
+  );
+}
 
 function isStepCompleted(completedSteps: AgentNodeData['completedSteps'], stepId: WorkflowPanelId): boolean {
   if (!completedSteps) return false;
@@ -132,7 +197,7 @@ function AgentNode({ data }: NodeProps) {
   );
 }
 
-const nodeTypes = { agent: AgentNode };
+const nodeTypes = { agent: AgentNode, workflowAgent: WorkflowAgentNode, workflowMain: WorkflowMainNode };
 
 const defaultNodes: Node[] = [
   {
@@ -146,6 +211,75 @@ const defaultNodes: Node[] = [
 
 const defaultEdges: Edge[] = [];
 
+const MAIN_NODE_ID = 'workflow-main';
+
+function buildWorkflowNodesAndEdges(
+  workflowType: WorkflowType,
+  workflowAgents: WorkflowAgentItem[],
+  mainAgentName?: string
+): { nodes: Node[]; edges: Edge[] } {
+  // Sem subagentes: apenas o nó principal (orquestrador). O usuário conecta subagentes na etapa "Agentes do fluxo".
+  if (workflowAgents.length === 0) {
+    const label = mainAgentName?.trim() || (workflowType === 'sequential' ? 'Agente sequencial' : workflowType === 'parallel' ? 'Agente paralelo' : 'Agente loop');
+    return {
+      nodes: [{
+        id: MAIN_NODE_ID,
+        type: 'workflowMain' as const,
+        position: { x: 120, y: 280 },
+        data: { label, workflowType },
+        draggable: false,
+      }],
+      edges: [],
+    };
+  }
+  const hasMain = !!mainAgentName;
+  const mainNode: Node[] = hasMain
+    ? [{
+        id: MAIN_NODE_ID,
+        type: 'workflowMain',
+        position: { x: 120, y: 280 },
+        data: { label: mainAgentName, workflowType },
+        draggable: false,
+      }]
+    : [];
+  const subNodes: Node[] = workflowAgents.map((a, i) => ({
+    id: a.id,
+    type: 'workflowAgent',
+    position: { x: 120 + (hasMain ? 1 : 0) * (NODE_WIDTH + GAP) + i * (NODE_WIDTH + GAP), y: 280 },
+    data: { label: a.name },
+    draggable: true,
+  }));
+  const nodes = [...mainNode, ...subNodes];
+  const edges: Edge[] = [];
+  if (hasMain && subNodes.length > 0) {
+    edges.push({
+      id: `e-main-${subNodes[0].id}`,
+      source: MAIN_NODE_ID,
+      target: subNodes[0].id,
+      type: 'smoothstep',
+    });
+  }
+  for (let i = 0; i < workflowAgents.length - 1; i++) {
+    edges.push({
+      id: `e-${workflowAgents[i].id}-${workflowAgents[i + 1].id}`,
+      source: workflowAgents[i].id,
+      target: workflowAgents[i + 1].id,
+      type: 'smoothstep',
+    });
+  }
+  if (workflowType === 'loop' && workflowAgents.length > 0) {
+    const lastId = workflowAgents[workflowAgents.length - 1].id;
+    const firstId = workflowAgents[0].id;
+    edges.push({
+      id: `e-loop-${lastId}-${firstId}`,
+      source: lastId,
+      target: firstId,
+      type: 'smoothstep',
+    });
+  }
+  return { nodes, edges };
+}
+
 export default function AgentWorkflowCanvas({
   activePanel,
   onSelectNode,
@@ -154,7 +288,11 @@ export default function AgentWorkflowCanvas({
   toolsCount = 0,
   useFileSearch = false,
   completedSteps,
+  workflowType,
+  workflowAgents = [],
+  mainWorkflowAgentName,
 }: AgentWorkflowCanvasProps) {
+  const isWorkflowMode = workflowType && (workflowType === 'sequential' || workflowType === 'loop' || workflowType === 'parallel');
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges);
 
@@ -169,6 +307,35 @@ export default function AgentWorkflowCanvas({
   };
 
   useEffect(() => {
+    if (isWorkflowMode) {
+      const { nodes: wfNodes, edges: wfEdges } = buildWorkflowNodesAndEdges(
+        workflowType!,
+        workflowAgents,
+        mainWorkflowAgentName ?? agentName ?? undefined
+      );
+      const nodesWithClick = wfNodes.map((n) => {
+        if (n.id === MAIN_NODE_ID && n.data) {
+          return {
+            ...n,
+            data: {
+              ...n.data,
+              onOpenPanel: onSelectNode,
+              openPanelId: 'details' as WorkflowPanelId,
+            },
+          };
+        }
+        return n;
+      });
+      setNodes(nodesWithClick);
+      setEdges(wfEdges);
+      return;
+    }
+    setNodes(defaultNodes);
+    setEdges(defaultEdges);
+  }, [isWorkflowMode, workflowType, workflowAgents, mainWorkflowAgentName, agentName, onSelectNode]);
+
+  useEffect(() => {
+    if (isWorkflowMode) return;
     setNodes((nds) =>
       nds.map((n) => {
         if (n.id === 'agent' && n.type === 'agent') {
@@ -177,7 +344,7 @@ export default function AgentWorkflowCanvas({
         return n;
       })
     );
-  }, [activePanel, agentName, modelLabel, toolsCount, useFileSearch, onSelectNode, completedSteps]);
+  }, [isWorkflowMode, activePanel, agentName, modelLabel, toolsCount, useFileSearch, onSelectNode, completedSteps]);
 
   return (
     <div className="w-full h-full rounded-none overflow-hidden bg-zinc-50 dark:bg-zinc-950 relative">

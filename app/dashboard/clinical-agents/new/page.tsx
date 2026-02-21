@@ -34,13 +34,14 @@ import {
 import { cn } from '@/lib/utils';
 import CategorySelector from '@/components/dashboard/agents/CategorySelector';
 import IconPicker from '@/components/dashboard/agents/IconPicker';
-import AgentWorkflowCanvas, { type WorkflowPanelId } from '@/components/dashboard/clinical-agents/AgentWorkflowCanvas';
+import AgentWorkflowCanvas, { type WorkflowPanelId, type WorkflowType, type WorkflowAgentItem } from '@/components/dashboard/clinical-agents/AgentWorkflowCanvas';
 
 const PANEL_TITLES: Record<WorkflowPanelId, string> = {
   details: 'Detalhes',
   model: 'Modelo de IA',
   tools: 'Ferramentas',
   rag: 'RAG',
+  workflow: 'Agentes do fluxo',
   permissions: 'Papéis autorizados',
   review: 'Revisão',
 };
@@ -50,12 +51,20 @@ const PANEL_SUBTITLES: Record<WorkflowPanelId, string> = {
   model: 'Escolha o modelo de linguagem',
   tools: 'Ações que o agente pode executar',
   rag: 'Base de conhecimento e busca em arquivos',
+  workflow: 'Selecione os agentes que compõem o fluxo',
   permissions: 'Quem pode usar este agente',
   review: 'Confira e crie o agente',
 };
 
-/** Ordem deve bater com o nó no canvas: Detalhes → Modelo → Base de Conhecimento (RAG) → Ferramentas → Papéis → Revisão */
-const WORKFLOW_PANEL_ORDER: WorkflowPanelId[] = ['details', 'model', 'rag', 'tools', 'permissions', 'review'];
+const LLM_PANEL_ORDER: WorkflowPanelId[] = ['details', 'model', 'rag', 'tools', 'permissions', 'review'];
+
+/** Para sequential/loop/parallel: só detalhes (sem prompt), agentes do fluxo, permissões e revisão. Sem model/tools/rag. */
+function getWorkflowPanelOrder(agentType: string | null): WorkflowPanelId[] {
+  if (agentType === 'sequential' || agentType === 'loop' || agentType === 'parallel') {
+    return ['details', 'workflow', 'permissions', 'review'];
+  }
+  return LLM_PANEL_ORDER;
+}
 
 const MIN_INSTRUCTION_LENGTH = 120;
 
@@ -68,10 +77,11 @@ function toTitleCase(str: string): string {
     .join(' ');
 }
 
-function getNextPanel(current: WorkflowPanelId): WorkflowPanelId | null {
-  const i = WORKFLOW_PANEL_ORDER.indexOf(current);
-  if (i < 0 || i >= WORKFLOW_PANEL_ORDER.length - 1) return null;
-  return WORKFLOW_PANEL_ORDER[i + 1];
+function getNextPanel(current: WorkflowPanelId, agentType: string | null): WorkflowPanelId | null {
+  const order = getWorkflowPanelOrder(agentType);
+  const i = order.indexOf(current);
+  if (i < 0 || i >= order.length - 1) return null;
+  return order[i + 1];
 }
 
 // Agent type (from API /api/agents/types)
@@ -279,6 +289,15 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
   const [agentTypes, setAgentTypes] = useState<AgentTypeOption[]>([]);
   const [loadingAgentTypes, setLoadingAgentTypes] = useState(false);
 
+  // Workflow agents (sequential / loop / parallel)
+  const [selectedWorkflowAgents, setSelectedWorkflowAgents] = useState<string[]>([]);
+  const [selectedLoopAgents, setSelectedLoopAgents] = useState<string[]>([]);
+  const [userAgents, setUserAgents] = useState<Array<{ id: string; name: string; description?: string; agent_type?: string }>>([]);
+  const [loadingUserAgents, setLoadingUserAgents] = useState(false);
+  const [workflowAgentsSearchQuery, setWorkflowAgentsSearchQuery] = useState('');
+  const [loopCondition, setLoopCondition] = useState('');
+  const [maxIterations, setMaxIterations] = useState('5');
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -299,6 +318,37 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
     };
     load();
   }, [mode]);
+
+  const isWorkflowType = selectedAgentType === 'sequential' || selectedAgentType === 'loop' || selectedAgentType === 'parallel';
+
+  // Load user LLM agents when type is sequential/loop/parallel (for workflow selection)
+  useEffect(() => {
+    if (!isWorkflowType || !getToken()) {
+      setUserAgents([]);
+      return;
+    }
+    const load = async () => {
+      try {
+        setLoadingUserAgents(true);
+        const res = await apiClient.get<{ items?: Array<{ id: string; name: string; description?: string; agent_type?: string }> }>('/api/agents?limit=100', true);
+        const list = res?.items ?? [];
+        setUserAgents(list.filter((a) => a.agent_type === 'llm'));
+      } catch {
+        toast.error('Falha ao carregar agentes.');
+        setUserAgents([]);
+      } finally {
+        setLoadingUserAgents(false);
+      }
+    };
+    load();
+  }, [isWorkflowType]);
+
+  // Quando o tipo é workflow, garantir que o painel ativo esteja na ordem correta (details, workflow, permissions, review)
+  useEffect(() => {
+    if (!isWorkflowType || !activePanel) return;
+    const order = getWorkflowPanelOrder(selectedAgentType);
+    if (!order.includes(activePanel)) setActivePanel('details');
+  }, [isWorkflowType, selectedAgentType, activePanel]);
 
   // Load organization data
   useEffect(() => {
@@ -403,22 +453,31 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
     return () => clinicalNav.setTitle(null);
   }, [name, clinicalNav]);
 
-  const isRevisarEnabled =
-    !!name.trim() &&
-    instruction.trim().length >= MIN_INSTRUCTION_LENGTH &&
-    selectedCategoryIds.length > 0 &&
-    !!model &&
-    selectedRoles.length > 0;
+  const isRevisarEnabled = isWorkflowType
+    ? !!name.trim() &&
+      selectedCategoryIds.length > 0 &&
+      selectedRoles.length > 0 &&
+      (selectedAgentType === 'sequential' || selectedAgentType === 'parallel' ? selectedWorkflowAgents.length >= 2 : selectedLoopAgents.length >= 1)
+    : !!name.trim() &&
+      instruction.trim().length >= MIN_INSTRUCTION_LENGTH &&
+      selectedCategoryIds.length > 0 &&
+      !!model &&
+      selectedRoles.length > 0;
 
   const isStepComplete = useCallback((panelId: WorkflowPanelId): boolean => {
     switch (panelId) {
       case 'details':
+        if (isWorkflowType) return !!name.trim() && selectedCategoryIds.length > 0;
         return !!name.trim() && instruction.trim().length >= MIN_INSTRUCTION_LENGTH && selectedCategoryIds.length > 0;
       case 'model':
         return !!model;
       case 'tools':
         return selectedTools.length > 0;
       case 'rag':
+        return true;
+      case 'workflow':
+        if (selectedAgentType === 'sequential' || selectedAgentType === 'parallel') return selectedWorkflowAgents.length >= 2;
+        if (selectedAgentType === 'loop') return selectedLoopAgents.length >= 1;
         return true;
       case 'permissions':
         return selectedRoles.length > 0;
@@ -427,21 +486,33 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
       default:
         return false;
     }
-  }, [name, instruction, selectedCategoryIds, model, selectedTools, selectedRoles, isRevisarEnabled]);
+  }, [name, instruction, selectedCategoryIds, model, selectedTools, selectedRoles, isRevisarEnabled, selectedAgentType, selectedWorkflowAgents.length, selectedLoopAgents.length, isWorkflowType]);
 
   const completedSteps = useMemo(() => {
     const set = new Set<WorkflowPanelId>();
-    (WORKFLOW_PANEL_ORDER as WorkflowPanelId[]).forEach((id) => {
+    getWorkflowPanelOrder(selectedAgentType).forEach((id) => {
       if (isStepComplete(id)) set.add(id);
     });
     return set;
-  }, [isStepComplete]);
+  }, [isStepComplete, selectedAgentType]);
 
   /** Ferramentas e RAG são opcionais: sempre pode avançar; o check no nó só aparece quando preenchido. */
   const canAdvanceFrom = useCallback((panelId: WorkflowPanelId): boolean => {
     if (panelId === 'tools' || panelId === 'rag') return true;
     return isStepComplete(panelId);
   }, [isStepComplete]);
+
+  const handleWorkflowAgentToggle = (agentId: string) => {
+    if (selectedAgentType === 'loop') {
+      setSelectedLoopAgents((prev) =>
+        prev.includes(agentId) ? prev.filter((id) => id !== agentId) : [...prev, agentId]
+      );
+    } else {
+      setSelectedWorkflowAgents((prev) =>
+        prev.includes(agentId) ? prev.filter((id) => id !== agentId) : [...prev, agentId]
+      );
+    }
+  };
 
   useEffect(() => {
     if (!clinicalNav?.setNavActions) return;
@@ -483,6 +554,17 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
     );
   }, [models, modelsSearchQuery]);
 
+  const filteredWorkflowAgents = useMemo(() => {
+    if (!workflowAgentsSearchQuery.trim()) return userAgents;
+    const q = workflowAgentsSearchQuery.trim().toLowerCase();
+    return userAgents.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        (a.description ?? '').toLowerCase().includes(q) ||
+        (a.agent_type ?? '').toLowerCase().includes(q)
+    );
+  }, [userAgents, workflowAgentsSearchQuery]);
+
   const handleSelectAllTools = () => {
     const allFilteredSelected = filteredTools.every((t) => selectedTools.includes(t.id));
     if (allFilteredSelected) {
@@ -513,7 +595,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
       toast.error('Selecione pelo menos uma categoria');
       return false;
     }
-    if (instruction.trim().length < MIN_INSTRUCTION_LENGTH) {
+    if (!isWorkflowType && instruction.trim().length < MIN_INSTRUCTION_LENGTH) {
       toast.error(`A instrução do sistema deve ter no mínimo ${MIN_INSTRUCTION_LENGTH} caracteres.`);
       return false;
     }
@@ -521,6 +603,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
   };
 
   const validateStep1 = () => {
+    if (isWorkflowType) return true;
     if (!model) {
       toast.error('Modelo é obrigatório');
       return false;
@@ -549,16 +632,24 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
     if (!validateStep0() || !validateStep1() || !validateStep2()) {
       return;
     }
+    if (selectedAgentType === 'sequential' || selectedAgentType === 'parallel') {
+      if (selectedWorkflowAgents.length < 2) {
+        toast.error('Selecione pelo menos 2 agentes para o fluxo');
+        return;
+      }
+    }
+    if (selectedAgentType === 'loop') {
+      if (selectedLoopAgents.length < 1) {
+        toast.error('Selecione pelo menos 1 agente para o loop');
+        return;
+      }
+    }
 
     try {
       setLoading(true);
       const agentData: any = {
         name: toTitleCase(name.trim()),
         description: description.trim() || undefined,
-        instruction: instruction.trim(),
-        model: model,
-        tools: selectedTools.length > 0 ? selectedTools : undefined,
-        use_file_search: useFileSearch,
         icon: selectedIcon || undefined,
         category_ids: selectedCategoryIds,
         vertical: organization.vertical,
@@ -567,11 +658,28 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
         allowed_roles: selectedRoles,
       };
 
+      if (isWorkflowType) {
+        agentData.agent_type = selectedAgentType;
+        agentData.workflow_config =
+          selectedAgentType === 'loop'
+            ? {
+                sub_agents: selectedLoopAgents,
+                ...(loopCondition.trim() && { condition: loopCondition.trim() }),
+                max_iterations: Math.max(1, Math.min(100, parseInt(maxIterations, 10) || 5)),
+              }
+            : { agents: selectedWorkflowAgents };
+      } else {
+        agentData.instruction = instruction.trim();
+        agentData.model = model;
+        agentData.tools = selectedTools.length > 0 ? selectedTools : undefined;
+        agentData.use_file_search = useFileSearch;
+      }
+
       if (mode === 'edit' && agentId) {
         await apiClient.put(`/api/agents/${agentId}`, agentData);
         toast.success('Agente atualizado com sucesso!');
       } else {
-        agentData.agent_type = selectedAgentType || 'llm';
+        agentData.agent_type = agentData.agent_type ?? selectedAgentType ?? 'llm';
         agentData.is_favorite = false;
         agentData.is_public = false;
         await apiClient.post('/api/agents', agentData);
@@ -746,6 +854,19 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
             toolsCount={selectedTools.length}
             useFileSearch={useFileSearch}
             completedSteps={completedSteps}
+            workflowType={isWorkflowType ? (selectedAgentType as WorkflowType) : null}
+            mainWorkflowAgentName={isWorkflowType ? name.trim() || undefined : undefined}
+            workflowAgents={
+              selectedAgentType === 'loop'
+                ? selectedLoopAgents
+                    .map((id) => userAgents.find((a) => a.id === id))
+                    .filter(Boolean) as WorkflowAgentItem[]
+                : (selectedAgentType === 'sequential' || selectedAgentType === 'parallel'
+                    ? selectedWorkflowAgents
+                        .map((id) => userAgents.find((a) => a.id === id))
+                        .filter(Boolean) as WorkflowAgentItem[]
+                    : [])
+            }
           />
         </div>
 
@@ -767,9 +888,11 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                       ? `Selecione as ferramentas da vertical ${VERTICAL_LABELS[organization.vertical] ?? organization.vertical}`
                       : activePanel === 'tools'
                         ? 'Defina o vertical da organização (Editar Organização) para listar ferramentas.'
-                        : activePanel !== null
-                          ? PANEL_SUBTITLES[activePanel]
-                          : ''}
+                        : activePanel === 'details' && isWorkflowType
+                          ? 'Nome, descrição e categorias do agente orquestrador'
+                          : activePanel !== null
+                            ? PANEL_SUBTITLES[activePanel]
+                            : ''}
                   </p>
                 </header>
                 <div className="p-4 sm:p-6 md:p-6 flex-1 min-h-0 overflow-y-auto">
@@ -830,29 +953,37 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                           />
                         </div>
 
-                        <div className="space-y-2 sm:space-y-3">
-                          <Label htmlFor="instruction" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
-                            Instrução do Sistema (Prompt) <span className="text-zinc-500 dark:text-zinc-400">*</span>
-                          </Label>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            Mínimo de {MIN_INSTRUCTION_LENGTH} caracteres.
-                          </p>
-                          <div className="relative">
-                            <Textarea
-                              id="instruction"
-                              value={instruction}
-                              onChange={(e) => setInstruction(e.target.value)}
-                              placeholder="Defina a personalidade, objetivos e regras do seu agente..."
-                              className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base bg-zinc-100 dark:bg-zinc-900/90 border-0 rounded-lg font-mono resize-y focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600"
-                            />
-                            <div className={cn(
-                              'absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[10px] sm:text-xs bg-white/80 dark:bg-zinc-900/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md',
-                              instruction.trim().length >= MIN_INSTRUCTION_LENGTH ? 'text-zinc-500' : 'text-amber-600 dark:text-amber-400'
-                            )}>
-                              {instruction.length} / {MIN_INSTRUCTION_LENGTH} caracteres
+                        {isWorkflowType ? (
+                          <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50 p-4">
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                              Este agente é um <strong>fluxo {selectedAgentType === 'sequential' ? 'sequencial' : selectedAgentType === 'parallel' ? 'paralelo' : 'em loop'}</strong>. Na próxima etapa você seleciona os agentes LLM que serão executados neste fluxo. Não é necessário definir prompt nem modelo aqui.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2 sm:space-y-3">
+                            <Label htmlFor="instruction" className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
+                              Instrução do Sistema (Prompt) <span className="text-zinc-500 dark:text-zinc-400">*</span>
+                            </Label>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                              Mínimo de {MIN_INSTRUCTION_LENGTH} caracteres.
+                            </p>
+                            <div className="relative">
+                              <Textarea
+                                id="instruction"
+                                value={instruction}
+                                onChange={(e) => setInstruction(e.target.value)}
+                                placeholder="Defina a personalidade, objetivos e regras do seu agente..."
+                                className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base bg-zinc-100 dark:bg-zinc-900/90 border-0 rounded-lg font-mono resize-y focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600"
+                              />
+                              <div className={cn(
+                                'absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[10px] sm:text-xs bg-white/80 dark:bg-zinc-900/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md',
+                                instruction.trim().length >= MIN_INSTRUCTION_LENGTH ? 'text-zinc-500' : 'text-amber-600 dark:text-amber-400'
+                              )}>
+                                {instruction.length} / {MIN_INSTRUCTION_LENGTH} caracteres
+                              </div>
                             </div>
                           </div>
-                        </div>
+                        )}
                       </div>
                     </div>
                     )}
@@ -1014,6 +1145,174 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                         </div>
                           )}
                         </>
+                        )}
+                      </div>
+                    </div>
+                    )}
+
+                    {/* Panel: Workflow agents (sequential / loop / parallel) */}
+                    {activePanel === 'workflow' && !isWorkflowType && (
+                    <div className="space-y-4 p-4">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                        Selecione o tipo <strong>Sequential</strong>, <strong>Loop</strong> ou <strong>Parallel</strong> na primeira etapa para configurar os agentes do fluxo.
+                      </p>
+                    </div>
+                    )}
+                    {activePanel === 'workflow' && isWorkflowType && (
+                    <div className="space-y-4 sm:space-y-6 md:space-y-8">
+                      <div className="space-y-3">
+                        {selectedAgentType === 'loop' && (
+                          <div className="space-y-4 pb-4 border-b border-zinc-200 dark:border-zinc-700">
+                            <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50 p-3">
+                              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                <strong>Quando o fluxo para:</strong> o ciclo se repete até atingir o <strong>máximo de iterações</strong> definido abaixo ou até que um dos agentes da sequência <strong>sinalize que está pronto</strong> (usando a ferramenta de parada). Por exemplo: um agente “Avaliador” pode ser instruído a encerrar o fluxo quando aprovar o resultado. Use o critério abaixo para anotar em qual situação o fluxo deve parar.
+                              </p>
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="loop-condition" className="text-sm font-semibold text-zinc-900 dark:text-white">
+                                Critério de parada (dica para subagentes)
+                              </Label>
+                              <Input
+                                id="loop-condition"
+                                value={loopCondition}
+                                onChange={(e) => setLoopCondition(e.target.value)}
+                                placeholder="Ex.: Parar quando o avaliador aprovar o documento"
+                                className="h-10 text-sm bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800"
+                              />
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                Descreva em que situação o fluxo deve parar. Na instrução do agente que fará a avaliação, oriente-o a usar a ferramenta de parada quando esse critério for atendido.
+                              </p>
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="max-iterations" className="text-sm font-semibold text-zinc-900 dark:text-white">
+                                Máximo de iterações
+                              </Label>
+                              <Input
+                                id="max-iterations"
+                                type="number"
+                                min={1}
+                                max={100}
+                                value={maxIterations}
+                                onChange={(e) => setMaxIterations(e.target.value)}
+                                className="h-10 text-sm bg-zinc-50 dark:bg-zinc-950/50 border-zinc-200 dark:border-zinc-800 w-24"
+                              />
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                Número máximo de ciclos. O fluxo pode terminar antes se um agente sinalizar que o objetivo foi atingido.
+                              </p>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between">
+                          <Label className="text-base font-semibold text-zinc-900 dark:text-white">
+                            Selecione os Agentes <span className="text-red-500">*</span>
+                          </Label>
+                          <Badge variant="outline" className="font-normal text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700">
+                            {selectedAgentType === 'loop' ? selectedLoopAgents.length : selectedWorkflowAgents.length} selecionados
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                          {selectedAgentType === 'sequential'
+                            ? 'Os agentes serão executados em sequência. Selecione pelo menos 2 agentes.'
+                            : selectedAgentType === 'parallel'
+                              ? 'Os agentes serão executados em paralelo. Selecione pelo menos 2 agentes.'
+                              : 'Os agentes serão executados em sequência a cada iteração. Selecione pelo menos 1 agente (a parada é configurada acima).'}
+                        </p>
+                        {loadingUserAgents ? (
+                          <div className="flex flex-col gap-2">
+                            {[1, 2, 3, 4, 5].map((i) => (
+                              <div key={i} className="h-16 rounded-lg bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                            ))}
+                          </div>
+                        ) : userAgents.length === 0 ? (
+                          <div className="p-8 text-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-lg">
+                            <p className="text-zinc-600 dark:text-zinc-400 mb-2">Nenhum agente disponível</p>
+                            <p className="text-sm text-zinc-500 dark:text-zinc-500">Crie agentes do tipo LLM para usar no fluxo.</p>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="relative">
+                              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+                              <Input
+                                type="search"
+                                placeholder="Buscar por nome ou descrição..."
+                                value={workflowAgentsSearchQuery}
+                                onChange={(e) => setWorkflowAgentsSearchQuery(e.target.value)}
+                                className="pl-9 bg-zinc-100 dark:bg-zinc-800/70 border-0 rounded-lg text-sm placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-600"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                              {filteredWorkflowAgents.length === 0 ? (
+                                <p className="text-sm text-zinc-500 dark:text-zinc-400 py-4 text-center">
+                                  {workflowAgentsSearchQuery.trim() ? `Nenhum agente encontrado para "${workflowAgentsSearchQuery}"` : 'Nenhum agente disponível.'}
+                                </p>
+                              ) : (
+                                <>
+                                  {filteredWorkflowAgents.map((agent) => {
+                                    const isSelected =
+                                      selectedAgentType === 'loop'
+                                        ? selectedLoopAgents.includes(agent.id)
+                                        : selectedWorkflowAgents.includes(agent.id);
+                                    const AgentIcon = getAgentTypeIcon(agentTypes.find((t) => t.id === agent.agent_type)?.icon ?? 'sparkles', agent.agent_type);
+                                    return (
+                                      <motion.button
+                                        key={agent.id}
+                                        type="button"
+                                        onClick={() => handleWorkflowAgentToggle(agent.id)}
+                                        className={cn(
+                                          'relative px-2.5 py-2 rounded-lg border text-left transition-colors duration-150',
+                                          isSelected
+                                            ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                                            : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                        )}
+                                      >
+                                        <div className="flex items-start gap-2">
+                                          <div
+                                            className={cn(
+                                              'p-1.5 rounded-md shrink-0',
+                                              isSelected ? 'bg-blue-600 dark:bg-blue-500' : 'bg-zinc-100 dark:bg-zinc-800'
+                                            )}
+                                          >
+                                            <AgentIcon
+                                              className={cn(
+                                                'h-3.5 w-3.5 block',
+                                                isSelected ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'
+                                              )}
+                                            />
+                                          </div>
+                                          <div className="flex-1 min-w-0 pr-0">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <h4
+                                                className={cn(
+                                                  'font-medium text-sm truncate',
+                                                  isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-zinc-900 dark:text-zinc-100'
+                                                )}
+                                              >
+                                                {agent.name}
+                                              </h4>
+                                              <div className="flex items-center gap-1.5 shrink-0">
+                                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 rounded">
+                                                  {agentTypes.find((t) => t.id === agent.agent_type)?.name ?? agent.agent_type}
+                                                </Badge>
+                                                {isSelected && (
+                                                  <span className="w-4 h-4 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center text-white" aria-hidden>
+                                                    <CheckIcon className="w-2.5 h-2.5" />
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                            {agent.description && (
+                                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-1 mt-0.5">{agent.description}</p>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </motion.button>
+                                    );
+                                  })}
+                                </>
+                              )}
+                            </div>
+                          </>
                         )}
                       </div>
                     </div>
@@ -1218,43 +1517,81 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Modelo</Label>
-                        <div className="flex items-center gap-3 py-1.5">
-                          <ProviderLogo providerKey={model.split('/')[0]} className="w-5 h-5 shrink-0" />
-                          <span className="font-medium text-sm text-zinc-900 dark:text-white">{formatModelName(model)}</span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Ferramentas</Label>
-                        <div className="flex flex-wrap gap-2 py-1">
-                          {selectedTools.length > 0 ? (
-                            selectedTools.map(toolId => {
-                              const tool = verticalTools.find(t => t.id === toolId);
+                      {isWorkflowType && (
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Tipo de fluxo</Label>
+                          <p className="font-medium text-sm text-zinc-900 dark:text-white capitalize">
+                            {selectedAgentType === 'sequential' ? 'Sequencial' : selectedAgentType === 'parallel' ? 'Paralelo' : 'Loop'}
+                          </p>
+                          <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mt-3 block">Subagentes</Label>
+                          <div className="flex flex-wrap gap-2 py-1">
+                            {(selectedAgentType === 'loop' ? selectedLoopAgents : selectedWorkflowAgents).map((id) => {
+                              const a = userAgents.find((u) => u.id === id);
                               return (
-                                <Badge key={toolId} variant="secondary" className="rounded-md px-2.5 py-1 text-xs bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-0">
-                                  {tool?.name ?? actionIdToLabel(toolId).name}
+                                <Badge key={id} variant="secondary" className="rounded-md px-2.5 py-1 text-xs bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-200 border-0">
+                                  {a?.name ?? id}
                                 </Badge>
                               );
-                            })
-                          ) : (
-                            <span className="text-sm text-zinc-500 dark:text-zinc-400">Nenhuma ferramenta selecionada</span>
+                            })}
+                          </div>
+                          {selectedAgentType === 'loop' && (
+                            <>
+                              {loopCondition.trim() && (
+                                <>
+                                  <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mt-3 block">Critério de parada</Label>
+                                  <p className="text-sm text-zinc-700 dark:text-zinc-300 py-0.5">{loopCondition.trim()}</p>
+                                </>
+                              )}
+                              <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mt-3 block">Máx. iterações</Label>
+                              <p className="text-sm text-zinc-700 dark:text-zinc-300 py-0.5">
+                                {Math.max(1, Math.min(100, parseInt(maxIterations, 10) || 5))}
+                              </p>
+                            </>
                           )}
                         </div>
-                      </div>
+                      )}
 
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">RAG</Label>
-                        <div className="py-1">
-                          <Badge variant={useFileSearch ? "default" : "secondary"} className={cn(
-                            "rounded px-1.5 py-0.5 text-[10px] border-0 inline-block mt-0.5",
-                            useFileSearch && "bg-green-600 text-white"
-                          )}>
-                            {useFileSearch ? 'Habilitado' : 'Desabilitado'}
-                          </Badge>
-                        </div>
-                      </div>
+                      {!isWorkflowType && (
+                        <>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Modelo</Label>
+                            <div className="flex items-center gap-3 py-1.5">
+                              <ProviderLogo providerKey={model.split('/')[0]} className="w-5 h-5 shrink-0" />
+                              <span className="font-medium text-sm text-zinc-900 dark:text-white">{formatModelName(model)}</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Ferramentas</Label>
+                            <div className="flex flex-wrap gap-2 py-1">
+                              {selectedTools.length > 0 ? (
+                                selectedTools.map(toolId => {
+                                  const tool = verticalTools.find(t => t.id === toolId);
+                                  return (
+                                    <Badge key={toolId} variant="secondary" className="rounded-md px-2.5 py-1 text-xs bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-0">
+                                      {tool?.name ?? actionIdToLabel(toolId).name}
+                                    </Badge>
+                                  );
+                                })
+                              ) : (
+                                <span className="text-sm text-zinc-500 dark:text-zinc-400">Nenhuma ferramenta selecionada</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">RAG</Label>
+                            <div className="py-1">
+                              <Badge variant={useFileSearch ? "default" : "secondary"} className={cn(
+                                "rounded px-1.5 py-0.5 text-[10px] border-0 inline-block mt-0.5",
+                                useFileSearch && "bg-green-600 text-white"
+                              )}>
+                                {useFileSearch ? 'Habilitado' : 'Desabilitado'}
+                              </Badge>
+                            </div>
+                          </div>
+                        </>
+                      )}
 
                       <div className="space-y-1.5">
                         <Label className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Papéis Autorizados</Label>
@@ -1279,16 +1616,18 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                         </p>
                       </div>
 
-                      <div className="space-y-2 sm:space-y-3">
-                        <Label className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">Instrução do Sistema (Prompt)</Label>
-                        <Textarea
-                          readOnly
-                          value={instruction || ''}
-                          placeholder="Nenhuma instrução"
-                          className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base bg-zinc-100 dark:bg-zinc-900/90 border-0 rounded-lg font-mono resize-y cursor-default text-zinc-700 dark:text-zinc-300 leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0"
-                          rows={10}
-                        />
-                      </div>
+                      {!isWorkflowType && (
+                        <div className="space-y-2 sm:space-y-3">
+                          <Label className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">Instrução do Sistema (Prompt)</Label>
+                          <Textarea
+                            readOnly
+                            value={instruction || ''}
+                            placeholder="Nenhuma instrução"
+                            className="min-h-[180px] sm:min-h-[220px] p-3 sm:p-4 text-sm sm:text-base bg-zinc-100 dark:bg-zinc-900/90 border-0 rounded-lg font-mono resize-y cursor-default text-zinc-700 dark:text-zinc-300 leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0"
+                            rows={10}
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
                 </motion.div>
@@ -1320,7 +1659,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
                     <Button
                       type="button"
                       onClick={() => {
-                        const next = getNextPanel(activePanel);
+                        const next = getNextPanel(activePanel, selectedAgentType);
                         if (next) setActivePanel(next);
                       }}
                       disabled={!canAdvanceFrom(activePanel)}

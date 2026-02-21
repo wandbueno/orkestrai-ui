@@ -51,6 +51,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { getAgentIconComponent } from '@/components/dashboard/agents/IconPicker';
 
 interface Category {
   id: number;
@@ -65,6 +66,7 @@ interface ClinicalAgent {
   instruction?: string;
   model: string;
   agent_type: string;
+  icon?: string | null;
   vertical?: string;
   organization_id?: string;
   branch_id?: string;
@@ -515,7 +517,10 @@ export default function ClinicalAgentsPage() {
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 rounded-lg bg-white/20 backdrop-blur-sm">
-                          <SparklesIcon className="h-5 w-5 text-white" />
+                          {(() => {
+                            const AgentIcon = getAgentIconComponent(agent.icon ?? null);
+                            return <AgentIcon className="h-5 w-5 text-white" />;
+                          })()}
                         </div>
                         <span className="text-white/90 text-[10px] font-bold uppercase tracking-wider">
                           Saúde
