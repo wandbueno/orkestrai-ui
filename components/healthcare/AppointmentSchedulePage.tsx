@@ -138,7 +138,7 @@ export default function AppointmentSchedulePage() {
             setLoadingProfessionals(true);
             setValue('professional_id', '');
             try {
-                const data = await apiClient.getProfessionals(String(branchId), { page_size: 100 });
+                const data = await apiClient.getProfessionals(String(branchId), { page_size: 100, only_medical: true });
                 setProfessionals(data.items || []);
             } catch {
                 setProfessionals([]);

@@ -49,7 +49,7 @@ const PANEL_TITLES: Record<WorkflowPanelId, string> = {
 const PANEL_SUBTITLES: Record<WorkflowPanelId, string> = {
   details: 'Nome, descrição e instrução do agente',
   model: 'Escolha o modelo de linguagem',
-  tools: 'Ações que o agente pode executar',
+  tools: 'Ações que o agente pode executar (opcional)',
   rag: 'Base de conhecimento e busca em arquivos',
   workflow: 'Selecione os agentes que compõem o fluxo',
   permissions: 'Quem pode usar este agente',
@@ -854,6 +854,7 @@ export function ClinicalAgentForm({ mode = 'create', agentId, initialAgent }: Cl
             toolsCount={selectedTools.length}
             useFileSearch={useFileSearch}
             completedSteps={completedSteps}
+            panelOrder={getWorkflowPanelOrder(selectedAgentType)}
             workflowType={isWorkflowType ? (selectedAgentType as WorkflowType) : null}
             mainWorkflowAgentName={isWorkflowType ? name.trim() || undefined : undefined}
             workflowAgents={
