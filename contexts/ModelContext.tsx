@@ -79,7 +79,7 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
         if (typeof window !== 'undefined') {
           const urlParams = new URLSearchParams(window.location.search);
           if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
-            console.debug('[ModelContext] Skipping token sync - on signin page');
+            if (process.env.NODE_ENV === 'development') console.debug('[ModelContext] Skipping token sync - on signin page');
             // Clear any existing token
             const { apiClient } = await import('@/lib/apiClient');
             apiClient.removeToken();
@@ -128,7 +128,7 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (tokenError) {
         // Silently handle token sync errors
-        console.warn('⚠️ Could not sync auth token:', tokenError);
+        if (process.env.NODE_ENV === 'development') console.warn('⚠️ Could not sync auth token:', tokenError);
       }
     };
 

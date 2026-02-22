@@ -48,7 +48,7 @@ export default function ClearAuthData() {
       document.cookie =
         'preferredSignInView=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
 
-      console.debug('[ClearAuthData] All auth data cleared (cleared=true)');
+      if (process.env.NODE_ENV === 'development') console.debug('[ClearAuthData] All auth data cleared (cleared=true)');
     } catch (e) {
       console.error('[ClearAuthData] Error clearing auth data:', e);
     }
