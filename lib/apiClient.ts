@@ -600,7 +600,7 @@ class ApiClient {
 
   async getProfessionals(
     branchId: string,
-    params?: { page?: number; page_size?: number; search?: string; role?: string; cargo_id?: string }
+    params?: { page?: number; page_size?: number; search?: string; role?: string; cargo_id?: string; only_medical?: boolean }
   ): Promise<ProfessionalListResponse> {
     const searchParams = new URLSearchParams();
     if (params?.page != null) searchParams.set('page', String(params.page));
@@ -608,6 +608,7 @@ class ApiClient {
     if (params?.search) searchParams.set('search', params.search);
     if (params?.role) searchParams.set('role', params.role);
     if (params?.cargo_id) searchParams.set('cargo_id', params.cargo_id);
+    if (params?.only_medical === true) searchParams.set('only_medical', 'true');
     const qs = searchParams.toString();
     const data = await this.get<ProfessionalListResponse | ProfessionalResponse[]>(
       `/api/organizations/branches/${branchId}/professionals${qs ? `?${qs}` : ''}`

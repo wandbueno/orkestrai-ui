@@ -57,7 +57,10 @@ import { toast } from 'sonner';
 import * as HeroIcons from '@heroicons/react/24/outline';
 import FileSearchSelector from '@/components/dashboard/ai-chat/FileSearchSelector';
 import { ChatInput } from '../../ai-chat/ChatInput';
-import { cn } from '@/lib/utils';
+import { cn, isTokenLimitContent, TOKEN_LIMIT_DISPLAY_MESSAGE, cleanStreamContentForDisplay } from '@/lib/utils';
+import type { WorkflowExecution } from '@/types/workflow';
+import { WorkflowResultCard } from '../workflow/WorkflowResultCard';
+import { WorkflowDetailsDrawer } from '../workflow/WorkflowDetailsDrawer';
 
 interface Props {
   user: any | null | undefined;
@@ -116,6 +119,8 @@ interface Message {
   stepDescription?: string; // Descrição opcional da etapa
   realTimeActions?: string[]; // Ações em tempo real (ex: "Criando arquivo...")
   thoughts?: string[]; // Reasoning steps/thoughts
+  /** System event: workflow execution (card + drawer) */
+  workflowExecution?: WorkflowExecution;
 }
 
 function fileKey(file: File): string {
@@ -235,23 +240,23 @@ function StepCollapsibleBlock({
   isLastMessage: boolean;
   stepRealTimeActions: Map<number, string[]>;
 }) {
-  // Auto-expand collapsible if this step is running
   const isRunning = message.stepStatus === 'running';
 
-  const [isOpen, setIsOpen] = useState(isRunning); // Only auto-expand when running
-  const [showFullContent, setShowFullContent] = useState(false); // Always start with partial content
+  const [isOpen, setIsOpen] = useState(false); // Recolhido por padrão
+  const [showFullContent, setShowFullContent] = useState(false);
   const [lastChunkTime, setLastChunkTime] = useState<number | null>(null);
   const [showThinking, setShowThinking] = useState(false);
 
-  // Update auto-expand when step starts running
-  useEffect(() => {
-    if (isRunning) {
-      setIsOpen(true);
-      // Don't auto-expand full content - keep it partial even during streaming
-    }
-  }, [isRunning]);
+  // Preview de uma linha para o header (estilo Cursor)
+  const PREVIEW_LEN = 72;
+  const oneLinePreview = message.content
+    ? message.content.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LEN)
+    : '';
+  const hasPreview = oneLinePreview.length > 0;
+  const previewText = hasPreview
+    ? (oneLinePreview.length < (message.content?.length || 0) ? oneLinePreview + '…' : oneLinePreview)
+    : message.stepStatus === 'running' ? 'Pensando…' : '';
 
-  // Calculate summary for preview
   const summary = getContentSummary(message.content || '', CONTENT_PREVIEW_LIMIT);
   const isTruncated = message.content && message.content.length > CONTENT_PREVIEW_LIMIT;
 
@@ -296,69 +301,40 @@ function StepCollapsibleBlock({
       className="w-full"
     >
       <div className={cn(
-        "rounded-lg border transition-all duration-300",
-        message.stepStatus === 'running' && "border-zinc-300 dark:border-zinc-700 bg-zinc-100/50 dark:bg-zinc-800/30",
-        message.stepStatus === 'done' && "border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/30",
-        message.stepStatus === 'error' && "border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/30",
-        (message.stepStatus === 'pending' || !message.stepStatus) && "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50"
+        "rounded-lg border transition-all duration-200",
+        message.stepStatus === 'running' && "border-zinc-200/70 dark:border-zinc-700/40 bg-zinc-50/60 dark:bg-zinc-800/10",
+        message.stepStatus === 'done' && "border-zinc-200/60 dark:border-zinc-700/35 bg-zinc-50/40 dark:bg-zinc-900/10",
+        message.stepStatus === 'error' && "border-red-200/60 dark:border-red-800/40 bg-red-50/20 dark:bg-red-950/10",
+        (message.stepStatus === 'pending' || !message.stepStatus) && "border-zinc-200/50 dark:border-zinc-700/30 bg-zinc-50/30 dark:bg-zinc-900/5"
       )}>
-        <CollapsibleTrigger className="w-full">
-          <div className="flex items-start justify-between px-4 py-3 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors rounded-t-lg">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              {/* Status Icon */}
-              <div className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-full shrink-0 mt-0.5",
-                message.stepStatus === 'running' && "bg-zinc-700 dark:bg-zinc-600 text-white",
-                message.stepStatus === 'done' && "bg-zinc-600 dark:bg-zinc-500 text-white",
-                message.stepStatus === 'error' && "bg-red-600 dark:bg-red-500 text-white",
-                (message.stepStatus === 'pending' || !message.stepStatus) && "bg-zinc-300 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400"
-              )}>
-                {message.stepStatus === 'done' ? (
-                  <CheckIcon className="h-4 w-4" />
-                ) : message.stepStatus === 'error' ? (
-                  <XMarkIcon className="h-4 w-4" />
-                ) : (
-                  <span className="text-xs font-bold">{message.stepIndex! + 1}</span>
+        <CollapsibleTrigger className="w-full text-left">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors rounded-t-lg">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={cn(
+                  "text-xs font-medium shrink-0",
+                  message.stepStatus === 'done' && "text-zinc-700 dark:text-zinc-300",
+                  message.stepStatus === 'running' && "text-zinc-800 dark:text-zinc-200",
+                  (message.stepStatus === 'pending' || !message.stepStatus) && "text-zinc-600 dark:text-zinc-400"
+                )}>
+                  {message.agentName}
+                </span>
+                {message.timestamp && (
+                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                    {message.timestamp.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
                 )}
               </div>
-
-              {/* Agent Name, Info and Summary */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 justify-start">
-                  <span className={cn(
-                    "text-sm font-semibold truncate text-left",
-                    message.stepStatus === 'running' && "text-zinc-900 dark:text-zinc-100",
-                    message.stepStatus === 'done' && "text-zinc-800 dark:text-zinc-200",
-                    message.stepStatus === 'error' && "text-red-900 dark:text-red-100",
-                    (message.stepStatus === 'pending' || !message.stepStatus) && "text-zinc-700 dark:text-zinc-300"
-                  )}>
-                    {message.agentName}
-                  </span>
-                  {message.stepStatus === 'running' && showThinking && (
-                    <span className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1">
-                      <div className="h-1.5 w-1.5 rounded-full bg-zinc-500 animate-pulse"></div>
-                      Pensando
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 mt-0.5 justify-start">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Etapa {message.stepIndex! + 1} de {workflowSteps.length}
-                  </span>
-                  {message.timestamp && (
-                    <span className="text-xs text-zinc-400 dark:text-zinc-500">
-                      • {message.timestamp.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Chevron */}
-              <ChevronDownIcon className={cn(
-                "h-4 w-4 text-zinc-400 dark:text-zinc-500 transition-transform shrink-0 mt-0.5",
-                isOpen && "rotate-180"
-              )} />
+              {previewText && (
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-450 truncate mt-0.5">
+                  {previewText}
+                </p>
+              )}
             </div>
+            <span className="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-450 shrink-0">
+              {isOpen ? 'Recolher' : 'Expandir'}
+              <ChevronDownIcon className={cn("h-3.5 w-3.5 transition-transform", isOpen && "rotate-180")} />
+            </span>
           </div>
         </CollapsibleTrigger>
 
@@ -404,7 +380,7 @@ function StepCollapsibleBlock({
                     <div className="max-h-[400px] overflow-y-auto custom-scrollbar pr-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/50 p-3">
                       <MessageBoxChat
                         key={`${message.id}-${message.content.length}`}
-                        output={message.content}
+                        output={isTokenLimitContent(message.content) ? TOKEN_LIMIT_DISPLAY_MESSAGE : (message.content || '')}
                         isStreaming={loading && isLastMessage && message.stepStatus === 'running'}
                         thoughts={message.thoughts}
                       />
@@ -489,6 +465,14 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
 
   // Step timers for duration tracking
   const [stepStartTimes, setStepStartTimes] = useState<Map<number, number>>(new Map());
+
+  // Workflow result drawer (same pattern as Parallel/Loop)
+  const [workflowDrawerOpen, setWorkflowDrawerOpen] = useState(false);
+  const [workflowDrawerExecution, setWorkflowDrawerExecution] = useState<WorkflowExecution | null>(null);
+  const workflowStepsRef = useRef<WorkflowStep[]>([]);
+  useEffect(() => {
+    workflowStepsRef.current = workflowSteps;
+  }, [workflowSteps]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastAssistantMessageRef = useRef<HTMLDivElement>(null);
@@ -743,8 +727,20 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
               });
             }
           } else if (isFinal) {
-            // This is the final message - no stepIndex
+            // Final workflow message: show as system card + result
             message.stepIndex = undefined;
+            const durationSec = typeof (metadata?.duration) === 'number' ? metadata.duration : 60;
+            message.workflowExecution = {
+              id: `wf-hist-${idx}-${Date.now()}`,
+              objective: agent.name,
+              executionType: 'sequential',
+              status: 'completed',
+              startedAt: Date.now() - durationSec * 1000,
+              finishedAt: Date.now(),
+              durationMs: durationSec * 1000,
+              agents: loadedWorkflowSteps.map(s => ({ id: s.agentId, name: s.agentName, status: 'completed' as const, summary: '' })),
+              finalSummary: (msg.content || '').slice(0, 1500),
+            };
           }
         }
 
@@ -941,7 +937,67 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             if (!content) return;
 
             // 1. Check for workflow_complete
-            if (content.includes('"type":"workflow_complete"')) {
+            if (content.includes('"type":"workflow_complete"') || content.includes('"type": "workflow_complete"')) {
+              let toParse = content.trim();
+              if (toParse.startsWith('data:')) toParse = toParse.replace(/^data:\s*/, '').trim();
+              try {
+                const parsed = JSON.parse(toParse);
+                if (parsed && parsed.type === 'workflow_complete' && parsed.content !== undefined) {
+                  const text = typeof parsed.content === 'string' ? parsed.content : String(parsed.content ?? '');
+                  if (isTokenLimitContent(text)) {
+                    shouldStopProcessing = true;
+                    toast.error('Limite de tokens atingido', { description: 'Verifique seu plano.', duration: 10000 });
+                    setLoading(false);
+                    return;
+                  }
+                  setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
+                  currentStepMessageIdRef.current = null;
+                  const durationSec = typeof parsed.duration === 'number' ? parsed.duration : 0;
+                  setMessages(prev => {
+                    const withStepStatus = prev.map(msg => {
+                      if (msg.stepIndex !== workflowStepsRef.current.length - 1) return msg;
+                      return { ...msg, stepStatus: 'done' as const };
+                    });
+                    const stepMessages = withStepStatus.filter(
+                      (m): m is Message & { stepIndex: number } =>
+                        m.role === 'assistant' && m.stepIndex !== undefined
+                    );
+                    const sorted = [...stepMessages].sort((a, b) => (a.stepIndex ?? 0) - (b.stepIndex ?? 0));
+                    const agents = sorted.map(m => ({
+                      id: m.id,
+                      name: m.agentName ?? 'Agente',
+                      status: 'completed' as const,
+                      summary: (m.content || '').trim(),
+                    }));
+                    const execution: WorkflowExecution = {
+                      id: `wf-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                      objective: agent.name,
+                      executionType: 'sequential',
+                      status: 'completed',
+                      startedAt: Date.now() - durationSec * 1000,
+                      finishedAt: Date.now(),
+                      durationMs: durationSec * 1000,
+                      agents,
+                      finalSummary: text.slice(0, 1500),
+                    };
+                    const finalMessage: Message = {
+                      id: `final-${Date.now()}`,
+                      role: 'assistant',
+                      content: text,
+                      timestamp: new Date(),
+                      workflowExecution: execution,
+                    };
+                    return [...withStepStatus, finalMessage];
+                  });
+                  fullResponseFromAPI = text;
+                  setTimeout(() => {
+                    if (lastAssistantMessageRef.current) {
+                      lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }, 300);
+                  return;
+                }
+              } catch (_) {}
               const match = content.match(workflowCompletePattern);
               if (match) {
                 setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
@@ -952,12 +1008,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   return msg;
                 }));
                 currentStepMessageIdRef.current = null;
-                setTimeout(() => {
-                  if (lastAssistantMessageRef.current) {
-                    lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                }, 300);
-
                 const remaining = content.replace(match[0], '');
                 if (remaining) processContentChunk(remaining);
                 return;
@@ -1338,7 +1388,67 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
             if (!content) return;
 
             // 1. Check for workflow_complete
-            if (content.includes('"type":"workflow_complete"')) {
+            if (content.includes('"type":"workflow_complete"') || content.includes('"type": "workflow_complete"')) {
+              let toParse = content.trim();
+              if (toParse.startsWith('data:')) toParse = toParse.replace(/^data:\s*/, '').trim();
+              try {
+                const parsed = JSON.parse(toParse);
+                if (parsed && parsed.type === 'workflow_complete' && parsed.content !== undefined) {
+                  const text = typeof parsed.content === 'string' ? parsed.content : String(parsed.content ?? '');
+                  if (isTokenLimitContent(text)) {
+                    shouldStopProcessing = true;
+                    toast.error('Limite de tokens atingido', { description: 'Verifique seu plano.', duration: 10000 });
+                    setLoading(false);
+                    return;
+                  }
+                  setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
+                  currentStepMessageIdRef.current = null;
+                  const durationSec = typeof parsed.duration === 'number' ? parsed.duration : 0;
+                  setMessages(prev => {
+                    const withStepStatus = prev.map(msg => {
+                      if (msg.stepIndex !== workflowStepsRef.current.length - 1) return msg;
+                      return { ...msg, stepStatus: 'done' as const };
+                    });
+                    const stepMessages = withStepStatus.filter(
+                      (m): m is Message & { stepIndex: number } =>
+                        m.role === 'assistant' && m.stepIndex !== undefined
+                    );
+                    const sorted = [...stepMessages].sort((a, b) => (a.stepIndex ?? 0) - (b.stepIndex ?? 0));
+                    const agents = sorted.map(m => ({
+                      id: m.id,
+                      name: m.agentName ?? 'Agente',
+                      status: 'completed' as const,
+                      summary: (m.content || '').trim(),
+                    }));
+                    const execution: WorkflowExecution = {
+                      id: `wf-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                      objective: agent.name,
+                      executionType: 'sequential',
+                      status: 'completed',
+                      startedAt: Date.now() - durationSec * 1000,
+                      finishedAt: Date.now(),
+                      durationMs: durationSec * 1000,
+                      agents,
+                      finalSummary: text.slice(0, 1500),
+                    };
+                    const finalMessage: Message = {
+                      id: `final-${Date.now()}`,
+                      role: 'assistant',
+                      content: text,
+                      timestamp: new Date(),
+                      workflowExecution: execution,
+                    };
+                    return [...withStepStatus, finalMessage];
+                  });
+                  fullResponseFromAPI = text;
+                  setTimeout(() => {
+                    if (lastAssistantMessageRef.current) {
+                      lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }, 300);
+                  return;
+                }
+              } catch (_) {}
               const match = content.match(workflowCompletePattern);
               if (match) {
                 setWorkflowSteps(prev => prev.map(step => ({ ...step, status: 'done' as const })));
@@ -1349,12 +1459,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   return msg;
                 }));
                 currentStepMessageIdRef.current = null;
-                setTimeout(() => {
-                  if (lastAssistantMessageRef.current) {
-                    lastAssistantMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                }, 300);
-
                 const remaining = content.replace(match[0], '');
                 if (remaining) processContentChunk(remaining);
                 return;
@@ -1905,6 +2009,23 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                             )}
                           </div>
                         </>
+                      ) : msg.workflowExecution ? (
+                        <div className="w-full max-w-full space-y-3">
+                          <WorkflowResultCard
+                            execution={msg.workflowExecution}
+                            onViewDetails={() => {
+                              setWorkflowDrawerExecution(msg.workflowExecution ?? null);
+                              setWorkflowDrawerOpen(true);
+                            }}
+                          />
+                          {msg.content && (
+                            <div className="w-full max-w-full rounded-2xl px-4 py-3 bg-transparent text-zinc-950 dark:text-zinc-100">
+                              <MessageBoxChat
+                                output={isTokenLimitContent(msg.content) ? TOKEN_LIMIT_DISPLAY_MESSAGE : cleanStreamContentForDisplay(msg.content)}
+                              />
+                            </div>
+                          )}
+                        </div>
                       ) : (
                         <div className="w-full max-w-full">
                           {/* Collapsible Step Block for Workflow Messages */}
@@ -1922,7 +2043,7 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                               <div className="text-sm leading-relaxed md:text-base break-words">
                                 <MessageBoxChat
                                   key={`${msg.id}-${msg.content.length}`}
-                                  output={msg.content}
+                                  output={isTokenLimitContent(msg.content) ? TOKEN_LIMIT_DISPLAY_MESSAGE : (msg.content || '')}
                                   isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                                   thoughts={msg.thoughts}
                                 />
@@ -1963,18 +2084,6 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
                   </div>
                 )}
 
-                {/* Workflow Completion Message */}
-                {!loading && workflowSteps.length > 0 && workflowSteps.every(s => s.status === 'done') && (
-                  <div className="flex justify-center mt-6 mb-4">
-                    <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
-                      <CheckIcon className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                        Tarefa concluída com sucesso
-                      </span>
-                    </div>
-                  </div>
-                )}
-
                 <div ref={messagesEndRef} />
               </div>
             </div>
@@ -1995,6 +2104,12 @@ function SequentialAgentContent({ user, userDetails, agent }: Props) {
           </div>
         </div>
       </div>
+
+      <WorkflowDetailsDrawer
+        open={workflowDrawerOpen}
+        onOpenChange={setWorkflowDrawerOpen}
+        execution={workflowDrawerExecution}
+      />
 
       {/* Delete Agent Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

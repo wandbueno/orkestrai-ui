@@ -23,6 +23,7 @@ import {
   DocumentCheckIcon,
   SparklesIcon,
   QueueListIcon,
+  ArrowsPointingOutIcon,
 } from '@heroicons/react/24/outline';
 import { PlusCircleIcon } from '@heroicons/react/24/solid';
 
@@ -49,6 +50,8 @@ export interface AgentWorkflowCanvasProps {
   workflowAgents?: WorkflowAgentItem[];
   /** Name of the main workflow agent (orchestrator); shown as first node with sub-agents plugged in */
   mainWorkflowAgentName?: string;
+  /** For LLM/custom: only show these panels in the node (e.g. hide "Agentes do fluxo"). Omit = show all. */
+  panelOrder?: WorkflowPanelId[];
 }
 
 interface AgentNodeData {
@@ -59,6 +62,8 @@ interface AgentNodeData {
   toolsCount?: number;
   useFileSearch?: boolean;
   completedSteps?: Set<WorkflowPanelId> | Record<WorkflowPanelId, boolean>;
+  /** When set, only these panel ids are shown (e.g. LLM omits "workflow"). */
+  panelOrder?: WorkflowPanelId[];
 }
 
 const HANDLES: { id: WorkflowPanelId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -112,7 +117,11 @@ function WorkflowMainNode({ data }: NodeProps) {
       className="rounded-xl border-2 bg-violet-100 dark:bg-violet-950/60 border-violet-400 dark:border-violet-600 shadow-lg min-w-[200px] px-4 py-3 flex items-center gap-2 cursor-pointer hover:bg-violet-200/80 dark:hover:bg-violet-900/50 transition-colors"
       aria-label={`Abrir painel de ${openPanelId}`}
     >
-      <QueueListIcon className="h-5 w-5 text-violet-600 dark:text-violet-400 shrink-0" />
+      {workflowType === 'parallel' ? (
+        <ArrowsPointingOutIcon className="h-5 w-5 text-violet-600 dark:text-violet-400 shrink-0" />
+      ) : (
+        <QueueListIcon className="h-5 w-5 text-violet-600 dark:text-violet-400 shrink-0" />
+      )}
       <div className="flex-1 min-w-0">
         <p className="text-[10px] uppercase tracking-wide text-violet-600 dark:text-violet-400 font-medium">{typeLabel}</p>
         <span className="text-sm font-semibold text-zinc-900 dark:text-white truncate block">{label}</span>
@@ -137,6 +146,10 @@ function AgentNode({ data }: NodeProps) {
   const toolsCount = d?.toolsCount ?? 0;
   const useFileSearch = d?.useFileSearch ?? false;
   const completedSteps = d?.completedSteps;
+  const panelOrder = d?.panelOrder;
+  const handlesToShow = panelOrder && panelOrder.length > 0
+    ? HANDLES.filter((h) => panelOrder.includes(h.id))
+    : HANDLES;
 
   return (
     <div className="rounded-xl border-2 bg-zinc-200/90 dark:bg-zinc-800/90 border-zinc-300 dark:border-zinc-700 shadow-xl min-w-[260px] overflow-hidden">
@@ -149,7 +162,7 @@ function AgentNode({ data }: NodeProps) {
         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Tools Agent</p>
       </div>
       <div className="px-2 py-2 flex flex-col gap-1">
-        {HANDLES.map((h) => {
+        {handlesToShow.map((h) => {
           const Icon = h.icon;
           const isSelected = activePanel === h.id;
           const completed = isStepCompleted(completedSteps, h.id);
@@ -291,6 +304,7 @@ export default function AgentWorkflowCanvas({
   workflowType,
   workflowAgents = [],
   mainWorkflowAgentName,
+  panelOrder,
 }: AgentWorkflowCanvasProps) {
   const isWorkflowMode = workflowType && (workflowType === 'sequential' || workflowType === 'loop' || workflowType === 'parallel');
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes);
@@ -304,6 +318,7 @@ export default function AgentWorkflowCanvas({
     toolsCount,
     useFileSearch,
     completedSteps,
+    panelOrder,
   };
 
   useEffect(() => {
@@ -344,7 +359,7 @@ export default function AgentWorkflowCanvas({
         return n;
       })
     );
-  }, [isWorkflowMode, activePanel, agentName, modelLabel, toolsCount, useFileSearch, onSelectNode, completedSteps]);
+  }, [isWorkflowMode, activePanel, agentName, modelLabel, toolsCount, useFileSearch, onSelectNode, completedSteps, panelOrder]);
 
   return (
     <div className="w-full h-full rounded-none overflow-hidden bg-zinc-50 dark:bg-zinc-950 relative">

@@ -56,6 +56,7 @@ import {
 import { toast } from 'sonner';
 import * as HeroIcons from '@heroicons/react/24/outline';
 import FileSearchSelector from '@/components/dashboard/ai-chat/FileSearchSelector';
+import { isTokenLimitContent, TOKEN_LIMIT_DISPLAY_MESSAGE } from '@/lib/utils';
 
 interface Props {
   user: any | null | undefined;
@@ -814,6 +815,18 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             // 3. Handle text content
             if (content.trim() && !content.startsWith('{')) {
               fullResponseFromAPI += content;
+              if (isTokenLimitContent(fullResponseFromAPI)) {
+                shouldStopProcessing = true;
+                displayedContent = '';
+                toast.error('Limite de tokens atingido', {
+                  description: 'Você atingiu o limite mensal do seu plano. Verifique em Ajustes.',
+                  action: { label: 'Ver plano', onClick: () => router.push('/settings?tab=payment') },
+                  duration: 10000,
+                });
+                setMessages(prev => prev.slice(0, -1));
+                setLoading(false);
+                return;
+              }
               displayedContent = fullResponseFromAPI;
               scheduleUpdate(displayedContent);
             }
@@ -1128,6 +1141,18 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
             // 3. Handle text content
             if (content.trim() && !content.startsWith('{')) {
               fullResponseFromAPI += content;
+              if (isTokenLimitContent(fullResponseFromAPI)) {
+                shouldStopProcessing = true;
+                displayedContent = '';
+                toast.error('Limite de tokens atingido', {
+                  description: 'Você atingiu o limite mensal do seu plano. Verifique em Ajustes.',
+                  action: { label: 'Ver plano', onClick: () => router.push('/settings?tab=payment') },
+                  duration: 10000,
+                });
+                setMessages(prev => prev.slice(0, -1));
+                setLoading(false);
+                return;
+              }
               displayedContent = fullResponseFromAPI;
               scheduleUpdate(displayedContent);
             }
@@ -1534,7 +1559,7 @@ function LLMAgentContent({ user, userDetails, agent }: Props) {
                           <div className="text-sm leading-relaxed md:text-base break-words">
                             <MessageBoxChat
                               key={msg.id}
-                              output={msg.content}
+                              output={isTokenLimitContent(msg.content) ? TOKEN_LIMIT_DISPLAY_MESSAGE : (msg.content || '')}
                               isStreaming={loading && idx === messages.length - 1 && msg.role === 'assistant'}
                               thoughts={msg.thoughts}
                             />
