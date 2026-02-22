@@ -334,8 +334,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
           const subData = await apiClient.getSubscription();
           setSubscription(subData);
         } catch (error: any) {
-          console.error('Error loading subscription:', error);
-          // Don't show error, just set to null
+          toast.error('Erro ao carregar dados da assinatura');
           setSubscription(null);
         } finally {
           setLoadingSubscription(false);
@@ -392,7 +391,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
         setTokenTotal(historyResponse?.total || 0);
       }
     } catch (error) {
-      console.error('Error fetching token usage:', error);
+      toast.error('Erro ao carregar histórico de tokens');
     } finally {
       setLoadingTokens(false);
     }
