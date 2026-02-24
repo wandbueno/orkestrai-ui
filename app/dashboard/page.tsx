@@ -16,6 +16,7 @@ import {
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { apiClient, OrganizationWithBranchesResponse } from '@/lib/apiClient';
+import { toast } from 'sonner';
 
 export default function DashboardOverview() {
   const [loading, setLoading] = useState(true);
@@ -57,7 +58,7 @@ export default function DashboardOverview() {
       } catch (error: any) {
         // Only log to console if it's not the "expected" empty state error
         if (error?.message && !error.message.includes('Nenhuma organização')) {
-          console.error('Erro ao carregar dados do dashboard:', error);
+          toast.error('Erro ao carregar dados do dashboard');
         }
         setOrgData(null);
       } finally {
