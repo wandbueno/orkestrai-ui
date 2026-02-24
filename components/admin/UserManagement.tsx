@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useContext } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -29,6 +29,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { apiClient, AdminUserListItem } from '@/lib/apiClient';
+import { UserDetailsContext } from '@/contexts/layout';
 import {
     MagnifyingGlassIcon,
     XMarkIcon,
@@ -98,6 +99,8 @@ function DeleteUserModal({
 
 export default function UserManagement() {
     const router = useRouter();
+    const currentUser = useContext(UserDetailsContext);
+    const currentUserId = currentUser?.id as string | undefined;
     const searchParams = useSearchParams();
     const [users, setUsers] = useState<AdminUserListItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -141,7 +144,7 @@ export default function UserManagement() {
             if (org?.branches?.length) {
                 setBranches(org.branches.map((b) => ({ id: b.id, name: b.name })));
             }
-        }).catch(() => {});
+        }).catch(() => { });
     }, []);
 
     const filteredUsers = useMemo(() => {
@@ -168,6 +171,10 @@ export default function UserManagement() {
     };
 
     const openDeleteModal = (user: AdminUserListItem) => {
+        if (currentUserId && user.id === currentUserId) {
+            toast.error('Você não pode excluir sua própria conta');
+            return;
+        }
         setUserToDelete({ id: user.id, name: user.name });
         setDeleteModalOpen(true);
     };
@@ -223,75 +230,75 @@ export default function UserManagement() {
 
             {/* Filters Section - same design as team page (DESIGN_SYSTEM.md) */}
             <Card className="bg-white dark:bg-zinc-900 shadow-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-                    <CardContent className="p-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 items-end">
-                            <div className="lg:col-span-2 space-y-2">
-                                <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Buscar por Nome ou E-mail</label>
-                                <div className="relative">
-                                    <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                                    <Input
-                                        placeholder="Ex: Elias, email@..."
-                                        className="h-12 pl-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400"
-                                        value={searchName}
-                                        onChange={(e) => setSearchName(e.target.value)}
-                                    />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Unidade</label>
-                                <Select value={filterUnit} onValueChange={setFilterUnit}>
-                                    <SelectTrigger className="h-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold">
-                                        <SelectValue placeholder="Todas as unidades" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-xl border-none shadow-xl dropdown-scrollbar">
-                                        <SelectItem value="all">Todas as unidades</SelectItem>
-                                        {branches.map((b) => (
-                                            <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Nível de Acesso</label>
-                                <Select value={filterRole} onValueChange={setFilterRole}>
-                                    <SelectTrigger className="h-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold">
-                                        <SelectValue placeholder="Todos os acessos" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-xl border-none shadow-xl">
-                                        <SelectItem value="all">Todos os acessos</SelectItem>
-                                        {ROLES.map((r) => (
-                                            <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Status</label>
-                                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                                    <SelectTrigger className="h-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold">
-                                        <SelectValue placeholder="Todos" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-xl border-none shadow-xl">
-                                        <SelectItem value="all">Todos</SelectItem>
-                                        <SelectItem value="active">Ativo</SelectItem>
-                                        <SelectItem value="inactive">Inativo</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2 flex justify-end lg:justify-end">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={handleClearFilters}
-                                    className="h-12 px-6 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-bold text-xs uppercase tracking-wider"
-                                >
-                                    <XMarkIcon className="h-4 w-4 mr-2" />
-                                    Limpar
-                                </Button>
+                <CardContent className="p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 items-end">
+                        <div className="lg:col-span-2 space-y-2">
+                            <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Buscar por Nome ou E-mail</label>
+                            <div className="relative">
+                                <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                                <Input
+                                    placeholder="Ex: Elias, email@..."
+                                    className="h-12 pl-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400"
+                                    value={searchName}
+                                    onChange={(e) => setSearchName(e.target.value)}
+                                />
                             </div>
                         </div>
-                    </CardContent>
-                </Card>
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Unidade</label>
+                            <Select value={filterUnit} onValueChange={setFilterUnit}>
+                                <SelectTrigger className="h-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold">
+                                    <SelectValue placeholder="Todas as unidades" />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl border-none shadow-xl dropdown-scrollbar">
+                                    <SelectItem value="all">Todas as unidades</SelectItem>
+                                    {branches.map((b) => (
+                                        <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Nível de Acesso</label>
+                            <Select value={filterRole} onValueChange={setFilterRole}>
+                                <SelectTrigger className="h-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold">
+                                    <SelectValue placeholder="Todos os acessos" />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl border-none shadow-xl">
+                                    <SelectItem value="all">Todos os acessos</SelectItem>
+                                    {ROLES.map((r) => (
+                                        <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">Status</label>
+                            <Select value={filterStatus} onValueChange={setFilterStatus}>
+                                <SelectTrigger className="h-12 bg-zinc-50 dark:bg-zinc-800/50 border-none rounded-xl font-bold">
+                                    <SelectValue placeholder="Todos" />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl border-none shadow-xl">
+                                    <SelectItem value="all">Todos</SelectItem>
+                                    <SelectItem value="active">Ativo</SelectItem>
+                                    <SelectItem value="inactive">Inativo</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2 flex justify-end lg:justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={handleClearFilters}
+                                className="h-12 px-6 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-bold text-xs uppercase tracking-wider"
+                            >
+                                <XMarkIcon className="h-4 w-4 mr-2" />
+                                Limpar
+                            </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
 
             {loading ? (
                 <div className="flex justify-center py-12">
@@ -310,73 +317,76 @@ export default function UserManagement() {
                                 <TableHead className="text-right pr-8 font-black text-[10px] uppercase text-zinc-400 tracking-widest">Ações</TableHead>
                             </TableRow>
                         </TableHeader>
-                                <TableBody>
-                                    {filteredUsers.map((user) => (
-                                        <TableRow key={user.id} className="group hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition-colors border-b border-zinc-50 dark:border-zinc-800 last:border-none">
-                                            <TableCell className="py-6 pl-8">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="h-10 w-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-400 font-black text-xs group-hover:bg-zinc-950 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-zinc-950 transition-all duration-300">
-                                                        {user.name?.charAt(0)?.toUpperCase() || '?'}
-                                                    </div>
-                                                    <div className="space-y-0.5">
-                                                        <p className="font-bold text-zinc-900 dark:text-zinc-100">{user.name}</p>
-                                                        <p className="text-[10px] text-zinc-400 font-medium lowercase tracking-tight">{user.email}</p>
-                                                    </div>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <p className="text-xs font-bold text-zinc-500">{user.cargo_name ?? '---'}</p>
-                                            </TableCell>
-                                            <TableCell>
-                                                <p className="text-xs font-bold text-zinc-500">{user.branch_name ?? '---'}</p>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant="secondary" className="bg-zinc-50 dark:bg-zinc-800 text-zinc-400 border-none font-bold text-[9px] px-2 py-0 lowercase tracking-tight">
-                                                    {user.role?.toLowerCase() ?? '---'}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="flex items-center gap-2">
-                                                    <div className={`h-1.5 w-1.5 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-red-300'}`} />
-                                                    <span className={`text-[10px] font-black uppercase tracking-tighter ${user.is_active ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400'}`}>
-                                                        {user.is_active ? 'Ativo' : 'Inativo'}
-                                                    </span>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="text-right pr-8">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <Link href={`/dashboard/users/${user.id}/edit`}>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="h-9 w-9 rounded-lg hover:bg-zinc-950 hover:text-white dark:hover:bg-white dark:hover:text-zinc-950 transition-all opacity-0 group-hover:opacity-100"
-                                                        >
-                                                            <PencilSquareIcon className="h-4 w-4" />
-                                                        </Button>
-                                                    </Link>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        onClick={() => openDeleteModal(user)}
-                                                        className="h-9 w-9 rounded-lg hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                                                    >
-                                                        <TrashIcon className="h-4 w-4" />
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {filteredUsers.length === 0 && !loading && (
-                                        <TableRow>
-                                            <TableCell colSpan={6} className="text-center py-12 text-zinc-500 dark:text-zinc-400 font-medium">
-                                                {users.length === 0
-                                                    ? 'Nenhum usuário encontrado.'
-                                                    : 'Nenhum usuário corresponde aos filtros.'}
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
+                        <TableBody>
+                            {filteredUsers.map((user) => (
+                                <TableRow key={user.id} className="group hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition-colors border-b border-zinc-50 dark:border-zinc-800 last:border-none">
+                                    <TableCell className="py-6 pl-8">
+                                        <div className="flex items-center gap-4">
+                                            <div className="h-10 w-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-400 font-black text-xs group-hover:bg-zinc-950 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-zinc-950 transition-all duration-300">
+                                                {user.name?.charAt(0)?.toUpperCase() || '?'}
+                                            </div>
+                                            <div className="space-y-0.5">
+                                                <p className="font-bold text-zinc-900 dark:text-zinc-100">{user.name}</p>
+                                                <p className="text-[10px] text-zinc-400 font-medium lowercase tracking-tight">{user.email}</p>
+                                            </div>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <p className="text-xs font-bold text-zinc-500">{user.cargo_name ?? '---'}</p>
+                                    </TableCell>
+                                    <TableCell>
+                                        <p className="text-xs font-bold text-zinc-500">{user.branch_name ?? '---'}</p>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="secondary" className="bg-zinc-50 dark:bg-zinc-800 text-zinc-400 border-none font-bold text-[9px] px-2 py-0 lowercase tracking-tight">
+                                            {user.role?.toLowerCase() ?? '---'}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <div className={`h-1.5 w-1.5 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-red-300'}`} />
+                                            <span className={`text-[10px] font-black uppercase tracking-tighter ${user.is_active ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400'}`}>
+                                                {user.is_active ? 'Ativo' : 'Inativo'}
+                                            </span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="text-right pr-8">
+                                        <div className="flex items-center justify-end gap-2">
+                                            <Link href={`/dashboard/users/${user.id}/edit`}>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-9 w-9 rounded-lg hover:bg-zinc-950 hover:text-white dark:hover:bg-white dark:hover:text-zinc-950 transition-all opacity-0 group-hover:opacity-100"
+                                                >
+                                                    <PencilSquareIcon className="h-4 w-4" />
+                                                </Button>
+                                            </Link>
+                                            {/* Oculta botão de deletar para o próprio usuário logado */}
+                                            {(!currentUserId || user.id !== currentUserId) && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => openDeleteModal(user)}
+                                                    className="h-9 w-9 rounded-lg hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                                                >
+                                                    <TrashIcon className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                            {filteredUsers.length === 0 && !loading && (
+                                <TableRow>
+                                    <TableCell colSpan={6} className="text-center py-12 text-zinc-500 dark:text-zinc-400 font-medium">
+                                        {users.length === 0
+                                            ? 'Nenhum usuário encontrado.'
+                                            : 'Nenhum usuário corresponde aos filtros.'}
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
                 </div>
             )}
 
