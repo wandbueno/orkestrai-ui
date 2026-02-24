@@ -182,7 +182,7 @@ export default function DashboardOverview() {
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${orgData?.vertical === 'saude' ? 'lg:grid-cols-4' : 'lg:grid-cols-2'} gap-6`}>
         <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -219,41 +219,45 @@ export default function DashboardOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Total de Pacientes</p>
-                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{saudeStats?.patients_total ?? 0}</p>
+        {orgData?.vertical === 'saude' && (
+          <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Total de Pacientes</p>
+                  <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{saudeStats?.patients_total ?? 0}</p>
+                </div>
+                <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+                  <IdentificationIcon className="h-7 w-7" />
+                </div>
               </div>
-              <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
-                <IdentificationIcon className="h-7 w-7" />
-              </div>
-            </div>
-            <Link href="/dashboard/patients" className="mt-5 flex items-center gap-1 group/link">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Gerenciar Pacientes</span>
-              <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
-            </Link>
-          </CardContent>
-        </Card>
+              <Link href="/dashboard/patients" className="mt-5 flex items-center gap-1 group/link">
+                <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Gerenciar Pacientes</span>
+                <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
+              </Link>
+            </CardContent>
+          </Card>
+        )}
 
-        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Atendimentos Hoje</p>
-                <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{saudeStats?.appointments_today ?? 0}</p>
+        {orgData?.vertical === 'saude' && (
+          <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm rounded-2xl group hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Atendimentos Hoje</p>
+                  <p className="text-4xl font-black mt-1 text-zinc-950 dark:text-white">{saudeStats?.appointments_today ?? 0}</p>
+                </div>
+                <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+                  <CalendarDaysIcon className="h-7 w-7" />
+                </div>
               </div>
-              <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-100 dark:border-zinc-700 rounded-xl text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
-                <CalendarDaysIcon className="h-7 w-7" />
-              </div>
-            </div>
-            <Link href="/dashboard/schedule" className="mt-5 flex items-center gap-1 group/link">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Ver Agenda</span>
-              <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
-            </Link>
-          </CardContent>
-        </Card>
+              <Link href="/dashboard/schedule" className="mt-5 flex items-center gap-1 group/link">
+                <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider group-hover/link:text-zinc-900 dark:group-hover/link:text-white transition-colors">Ver Agenda</span>
+                <ArrowRightIcon className="h-3 w-3 text-zinc-400 group-hover/link:translate-x-1 transition-transform" />
+              </Link>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Bottom Section: Units and Quick Actions */}
