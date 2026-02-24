@@ -219,19 +219,17 @@ export function SidebarLinks(props: SidebarLinksProps) {
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [currentOffset, setCurrentOffset] = useState(0);
-    // Reduce limit on mobile devices to save space
-    const [isMobile, setIsMobile] = useState(false);
+    const [isMobile, setIsMobile] = useState<boolean>(
+      () => typeof window !== 'undefined' ? window.innerWidth < 768 : false
+    );
 
     useEffect(() => {
-      const checkMobile = () => {
-        setIsMobile(window.innerWidth < 768);
-      };
-      checkMobile();
+      const checkMobile = () => setIsMobile(window.innerWidth < 768);
       window.addEventListener('resize', checkMobile);
       return () => window.removeEventListener('resize', checkMobile);
     }, []);
 
-    const limit = isMobile ? 5 : 12;
+    const limit = isMobile ? 5 : 7;
     const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
     const [editingTitle, setEditingTitle] = useState<string>('');
 
@@ -442,7 +440,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
       // Try to load from cache first
       const cachedSessions = getCachedSessions();
       if (cachedSessions && cachedSessions.length > 0) {
-        setSessions(cachedSessions);
+        setSessions(cachedSessions.slice(0, limit));
         setHasLoaded(true);
       }
 

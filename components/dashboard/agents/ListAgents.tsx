@@ -318,10 +318,10 @@ export default function ListAgents(props: Props) {
             <Button
               onClick={() => router.push('/agents/new')}
               size="lg"
-              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 h-10"
+              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 h-10 px-3 sm:px-4"
             >
-              <PlusIcon className="h-4 w-4 mr-2" />
-              Novo Agente
+              <PlusIcon className="h-4 w-4 sm:mr-2 flex-shrink-0" />
+              <span className="hidden sm:inline">Novo Agente</span>
             </Button>
           </div>
         </div>
