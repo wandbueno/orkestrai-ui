@@ -67,6 +67,16 @@ function Sidebar(props: SidebarProps) {
   // Use context if available, otherwise use local state
   // Always initialize with false to avoid hydration mismatch
   const [localCollapsed, setLocalCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile screen size
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const checkMobile = () => setIsMobile(window.innerWidth < 1280);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Load from localStorage only after mount to avoid hydration mismatch
   useEffect(() => {
@@ -80,18 +90,20 @@ function Sidebar(props: SidebarProps) {
 
   // Use context value if available, otherwise use local state
   // During SSR and initial render, always use false to match server HTML
-  const isCollapsed = mounted ? (sidebarContext?.isCollapsed ?? localCollapsed) : false;
+  const isCollapsedBase = mounted ? (sidebarContext?.isCollapsed ?? localCollapsed) : false;
+  // On mobile, always render expanded (collapsed state is desktop-only)
+  const isCollapsed = isMobile ? false : isCollapsedBase;
   const setIsCollapsed = sidebarContext?.setIsCollapsed ?? setLocalCollapsed;
 
   // Save to localStorage when collapsed state changes (only after mount)
   useEffect(() => {
     if (mounted && typeof window !== 'undefined') {
-      localStorage.setItem('sidebar_collapsed', isCollapsed.toString());
+      localStorage.setItem('sidebar_collapsed', isCollapsedBase.toString());
     }
-  }, [isCollapsed, mounted]);
+  }, [isCollapsedBase, mounted]);
 
   const toggleCollapse = () => {
-    setIsCollapsed(!isCollapsed);
+    setIsCollapsed(!isCollapsedBase);
   };
 
   // Get avatar URL - construct full URL if it's a relative path
