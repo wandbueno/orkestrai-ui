@@ -475,7 +475,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
         if (typeof window !== 'undefined') {
           const urlParams = new URLSearchParams(window.location.search);
           if (urlParams.get('cleared') === 'true' || window.location.pathname === '/signin') {
-            console.debug('[Links] Skipping token sync - on signin page');
+            if (process.env.NODE_ENV === 'development') console.debug('[Links] Skipping token sync - on signin page');
             return;
           }
         }
@@ -584,7 +584,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
       // Validate UUID format (basic check)
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       if (!uuidRegex.test(sessionId)) {
-        console.warn(`Invalid session ID format: ${sessionId}`);
+        if (process.env.NODE_ENV === 'development') console.warn(`Invalid session ID format: ${sessionId}`);
         return;
       }
 

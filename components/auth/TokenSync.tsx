@@ -53,7 +53,7 @@ export default function TokenSync() {
           localStorage.removeItem('orkestrai_sessions_cache_timestamp');
         }
       } catch (tokenError) {
-        console.warn('TokenSync: could not sync auth token', tokenError);
+        if (process.env.NODE_ENV === 'development') console.warn('TokenSync: could not sync auth token', tokenError);
       }
     };
 

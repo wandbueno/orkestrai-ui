@@ -226,7 +226,7 @@ export function getAgentIconComponent(iconName: string | null): React.ComponentT
       return IconComponent;
     }
   } catch (error) {
-    console.warn(`Icon not found: ${iconName}`);
+    if (process.env.NODE_ENV === 'development') console.warn(`Icon not found: ${iconName}`);
   }
   return SparklesIcon;
 }

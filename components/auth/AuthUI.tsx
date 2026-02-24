@@ -20,11 +20,13 @@ export default function AuthUI(props: any) {
 
   // Debug: Log props (client-side only)
   useEffect(() => {
-    console.log('[AuthUI] Component mounted with props:', { 
-      allowOauth: props.allowOauth, 
-      viewProp: props.viewProp,
-      willRenderOAuth: props.viewProp !== 'update_password' && props.allowOauth
-    });
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[AuthUI] Component mounted with props:', { 
+        allowOauth: props.allowOauth, 
+        viewProp: props.viewProp,
+        willRenderOAuth: props.viewProp !== 'update_password' && props.allowOauth
+      });
+    }
   }, [props.allowOauth, props.viewProp]);
 
   // Get error/status messages from URL params

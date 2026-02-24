@@ -378,7 +378,7 @@ export default function SettingsContent({ userDetails: initialUserDetails }: Set
         apiClient.get<any>(`/api/tokens/history?${params.toString()}`),
       ]);
 
-      console.log('Token history response:', historyResponse);
+      if (process.env.NODE_ENV === 'development') console.log('Token history response:', historyResponse);
 
       setTokenStats(stats);
       // Handle both array response and paginated response

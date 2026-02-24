@@ -159,7 +159,7 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
                     // Handle JSON response with authorization_url
                     if (response && (response.authorization_url || response.authorizationUrl)) {
                         const authUrl = response.authorization_url || response.authorizationUrl;
-                        console.log(`Redirecting to GitHub OAuth: ${authUrl}`);
+                        if (process.env.NODE_ENV === 'development') console.log(`Redirecting to GitHub OAuth: ${authUrl}`);
                         window.location.href = authUrl;
                     } else {
                         console.error('Invalid response from OAuth endpoint:', response);
@@ -170,7 +170,7 @@ export function ConnectAppsModal({ open, onOpenChange }: ConnectAppsModalProps) 
                     // If JSON request fails, the endpoint might redirect directly
                     // In that case, construct the URL manually
                     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8001';
-                    console.warn(`Falling back to direct redirect: ${apiBaseUrl}${authPath}`);
+                    if (process.env.NODE_ENV === 'development') console.warn(`Falling back to direct redirect: ${apiBaseUrl}${authPath}`);
                     window.location.href = `${apiBaseUrl}${authPath}`;
                 }
             }

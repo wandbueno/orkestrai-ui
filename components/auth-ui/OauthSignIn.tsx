@@ -33,13 +33,13 @@ export default function OauthSignIn() {
   
   // Debug: Log when component renders (client-side only)
   useEffect(() => {
-    console.log('[OauthSignIn] Component mounted with providers:', oAuthProviders.length);
-    console.log('[OauthSignIn] Providers:', oAuthProviders.map(p => p.name));
+    if (process.env.NODE_ENV === 'development') console.log('[OauthSignIn] Component mounted with providers:', oAuthProviders.length);
+    if (process.env.NODE_ENV === 'development') console.log('[OauthSignIn] Providers:', oAuthProviders.map(p => p.name));
   }, []);
   
   // Ensure we have at least one provider
   if (!oAuthProviders || oAuthProviders.length === 0) {
-    console.warn('[OauthSignIn] No OAuth providers configured');
+    if (process.env.NODE_ENV === 'development') console.warn('[OauthSignIn] No OAuth providers configured');
     return null;
   }
 
