@@ -17,6 +17,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { UserDetailsContext } from '@/contexts/layout';
+import { OpenContext } from '@/contexts/layout';
 import { useContext } from 'react';
 
 // Session Actions Menu Component
@@ -172,6 +173,14 @@ export function SidebarLinks(props: SidebarLinksProps) {
   const userDetails = useContext(UserDetailsContext);
 
   const { routes, isCollapsed = false } = props;
+
+  // Close sidebar on mobile when navigating
+  const openCtx = useContext(OpenContext);
+  const closeMobileMenu = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      openCtx?.setOpen(false);
+    }
+  };
 
   // Get current session ID from URL params - memoize to prevent unnecessary re-renders
   const currentSessionId = useMemo(() => {
@@ -856,13 +865,16 @@ export function SidebarLinks(props: SidebarLinksProps) {
 
         if (sessionInfo && sessionInfo.agent_id) {
           // If session has an agent, redirect to agent page with session param
+          closeMobileMenu();
           router.push(`/agents/${sessionInfo.agent_id}?session=${sessionId}`);
         } else {
           // Otherwise, redirect to general chat page
+          closeMobileMenu();
           router.push(`/ai-chat?session=${sessionId}`);
         }
       } catch (error) {
         // Fallback to general chat page on error
+        closeMobileMenu();
         router.push(`/ai-chat?session=${sessionId}`);
       }
     };
@@ -1253,6 +1265,7 @@ export function SidebarLinks(props: SidebarLinksProps) {
                   : 'text-zinc-600 dark:text-zinc-400'
             )}
             styles={{ width: '100%' }}
+            onClick={closeMobileMenu}
           >
             <div className={cn(
               "flex items-center",
